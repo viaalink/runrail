@@ -3,24 +3,23 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Reflow — Auditable, Deterministic AI &amp; MCP Automation Engine · Viaalink</title>
-<meta name="description" content="Reflow is the open, auditable, deterministic workflow engine powering how Viaalink works with AI and MCP across Mobile, Desktop, Social, SPATIA, healthcare, and your own compute mesh." />
-<link rel="canonical" href="https://viaalink.com/frameworks/reflow" />
-<meta property="og:title" content="Reflow — Auditable, Deterministic AI &amp; MCP Automation Engine · Viaalink" />
-<meta property="og:description" content="Pure, replayable document logic with static validation, unforgeable human approval (ownerAnswer), Accounting conservation, and 1,000+ MCP integrations." />
+<meta name="robots" content="noindex, nofollow" />
+<title>Reflow v1.0.0-alpha.1 — Internal Review &amp; Technical Specification · Viaalink</title>
+<meta name="description" content="Auditable, deterministic AI &amp; MCP orchestration you can embed in 60 seconds: static validation, unforgeable human approval (ownerAnswer), Accounting conservation, and 20 ms offline trace replay." />
+<meta property="og:title" content="Reflow — Auditable, Deterministic AI &amp; MCP Orchestration · Viaalink" />
+<meta property="og:description" content="Pure, replayable document logic with static validation, unforgeable human approval (ownerAnswer), Accounting conservation, and drop-in MCP protocol compatibility." />
 <meta property="og:type" content="website" />
-<meta property="og:url" content="https://viaalink.com/frameworks/reflow" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "Viaalink Reflow",
+  "softwareVersion": "1.0.0-alpha.1",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "Linux, macOS, Windows, Android, Web",
-  "url": "https://viaalink.com/frameworks/reflow",
   "license": "https://opensource.org/licenses/MIT",
   "creator": { "@type": "Organization", "name": "Viaalink", "url": "https://viaalink.com" },
-  "description": "Pure, replayable, auditable workflow engine for AI, MCP, and multi-device automation with static validation, unforgeable human approval, and cryptographic trace replay."
+  "description": "Auditable, deterministic AI & MCP orchestration engine with static validation, unforgeable human approval, Accounting conservation, and offline trace replay."
 }
 </script>
 <style>
@@ -452,9 +451,9 @@ footer {
 
 <div class="private-ribbon">
   <div class="private-ribbon-inner">
-    <span>PRIVATE PRE-RELEASE &middot; Preview for <strong>viaalink.com/frameworks/reflow</strong> &middot; <strong>viaalink/reflow</strong> (Private GitHub) &middot; 16/16 Conformance Passing</span>
+    <span>INTERNAL STAGE 0 REVIEW &middot; <strong>v1.0.0-alpha.1</strong> &middot; 2026-11-29 &middot; <code>noindex</code> Loopback Only (gate behind SSO/HTTP Auth before any public host)</span>
     <span>
-      <a href="./reflow-mechanics.pdf" target="_blank">Download 5-Page PDF</a> &middot;
+      <a href="./reflow-mechanics.pdf" target="_blank">5-Page PDF</a> &middot;
       <a href="/spec/v1/flow.schema.json" target="_blank">flow.schema.json</a> &middot;
       <a href="/spec/v1/conformance/suite.json" target="_blank">conformance/suite.json</a>
     </span>
@@ -468,17 +467,18 @@ footer {
       <img class="brand-wordmark only-dark" src="./assets/brand/logo-wordmark-dark.svg" alt="Viaalink" />
       <span class="brand-divider"></span>
       <span class="brand-title">Reflow</span>
-      <span class="brand-badge">viaalink.com/frameworks/reflow</span>
+      <span class="brand-badge">v1.0.0-alpha.1 &middot; 2026-11-29</span>
     </div>
     <nav class="nav-links">
       <a href="#overview">Overview</a>
-      <a href="#auditability">Audit &amp; Sectors</a>
-      <a href="#ecosystem">Viaalink &amp; SDK</a>
+      <a href="#auditability">Auditability</a>
       <a href="#simulator">Live Simulator</a>
+      <a href="#primitives">Spec (v1)</a>
+      <a href="#mcp">MCP Bridge</a>
+      <a href="#developers">60s Quickstart</a>
       <a href="#philosophy">Philosophy</a>
-      <a href="#primitives">Spec</a>
-      <a href="#mcp">100+ MCPs</a>
-      <a href="#roadmap">Roadmap</a>
+      <a href="#ecosystem">Roadmap / Vision</a>
+      <a href="#roadmap">Compare</a>
       <a class="btn" href="./reflow-mechanics.pdf" target="_blank">PDF</a>
       <button class="btn" id="themeToggle" type="button">Dark mode</button>
     </nav>
@@ -489,17 +489,17 @@ footer {
   <!-- ═══════════════════ 1. OVERVIEW & 6-PHASE LIFECYCLE ═══════════════════ -->
   <section id="overview">
     <div class="card">
-      <div class="eyebrow">Pure, Replayable, Auditable Document Logic &middot; Zero Weak Spots in v1</div>
-      <h1>One static JSON contract. Four runtimes. Built to power Reflow Studio.</h1>
+      <div class="eyebrow">Stage 0 Technical Review &middot; Pure, Replayable, Auditable Document Logic &middot; Known Limitations Documented</div>
+      <h1>Auditable, deterministic AI &amp; MCP orchestration you can embed in 60 seconds.</h1>
       <p class="lead">
-        This private spec portal transfers <strong>all</strong> Reflow knowledge &mdash; <strong>1 shared language-agnostic spec (<code>spec/v1/</code>) + 1 single install per language</strong> (<code>@viaalink/reflow</code> with tree-shakeable <code>/</code>, <code>/mcp</code>, and <code>/triggers</code> subpaths), 16-fixture conformance suite, full developer philosophy, and lineage &mdash; so we can review it cleanly before adapting SPATIA and the rest of the Viaalink Suite.
+        Reflow is a lightweight, embeddable workflow engine and canonical JSON contract (<code>reflow-spec/v1</code>). It validates ports, cycles, hardware locks, and human approval gates <em>before</em> running &mdash; producing a SHA-256 <code>Trace</code> you can replay offline in 20 ms. <strong>Shipped today:</strong> <code>spec/v1/</code> (16 conformance fixtures), <code>@viaalink/reflow</code> (<code>/</code>, <code>/mcp</code>, <code>/triggers</code>), and production <code>reflow-kt</code> inside Viaalink Mobile. <em>Reflow Studio and <code>@viaalink/sdk</code> are explicitly marked as Roadmap / Vision below.</em>
       </p>
       <div class="hero-pills">
-        <span class="pill ok">16 / 16 Cross-Language Conformance Cases Passing</span>
+        <span class="pill ok">16 / 16 Conformance Fixtures Passing (CI)</span>
         <span class="pill ok">Accounting Conservation: entered == left + dropped</span>
         <span class="pill danger">Unforgeable ownerAnswer (decision_not_an_answer)</span>
-        <span class="pill">Zero-DB Suspension + Deterministic Replay</span>
-        <span class="pill">Drop-In mcp.json (1,000+ MCPs + 85 Viaalink Tools)</span>
+        <span class="pill">Zero-DB Minimal Suspension + 20 ms Replay</span>
+        <span class="pill">MCP Protocol-Compatible (mcp.call + Auto T2 Policy)</span>
       </div>
 
       <div class="iconflow" aria-label="Reflow 6-Phase Execution Lifecycle">
@@ -659,7 +659,7 @@ footer {
         <ul>
           <li><strong>Zero silent record drops</strong> via <code>Accounting</code> conservation.</li>
           <li><strong>Mandatory clinician sign-off</strong> (<code>ownerAnswer</code>) before any clinical mutation or patient message leaves the system.</li>
-          <li><strong>NEN 7510 / GDPR / EU AI Act ready</strong> with replayable, secret-redacted traces.</li>
+          <li><strong>Designed to support NEN 7510, GDPR &amp; EU AI Act auditability</strong> (technical evidence layer; not a standalone certification).</li>
         </ul>
       </div>
 
@@ -693,12 +693,12 @@ footer {
     </div>
   </section>
 
-  <!-- ═══════════════════ 1C. REFLOW INSIDE EVERY VIAALINK PROJECT + @viaalink/sdk ═══════════════════ -->
+  <!-- ═══════════════════ 1C. VIAALINK SUITE & ROADMAP VISION (@viaalink/sdk) ═══════════════════ -->
   <section id="ecosystem">
-    <div class="eyebrow">One Engine Behind Every Viaalink App &middot; Mix &amp; Match Without Limits</div>
-    <h2>How Reflow Powers Viaalink Today &mdash; And Expands Into <code>@viaalink/sdk</code></h2>
+    <div class="eyebrow">Shipped Today vs. Roadmap / Vision &middot; Viaalink Suite Expansion</div>
+    <h2>Where Reflow Runs Today &mdash; And the Roadmap Vision for Cross-App &amp; <code>@viaalink/sdk</code></h2>
     <p class="lead">
-      Every Viaalink app speaks the same <code>reflow-spec/v1</code> contract. We are expanding Reflow project by project until users can write flows across <strong>all</strong> Viaalink apps &mdash; and register their own devices as a programmatic compute mesh via <code>@viaalink/sdk</code>.
+      To keep scope honest for reviewers and investors, every item below is explicitly labeled as either <strong>Shipped Today</strong>, <strong>Stage 1 Next</strong>, or <strong>Roadmap / Vision (Not Yet Shipped)</strong>.
     </p>
 
     <div class="grid-3">
@@ -715,7 +715,7 @@ footer {
         <div class="feat-head">
           <img class="ic25 only-light" src="./assets/icons/light/desktop.webp" alt="Viaalink Desktop" />
           <img class="ic25 only-dark" src="./assets/icons/dark/desktop.webp" alt="Viaalink Desktop" />
-          <div><span class="pill">Compute Hub &amp; Studio Host</span><h3>Viaalink Desktop</h3></div>
+          <div><span class="pill">Roadmap / Vision &middot; Not Yet Shipped</span><h3>Viaalink Desktop &amp; Reflow Studio</h3></div>
         </div>
         <p>Provides local RTX GPU compute (<code>lock="gpu"</code>), hosts your local &amp; Office MCP servers, orchestrates local files/media, and will host the visual <strong>Reflow Studio</strong> drag-and-drop canvas.</p>
       </div>
@@ -724,7 +724,7 @@ footer {
         <div class="feat-head">
           <img class="ic25 only-light" src="./assets/icons/light/globe.webp" alt="Viaalink Social" />
           <img class="ic25 only-dark" src="./assets/icons/dark/globe.webp" alt="Viaalink Social" />
-          <div><span class="pill">Publishing &amp; Community</span><h3>Viaalink Social</h3></div>
+          <div><span class="pill">Roadmap / Vision &middot; Not Yet Shipped</span><h3>Viaalink Social</h3></div>
         </div>
         <p>Turns mentions, community posts, and content drafts into safe, human-approved workflows &mdash; AI drafts or moderates automatically (<code>T0</code>), while publishing waits on your tap (<code>ownerAnswer</code>).</p>
       </div>
@@ -742,7 +742,7 @@ footer {
         <div class="feat-head">
           <img class="ic25 only-light" src="./assets/icons/light/server.webp" alt="Digitale Kraamzorg" />
           <img class="ic25 only-dark" src="./assets/icons/dark/server.webp" alt="Digitale Kraamzorg" />
-          <div><span class="pill">Healthcare &amp; Verticals</span><h3>Digitale Kraamzorg &amp; Client Apps</h3></div>
+          <div><span class="pill">Roadmap / Vision &middot; Post-Stage 1</span><h3>Digitale Kraamzorg &amp; Client Apps</h3></div>
         </div>
         <p>Powers domain-specific care and operations workflows where every AI summary, routing step, and clinician sign-off must remain provably traceable and replayable.</p>
       </div>
@@ -751,7 +751,7 @@ footer {
         <div class="feat-head">
           <img class="ic25 only-light" src="./assets/icons/light/relay.webp" alt="via CLI &amp; Fleet" />
           <img class="ic25 only-dark" src="./assets/icons/dark/relay.webp" alt="via CLI &amp; Fleet" />
-          <div><span class="pill">Zero-Port Mesh &amp; Edge</span><h3><code>via</code> CLI, Relay &amp; NAS Fleet</h3></div>
+          <div><span class="pill">Roadmap / Vision &middot; Stage 2/3</span><h3><code>via</code> CLI, Relay &amp; <code>reflow-go</code></h3></div>
         </div>
         <p>Executes allowlisted <code>via.task</code> leaf commands on Proxmox/Linux/NAS over NATS without opening firewall ports, scaling down to 15 MB edge sensors with <code>reflow-go</code>.</p>
       </div>
@@ -759,9 +759,9 @@ footer {
 
     <!-- Mix & Match + @viaalink/sdk Vision -->
     <div class="grid-2" style="margin-top:20px;">
-      <div class="card ok-left">
-        <div class="eyebrow" style="color:var(--ok);">The Mix-and-Match Endgame</div>
-        <h3>One Flow Crossing Mobile, Desktop GPU, Office MCP &amp; Social</h3>
+      <div class="card navy-left">
+        <div class="eyebrow">Roadmap / Vision (Not Yet Shipped)</div>
+        <h3>Future Cross-App Vision: Mobile, Desktop GPU, MCP &amp; Social</h3>
         <p style="font-size:13.8px;color:var(--dim);margin:6px 0 12px;">
           Because every Viaalink app exposes typed Reflow capabilities, users aren&rsquo;t locked inside single-app silos:
         </p>
@@ -775,8 +775,8 @@ footer {
       </div>
 
       <div class="card navy-left">
-        <div class="eyebrow">Programmatic Multi-Device Compute &middot; @viaalink/sdk</div>
-        <h3>Register Your Devices &amp; Dispatch Work Programmatically</h3>
+        <div class="eyebrow">Roadmap / Vision (Not Yet Shipped) &middot; @viaalink/sdk</div>
+        <h3>Planned SDK: Device Registration &amp; Local Compute Mesh</h3>
         <p style="font-size:13.5px;color:var(--dim);margin:4px 0 10px;">
           Register Mobile, Desktop, Social, or Office servers once &mdash; then address any app or offload heavy AI/GPU compute to your own hardware over authenticated NATS mesh:
         </p>
@@ -1006,12 +1006,12 @@ const result = await runFlow(crossAppFlow, {
     </div>
   </section>
 
-  <!-- ═══════════════════ 5. 100+ MCP INTEGRATIONS ═══════════════════ -->
+  <!-- ═══════════════════ 5. MCP PROTOCOL BRIDGE & AUTO-SAFETY ═══════════════════ -->
   <section id="mcp">
-    <div class="eyebrow">Weak Spot #4 &amp; Ecosystem Multiplier &middot; @viaalink/reflow/mcp</div>
-    <h2>Why One Op (<code>mcp.call</code>) Unlocks 100+ / 1,000+ Safe Integrations</h2>
+    <div class="eyebrow">Protocol Compatibility vs. Conformance &middot; @viaalink/reflow/mcp</div>
+    <h2>One <code>mcp.call</code> Bridge &mdash; Protocol-Compatible With MCP Servers</h2>
     <p class="lead">
-      Instead of hand-maintaining 400 bespoke n8n connector packages, Reflow implements one JSON-RPC 2.0 MCP bridge reading standard <code>mcp.json</code> &mdash; and upgrades MCP with static schema checks and automatic <code>ownerAnswer</code> protection.
+      Instead of hand-maintaining 400 bespoke connector packages, Reflow implements one JSON-RPC 2.0 MCP bridge reading standard <code>mcp.json</code>. <strong>Explicit caveat:</strong> protocol compatibility does <em>not</em> mean third-party MCP servers are individually certified by Viaalink; Reflow validates inputs against each server&rsquo;s <code>tools/list</code> schema, auto-classifies destructive tools as <code>T2 + ownerAnswer</code>, and wraps outputs in <code>McpResult@1</code>.
     </p>
 
     <div class="grid-3">
@@ -1100,32 +1100,49 @@ if (res.status === "Ok") {
     </div>
   </section>
 
-  <!-- ═══════════════════ 7. COMPARISON & REFLOW STUDIO ROADMAP ═══════════════════ -->
+  <!-- ═══════════════════ 7. FAIR COMPARISON & STAGED RELEASE GATE ═══════════════════ -->
   <section id="roadmap">
-    <div class="eyebrow">Strategic Positioning &middot; The Path to Reflow Studio</div>
-    <h2>Reflow vs. n8n, Temporal, Windmill &amp; Our Staged Release Gate</h2>
+    <div class="eyebrow">Honest Landscape Comparison &middot; Right Tool for the Right Boundary</div>
+    <h2>Where Reflow Fits Beside Temporal, n8n, Windmill &amp; <code>via.yaml</code></h2>
+    <p class="lead">
+      Reflow does not claim to beat Temporal at hyperscale distributed sagas or n8n&rsquo;s 400 turnkey connectors today. It occupies a distinct category: a lightweight, embeddable, AI-safe IR with structural auditability.
+    </p>
 
     <div class="table-wrap">
       <table class="cmp">
         <thead>
           <tr>
-            <th>Capability</th>
-            <th>Reflow v1 (Viaalink)</th>
-            <th>n8n</th>
-            <th>Temporal</th>
-            <th>Windmill</th>
-            <th>Raw <code>via.yaml</code></th>
+            <th style="width:18%">Tool</th>
+            <th style="width:41%">Where It Excels Today (Honest Strengths)</th>
+            <th style="width:41%">Trade-Offs / Where Another Tool Fits Better</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td><strong>Mobile + Desktop + Server + Browser</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; 1 JSON spec, 4 runtimes (ts/kt/go/py)</td><td><span class="no">No</span> (Node server)</td><td><span class="no">No</span> (Cluster)</td><td><span class="no">No</span> (Server)</td><td>CLI hosts only</td></tr>
-          <tr><td><strong>Static validation before running</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; ports, cycles, env, trust</td><td><span class="no">No</span> (runtime fail)</td><td>Code compiler</td><td>Partial</td><td>Schema only</td></tr>
-          <tr><td><strong>Unforgeable human approval gate</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; static <code>ownerAnswer</code></td><td><span class="no">No</span> (bypassable)</td><td>Manual signal</td><td>Partial</td><td><span class="no">No</span></td></tr>
-          <tr><td><strong>Local GPU / ASR serialization</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; built-in <code>lock</code> + <code>needs</code></td><td><span class="no">No</span></td><td>Task queues</td><td>Worker tags</td><td><span class="no">No</span></td></tr>
-          <tr><td><strong>Zero-DB durable suspend</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; single JSON file</td><td>Postgres/SQLite</td><td>Postgres/Cass.</td><td>Postgres</td><td><span class="no">No</span></td></tr>
-          <tr><td><strong>Accounting (<code>entered == left + dropped</code>)</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; enforced by engine</td><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="no">No</span></td></tr>
-          <tr><td><strong>Embeddable in commercial SaaS</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; MIT core (~150 KB)</td><td>Restricted (SUL)</td><td>Heavy server</td><td>Heavy server</td><td>CLI only</td></tr>
-          <tr><td><strong>AI-safe flow authoring</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; bounded <code>repeat</code>, JSONLogic</td><td>Raw JS nodes</td><td>Full code</td><td>Full scripts</td><td>Shell scripts</td></tr>
+          <tr>
+            <td><strong>Reflow v1</strong><br/><code>@viaalink/reflow</code></td>
+            <td class="col-reflow"><strong>Embeddable AI-safe IR (~150 KB, zero DB, MIT):</strong> static pre-run validation, unforgeable <code>ownerAnswer</code>, engine-enforced <code>Accounting</code> (<code>entered == left + dropped</code>), local GPU/ASR <code>lock</code>, minimal JSON <code>Suspension</code>, 20 ms offline replay.</td>
+            <td><strong>Young ecosystem &amp; known limits:</strong> no visual editor shipped yet (Studio is roadmap); relies on MCP servers rather than native OAuth connectors; not designed for 100k-worker multi-region clusters.</td>
+          </tr>
+          <tr>
+            <td><strong>Temporal</strong></td>
+            <td><strong>Gold standard for hyperscale distributed sagas:</strong> battle-tested multi-region clusters, durable execution spanning months, massive enterprise track record &amp; mature multi-language SDKs.</td>
+            <td>Requires a dedicated server cluster + database; imperative code workflows cannot be embedded on Android/browser or statically edited as a sandboxed JSON document.</td>
+          </tr>
+          <tr>
+            <td><strong>n8n</strong></td>
+            <td><strong>Unmatched connector &amp; visual maturity:</strong> 400+ turnkey SaaS integrations, polished visual canvas, huge template community, rapid non-developer adoption today.</td>
+            <td>300&ndash;500 MB Node server + DB; Sustainable Use License restricts commercial white-label embedding; runtime-discovered errors &amp; arbitrary JS nodes weaken AI safety guarantees.</td>
+          </tr>
+          <tr>
+            <td><strong>Windmill</strong></td>
+            <td><strong>Fast developer internal tooling:</strong> polyglot scripts (TS/Py/Go/Bash), built-in worker pools, auto-generated internal UIs, strong self-hosted ergonomics.</td>
+            <td>Server + Postgres deployment; full arbitrary scripts prioritize flexibility over static AI-safety invariants (<code>ownerAnswer</code>, bounded loops).</td>
+          </tr>
+          <tr>
+            <td><strong>Raw <code>via.yaml</code></strong></td>
+            <td><strong>Zero-ceremony leaf task runner:</strong> concise declarative local/SSH CLI commands &amp; service orchestration.</td>
+            <td>No DAG state machine, no durable <code>Suspension</code>, no approval gate, no trace replay &mdash; intentionally kept as Reflow&rsquo;s <strong>leaf executor</strong> (<code>via.task</code>).</td>
+          </tr>
         </tbody>
       </table>
     </div>
@@ -1155,8 +1172,8 @@ if (res.status === "Ok") {
   </section>
 
   <footer>
-    <span><strong>viaalink/reflow</strong> (Private Pre-Release) &middot; Designed by Kelvin R. Wuite &middot; MIT Core</span>
-    <span>Run locally anytime: <code>just spec-serve</code> &middot; Verify all checks: <code>just check</code></span>
+    <span><strong>viaalink/reflow</strong> &middot; Spec <code>v1.0.0-alpha.1</code> &middot; 2026-11-29 &middot; Designed by Kelvin R. Wuite &middot; MIT Core</span>
+    <span>Private Review Only (<code>noindex</code>) &middot; Run locally: <code>just spec-serve</code> &middot; Checks: <code>just check</code></span>
   </footer>
 </main>
 

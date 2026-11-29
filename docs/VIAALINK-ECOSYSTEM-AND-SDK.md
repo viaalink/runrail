@@ -25,9 +25,9 @@ AI and MCP tool-calling are creeping into every application. Before trusting an 
 ## 2. What Auditable Determinism Delivers Across Real-World Sectors
 
 ### Patients & Medical Applications (e.g., Digitale Kraamzorg, Clinical Care, Triage)
-* **Zero silent drops:** When processing patient intakes, shift handovers, or care notes, `Accounting` conservation (`entered == left + dropped`) proves no patient record disappeared between steps.
-* **Unforgeable clinician sign-off:** AI can transcribe, summarize, and draft care plans automatically (`T0`), while any clinical record mutation, prescription/referral dispatch, or patient notification (`T2`) is **mathematically blocked** until a real clinician approves via `await` (`ownerAnswer`).
-* **Verifiable compliance:** Built for GDPR, NEN 7510 / ISO 27001, and EU AI Act auditability — every AI/MCP decision is backed by a replayable `Trace` and `documentDigest`.
+* **Zero silent drops:** When processing patient intakes, shift handovers, or care notes, `Accounting` conservation (`entered == left + dropped`) proves no record disappeared silently between steps.
+* **Unforgeable clinician sign-off:** AI can transcribe, summarize, and draft care plans automatically (`T0`), while any clinical record mutation, referral dispatch, or patient notification (`T2`) is **statically blocked** until a real clinician approves via `await` (`ownerAnswer`).
+* **Designed to support compliance (not a standalone certification):** Replayable traces, semantic `documentDigest`, and `ParamType.Secret` redaction are designed to support GDPR, NEN 7510 / ISO 27001, and EU AI Act auditability requirements alongside organizational controls.
 
 ### Enterprise, Legal & Financial Clients
 * **Audit-ready AI & MCP governance:** Connect 100+ / 1,000+ tools via `mcp.call` while statically gating destructive tools (`merge`, `delete`, `refund`, `transfer`) behind human approval.
@@ -52,8 +52,10 @@ Reflow is not a side project — it is the **common nervous system** uniting eve
 | **Digitale Kraamzorg & Client Vertical Apps** | Auditable care/operations workflows combining local AI, human sign-off, and verifiable delivery contracts. | Package domain-specific vertical flow templates with built-in trace archival. |
 | **`via` CLI, Relay & NAS Fleet** | Zero-open-port NATS mesh routing, allowlisted `via.task` leaf automation, and lightweight edge execution (`reflow-go`, ~15 MB). | Ship `reflow-go` edge sensor for NAS/Proxmox/Raspberry Pi nodes. |
 
-### The Endgame: Users Mix & Match Across Every Viaalink App
-Because every app exposes typed capabilities over the same `reflow-spec/v1` contract, users can combine any Viaalink app into **one auditable flow**:
+### Roadmap / Vision (Not Yet Shipped): Mix & Match Across Every Viaalink App
+> **Status:** *Vision / Roadmap (post-Stage 1).* Today `reflow-kt` runs inside Viaalink Mobile and `reflow-ts` is ready for SPATIA Stage 1. Cross-app mesh flows and `@viaalink/sdk` are planned future milestones, not shipped in `v1.0.0-alpha.1`.
+
+Because every app will speak the same `reflow-spec/v1` contract, users will eventually compose any Viaalink app into **one auditable flow**:
 
 > **Example Cross-App Flow:**
 > 1. **Viaalink Mobile** records a client meeting (`trigger: meeting.ended`).
@@ -65,9 +67,9 @@ Because every app exposes typed capabilities over the same `reflow-spec/v1` cont
 
 ---
 
-## 4. `@viaalink/sdk` — Device Registration & Programmatic Cross-Device Compute
+## 4. Roadmap Vision: `@viaalink/sdk` — Device Registration & Cross-Device Compute
 
-To let developers and power users harness **all** their Viaalink apps and hardware programmatically, **`@viaalink/sdk`** sits directly alongside `@viaalink/reflow`:
+> **Status:** *Design Vision (Not Yet Shipped).* Planned for Stage 2/3 after SPATIA validation and Door 4 NATS authentication hardening.
 
 ### What `@viaalink/sdk` Enables
 1. **Register Any Device Once:** Pair your phone, laptop, desktop GPU workstation, office Proxmox server, or NAS with a cryptographic key profile (closing unauthenticated doors via scoped capabilities) and advertise its hardware `needs` (`gpu`, `asr`, `camera`, `storage`, `network`).

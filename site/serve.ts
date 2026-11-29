@@ -20,10 +20,24 @@ const MIME: Record<string, string> = {
   ".md": "text/markdown; charset=utf-8",
 };
 
+const BASIC_AUTH = process.env.REFLOW_BASIC_AUTH; // optional "user:pass" gate for NDA/remote previews
+
 const server = Bun.serve({
   hostname: HOST,
   port: PORT,
   fetch(req) {
+    if (BASIC_AUTH) {
+      const expected = `Basic ${Buffer.from(BASIC_AUTH).toString("base64")}`;
+      if (req.headers.get("authorization") !== expected) {
+        return new Response("Authentication required", {
+          status: 401,
+          headers: {
+            "www-authenticate": 'Basic realm="Viaalink Reflow Private Spec"',
+            "x-robots-tag": "noindex, nofollow",
+          },
+        });
+      }
+    }
     const url = new URL(req.url);
     let pathname = decodeURIComponent(url.pathname);
     if (pathname === "/") pathname = "/index.html";
@@ -50,6 +64,7 @@ const server = Bun.serve({
       headers: {
         "content-type": MIME[ext] ?? "application/octet-stream",
         "cache-control": "no-cache",
+        "x-robots-tag": "noindex, nofollow",
       },
     });
   },

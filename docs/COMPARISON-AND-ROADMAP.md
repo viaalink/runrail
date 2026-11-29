@@ -1,19 +1,21 @@
 # Comparison Matrix & Roadmap to Reflow Studio
 
-## 1. Landscape Comparison
+## 1. Fair Landscape Comparison (Strengths & Trade-Offs)
 
-| Capability | Reflow v1 (Viaalink) | n8n | Temporal | Windmill | Raw `via.yaml` |
-|---|---|---|---|---|---|
-| **Mobile + Desktop + Server + Browser** | **Yes** — 1 JSON spec, 4 runtimes (ts/kt/go/py) | No (Node server) | No (Cluster) | No (Server) | CLI hosts only |
-| **Static validation before running** | **Yes** — ports, cycles, env, trust | No (fails mid-run) | Code compiler | Partial | Schema only |
-| **Unforgeable human approval gate** | **Yes** — static `ownerAnswer` | No (bypassable) | Manual signal | Partial | No |
-| **Local GPU / ASR serialization** | **Yes** — built-in `lock` + `needs` | No | Task queues | Worker tags | No |
-| **Zero-DB durable suspend** | **Yes** — single JSON (`Suspension`) | Postgres/SQLite | Postgres/Cass. | Postgres | No |
-| **Accounting conservation (`entered == left + dropped`)** | **Yes** — built into engine | No | No | No | No |
-| **AI-safe flow authoring** | **Yes** — bounded `repeat`, JSONLogic only | Arbitrary JS nodes | Full code | Full scripts | Shell scripts |
-| **Embeddable in commercial SaaS** | **Yes** — MIT core (~150 KB lib) | Restricted (SUL) | Heavy server | Heavy server | CLI only |
-| **Connector ecosystem** | Native `mcp.call` (1,000+ MCPs) + `via.task` | 400+ bespoke | SDK code | Hub scripts | CLI tasks |
-| **Edge / Sensor footprint** | **~15 MB** (Go) / **~150 KB** lib (TS) | 300–500 MB | 1+ GB cluster | 500+ MB | Tiny leaf |
+Reflow is not trying to replace Temporal at hyperscale or out-connector n8n on Day 1. Each tool excels in a different category:
+
+| Tool | Where It Excels Today | Where It Falls Short for Viaalink's Use Case |
+|---|---|---|
+| **Reflow v1 (`@viaalink/reflow`)** | **Embeddable AI-safe IR (~150 KB, zero DB):** static pre-run validation, unforgeable `ownerAnswer`, `Accounting` conservation (`entered == left + dropped`), local hardware `lock`, 20 ms offline replay, MIT license. | **Young ecosystem:** no mature visual canvas yet (Studio is roadmap), relies on MCP servers instead of native SaaS connectors, not built for 100k-worker distributed clusters. |
+| **Temporal** | **Gold standard for hyperscale distributed sagas:** battle-tested multi-region clusters, long-running multi-month durable code execution, massive enterprise track record & SDK maturity. | Requires a dedicated server cluster + database; workflows are full imperative code (harder to inspect/edit as static data or embed on Android/browser). |
+| **n8n** | **Unmatched connector & visual maturity:** 400+ turnkey SaaS integrations, polished drag-and-drop canvas, massive template library and community. | 300–500 MB Node server + DB; Sustainable Use License restricts commercial white-label embedding; untyped runtime execution & arbitrary JS nodes weaken AI safety guarantees. |
+| **Windmill** | **Developer-speed internal tooling:** fast multi-language scripts (TS/Py/Go/Bash), built-in worker pools, auto-generated internal UIs, strong self-hosted ergonomics. | Server + Postgres architecture; full arbitrary scripts prioritize flexibility over static AI-safety invariants (`ownerAnswer`, bounded loops). |
+| **Raw `via.yaml`** | **Zero-ceremony leaf task runner:** concise declarative local/SSH CLI commands and service orchestration. | Intentionally has no DAG state machine, no `Suspension`, no human approval gates, and no cryptographic trace replay — best kept as Reflow's **leaf executor (`via.task`)**. |
+
+### When NOT to Use Reflow
+* Don't use Reflow for ordinary 15-line pure application functions (overhead without value).
+* Don't use Reflow if you need 100,000+ concurrent cloud saga workers across availability zones (use **Temporal**).
+* Don't use Reflow today if you need a polished visual editor with 400 turnkey OAuth connectors out of the box (use **n8n** until **Reflow Studio** matures).
 
 ---
 

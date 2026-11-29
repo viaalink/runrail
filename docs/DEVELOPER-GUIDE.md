@@ -57,12 +57,12 @@ Keep every `HostExecutor` small, stateless, and focused strictly on its single c
 
 Why maintain 400 bespoke n8n connector packages when MCP provides one JSON-RPC 2.0 protocol (`tools/list` + `tools/call`)?
 
-### Where "100+ / 1,000+ Integrations" Comes From
-1. **Viaalink & ASD Native Tools (~100+ tools already built):**
+### Protocol Compatibility vs. Conformance (Be Explicit)
+`mcp.call` gives Reflow **protocol compatibility** with any JSON-RPC 2.0 MCP server — it does **not** mean 1,000+ third-party MCP servers have been individually certified by Viaalink. What Reflow *does* guarantee is:
+1. **Viaalink & ASD Internal Servers (tested first-party):**
    * **85 native Viaalink Device/Desktop MCP tools** (`McpHandler.TOOLS` in `ext/viaalink`)
-   * **Office Viaalink MCP Hub** (`mcp-server.office.viaal.ink`), **ASD PMA**, **Hostinger** (`hosting`, `domains`, `dns`, `reach`), **AFFiNE**, **SPATIA**, and allowlisted **`via.yaml` tasks**.
-2. **Official Vendor MCP Servers (~60+ Tier-1 tools):** GitHub, GitLab, Gitea, Linear, Jira, Sentry, Grafana, Cloudflare, AWS, Docker, Kubernetes, Slack, Discord, Notion, Google Workspace, PostgreSQL, SQLite, Supabase, Stripe, HubSpot, Playwright, Home Assistant.
-3. **Public MCP Registry (1,000+ community servers):** Any `stdio` or Streamable HTTP MCP server works through the single `mcp.call` bridge.
+   * **Office Viaalink MCP Hub** (`mcp-server.office.viaal.ink`), **ASD PMA**, **Hostinger**, **AFFiNE**, **SPATIA**, and allowlisted **`via.yaml` tasks**.
+2. **Third-Party Vendor & Community MCP Servers (protocol-compatible):** GitHub, GitLab, Linear, Jira, Sentry, Grafana, Cloudflare, Postgres, Slack, Notion, Stripe, Playwright, Home Assistant, and any standard `stdio` / Streamable HTTP MCP server. Reflow validates inputs against each server's `tools/list` schema, enforces `T2 + ownerAnswer` on destructive tools, and wraps outputs in `McpResult@1`.
 
 ### Why MCP Inside Reflow Is Safer Than Raw MCP Agents
 ```ts

@@ -2,7 +2,7 @@
 
 **Pure, Replayable, Auditable Document Logic — the single source of automation truth for the Viaalink Suite and the foundation of Reflow Studio.**
 
-> **Status:** Private pre-release (`reflow-spec/v1`). Review the private visual spec & interactive simulator via `just spec-serve` before adapting SPATIA and other Viaalink products.
+> **Status:** Private Stage 0 technical review (`reflow-spec/v1`, `v1.0.0-alpha.1`, 2026-11-29). Review locally via `just spec-serve` (loopback `127.0.0.1:7390`, `noindex`) before adapting SPATIA.
 
 ---
 
@@ -12,15 +12,17 @@ In both `reflow-py` and `reflow-kt`, the final section said the same thing:
 
 > *"Neither engine is the real asset. **The contract is**, and it currently lives as prose in two READMEs."*
 
-`viaalink/reflow` makes that contract real, executable, and zero-weak-spot on Day 1 — packaged cleanly as **1 language-agnostic spec (`spec/v1/`) + 1 batteries-included package per language** (with tree-shakeable subpath exports, never 4 separate packages per language):
+`viaalink/reflow` makes that contract executable and testable — packaged cleanly as **1 language-agnostic spec (`spec/v1/`) + 1 package per language** (with tree-shakeable subpath exports, never 4 separate packages per language):
 
-| Module / Subpath | Purpose | Weak Spot Eliminated |
+| Module / Subpath | Status | Purpose |
 |---|---|---|
-| [`spec/v1/`](./spec/v1) (`@viaalink/reflow/spec/*`) | Canonical `flow`, `protocols`, `trace`, and `suspension` JSON Schemas + **16-fixture cross-language Conformance Suite** | Stops `reflow-ts`, `reflow-kt`, `reflow-py`, and `reflow-go` from ever drifting apart |
-| [`src/`](./src) (`@viaalink/reflow`) | Zero-dependency TypeScript/Bun/Browser engine (`validate`, `plan`, `run`, `suspend/resume`, `replay`, `mermaid`, CLI) | Frees Reflow from being trapped inside one Android/Kotlin app; installable anywhere in 1 command |
-| [`src/mcp/`](./src/mcp) (`@viaalink/reflow/mcp`) | Drop-in `mcp.json` bridge (`mcp.call`), auto `tools/list` → `PortSpec` schema sync, automatic `T2` + `ownerAnswer` safety enforcement | Instant compatibility with 1,000+ MCP servers + Viaalink's 85 native device tools without maintaining 400 connector packages |
-| [`src/triggers/`](./src/triggers) (`@viaalink/reflow/triggers`) | Declarative `trigger: { on, match }` event router, cron matcher, webhook bridge, and allowlisted `via.task` leaf executor | Closes the trigger / live-ops ergonomics gap |
-| [`site/`](./site) | Private Viaalink-branded Spec Portal (`viaalink.com/frameworks/reflow`), Interactive 3-Scenario Engine Simulator, and 5-page PDF Booklet | Instant 60-second visual "aha" experience & Reflow Studio preview |
+| [`spec/v1/`](./spec/v1) (`@viaalink/reflow/spec/*`) | **Shipped (CI-verified)** | Canonical `flow`, `protocols`, `trace`, and `suspension` JSON Schemas + **16-fixture cross-language Conformance Suite** |
+| [`src/`](./src) (`@viaalink/reflow`) | **Shipped (CI-verified)** | Zero-dependency TypeScript/Bun/Browser engine (`validate`, `plan`, `run`, `suspend/resume`, `replay`, `Accounting`, `mermaid`, CLI) |
+| [`src/mcp/`](./src/mcp) (`@viaalink/reflow/mcp`) | **Shipped (CI-verified)** | Drop-in `mcp.json` bridge (`mcp.call`), `tools/list` → `PortSpec` schema import, automatic `T2` + `ownerAnswer` safety policy |
+| [`src/triggers/`](./src/triggers) (`@viaalink/reflow/triggers`) | **Shipped (CI-verified)** | Declarative `trigger: { on, match }` event router, cron matcher, and allowlisted zero-shell `via.task` executor |
+| [`site/`](./site) | **Private Review (`127.0.0.1`)** | Stage 0 review portal, Interactive 3-Scenario Engine Simulator, and 5-page PDF booklet (`noindex`; requires SSO/auth if ever hosted remotely) |
+
+> **Honest Scope:** `reflow-ts`, `spec/v1`, `/mcp`, and `/triggers` are real, tested code today. **Reflow Studio**, **`@viaalink/sdk`**, **`reflow-go`**, and cross-app mix-and-match are explicitly **Roadmap / Vision** items — not shipped in `v1.0.0-alpha.1`.
 
 ---
 
