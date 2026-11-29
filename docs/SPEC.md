@@ -11,7 +11,7 @@ Machine-readable JSON Schemas live in [`spec/v1/`](../spec/v1/):
 
 ## 1. The 6-Phase Execution Lifecycle
 
-1. **Phase 1 — Static Validate:** Check unique node IDs, valid edge/after targets, registered `kind`s & port names, `env` required params (`secret_default` forbidden), outer DAG acyclicity (`cycle_detected`), positive `repeat.maxTurns`, `Call.pin` integrity, and static `ownerAnswer` enforcement (`decision_not_an_answer` / `missing_owner_answer`). Zero side-effects.
+1. **Phase 1 — Static Validate:** Check unique node IDs, valid edge/after targets, registered `kind`s & port names, `env` required params (`secret_default` forbidden), outer DAG acyclicity (`cycle`), reachability (`unreachable`), required ports (`unbound_required_port`), positive `repeat.maxTurns`, `Call.pin` integrity (`call_pin_form` / `call_pin_mismatch`, `await_in_call`), and static `ownerAnswer` enforcement (`decision_not_an_answer` / `missing_owner_answer`). Zero side-effects.
 2. **Phase 2 — Demand-Driven Plan:** Walk backwards from `targets ∪ outputs ∪ deliver.node`. Prune unreachable nodes. Compute level-based topological ordering, assign deterministic `seq`, and hash semantic shape into recursive Merkle `Shapes.document` (`documentDigest`).
 3. **Phase 3 — Acquire Host Needs:** Reserve host capabilities declared in `needs` (`llm.gpu`, `asr.turbo`, `mesh.edge-primary`) per ADR 0018 before execution.
 4. **Phase 4 — DAG Execute:** Run independent nodes in each level concurrently. Serialize nodes sharing a `lock` (or `resource`) string (measuring `timeoutMs` strictly on call execution, never lock queue wait). Evaluate `ready` JSONLogic gates (`$.bound`, `$.outcome`). Handle `retries` (exponential backoff) and `onError` (`Fail` | `Skip`). Record ADR 0018 `placement: { device, rung }` on each `TraceEvent`.
@@ -29,7 +29,7 @@ Machine-readable JSON Schemas live in [`spec/v1/`](../spec/v1/):
 | `needs` | `string[]?` | `[]` | **ADR 0018:** Capabilities required (`"llm.gpu"`, `"asr.turbo"`, `"mesh.edge-primary"`). Never a hardcoded machine hostname; scheduler records chosen `placement` in the trace. |
 | `trust` | `"T0" \| "T1" \| "T2" \| "T3"` | `"T0"` | Security tier. Static validator enforces `ownerAnswer` (`await`) or standing grant on `T2`/`T3`. |
 
-> See [`spec/v1/KOTLIN-COMPATIBILITY.md`](../spec/v1/KOTLIN-COMPATIBILITY.md) for the exact Schema vs. W1 Digest (`fnv1a64` → `sha256`) migration matrix.
+> See [`spec/v1/KOTLIN-COMPATIBILITY.md`](../spec/v1/KOTLIN-COMPATIBILITY.md) for the exact Schema vs. SHA-256 Digest (`fnv1a64` → `sha256`) migration matrix.
 
 ---
 

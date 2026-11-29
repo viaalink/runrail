@@ -7,105 +7,210 @@
         "kind": "mock.const",
         "trust": "T0",
         "inputs": [],
-        "output": { "name": "out", "schemaId": "Any@1" }
+        "output": {
+          "name": "out",
+          "schemaId": "Any@1"
+        }
       },
       "mock.fail": {
         "kind": "mock.fail",
         "trust": "T0",
         "inputs": [],
-        "output": { "name": "out", "schemaId": "Any@1" }
+        "output": {
+          "name": "out",
+          "schemaId": "Any@1"
+        }
       },
       "mock.custom_err": {
         "kind": "mock.custom_err",
         "trust": "T0",
         "inputs": [],
-        "output": { "name": "out", "schemaId": "Any@1" }
+        "output": {
+          "name": "out",
+          "schemaId": "Any@1"
+        }
       },
       "mock.secret_consumer": {
         "kind": "mock.secret_consumer",
         "trust": "T2",
         "inputs": [
-          { "name": "approval", "schemaId": "Approval@1", "optional": false, "ownerAnswer": true },
-          { "name": "secret", "schemaId": "Secret@1", "optional": false }
+          {
+            "name": "approval",
+            "schemaId": "Approval@1",
+            "optional": false,
+            "ownerAnswer": true
+          },
+          {
+            "name": "secret",
+            "schemaId": "Secret@1",
+            "optional": false
+          }
         ],
-        "output": { "name": "out", "schemaId": "ActionResult@1" }
+        "output": {
+          "name": "out",
+          "schemaId": "ActionResult@1"
+        }
       },
       "mock.t2_action": {
         "kind": "mock.t2_action",
         "trust": "T2",
         "inputs": [
-          { "name": "approval", "schemaId": "Approval@1", "optional": false, "ownerAnswer": true },
-          { "name": "summary", "schemaId": "Any@1", "optional": true }
+          {
+            "name": "approval",
+            "schemaId": "Approval@1",
+            "optional": false,
+            "ownerAnswer": true
+          },
+          {
+            "name": "summary",
+            "schemaId": "Any@1",
+            "optional": true
+          }
         ],
-        "output": { "name": "out", "schemaId": "ActionResult@1" }
+        "output": {
+          "name": "out",
+          "schemaId": "ActionResult@1"
+        }
       },
       "mock.ping_host": {
         "kind": "mock.ping_host",
         "trust": "T0",
-        "inputs": [{ "name": "host", "schemaId": "Text@1", "optional": false }],
-        "output": { "name": "out", "schemaId": "Ping@1" }
+        "inputs": [
+          {
+            "name": "host",
+            "schemaId": "Text@1",
+            "optional": false
+          }
+        ],
+        "output": {
+          "name": "out",
+          "schemaId": "Ping@1"
+        }
       },
       "mock.typed_int": {
         "kind": "mock.typed_int",
         "trust": "T0",
-        "inputs": [{ "name": "count", "schemaId": "Int@1", "optional": false }],
-        "output": { "name": "out", "schemaId": "Int@1" }
+        "inputs": [
+          {
+            "name": "count",
+            "schemaId": "Int@1",
+            "optional": false
+          }
+        ],
+        "output": {
+          "name": "out",
+          "schemaId": "Int@1"
+        }
       },
       "mock.slow_gpu": {
         "kind": "mock.slow_gpu",
         "trust": "T0",
         "inputs": [],
-        "output": { "name": "out", "schemaId": "Gpu@1" }
+        "output": {
+          "name": "out",
+          "schemaId": "Gpu@1"
+        }
       },
       "mock.echo_placement": {
         "kind": "mock.echo_placement",
         "trust": "T0",
         "inputs": [],
-        "output": { "name": "out", "schemaId": "PlacementEcho@1" }
+        "output": {
+          "name": "out",
+          "schemaId": "PlacementEcho@1"
+        }
       },
       "mock.lossy_filter": {
         "kind": "mock.lossy_filter",
         "trust": "T0",
         "inputs": [],
-        "output": { "name": "out", "schemaId": "Items@1" }
+        "output": {
+          "name": "out",
+          "schemaId": "Items@1"
+        }
       },
       "mock.unimplemented_exec": {
         "kind": "mock.unimplemented_exec",
         "trust": "T0",
         "inputs": [],
-        "output": { "name": "out", "schemaId": "Any@1" }
+        "output": {
+          "name": "out",
+          "schemaId": "Any@1"
+        }
       }
     }
   },
   "jcsVectors": [
     {
       "name": "sorted-keys-and-nested",
-      "input": { "z": 1, "a": { "c": true, "b": [3, 2, 1] } },
+      "input": {
+        "z": 1,
+        "a": {
+          "c": true,
+          "b": [
+            3,
+            2,
+            1
+          ]
+        }
+      },
       "canonical": "{\"a\":{\"b\":[3,2,1],\"c\":true},\"z\":1}",
       "digest": "sha256:3d165b75399283934814f255c9b085d1ac1fad8417a33a0dfe213037cb8c8973"
     },
     {
       "name": "unicode-and-numbers",
-      "input": { "euro": "€", "zero": 0, "pi": 3.14, "empty": "" },
+      "input": {
+        "euro": "€",
+        "zero": 0,
+        "pi": 3.14,
+        "empty": ""
+      },
       "canonical": "{\"empty\":\"\",\"euro\":\"€\",\"pi\":3.14,\"zero\":0}",
       "digest": "sha256:8557f7cd27d25d1847377b843dc37f8354fe6f8cea4551e190412789e5dc9db2"
     },
     {
       "name": "minimal-flow-shape",
-      "input": { "id": "conf.jcs", "version": 1, "nodes": [{ "type": "expr", "id": "ok", "expr": true }], "edges": [], "targets": ["ok"] },
+      "input": {
+        "id": "conf.jcs",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "ok",
+            "expr": true
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "ok"
+        ]
+      },
       "canonical": "{\"edges\":[],\"id\":\"conf.jcs\",\"nodes\":[{\"expr\":true,\"id\":\"ok\",\"type\":\"expr\"}],\"targets\":[\"ok\"],\"version\":1}",
       "digest": "sha256:cb3be3b28c5d7416bcee7acc891d3843494aefdb3a0dc0d63e877e353441b3e8"
     },
     {
       "name": "rfc8785-number-edge-cases",
-      "input": { "maxSafe": 9007199254740991, "sciLarge": 1e+21, "sciSmall": 1e-7, "fixedSmall": 0.000001, "negZero": 0, "pi": 3.141592653589793, "wholeFloat": 1 },
+      "input": {
+        "maxSafe": 9007199254740991,
+        "sciLarge": 1e+21,
+        "sciSmall": 1e-7,
+        "fixedSmall": 0.000001,
+        "negZero": 0,
+        "pi": 3.141592653589793,
+        "wholeFloat": 1
+      },
       "canonical": "{\"fixedSmall\":0.000001,\"maxSafe\":9007199254740991,\"negZero\":0,\"pi\":3.141592653589793,\"sciLarge\":1e+21,\"sciSmall\":1e-7,\"wholeFloat\":1}",
       "digest": "sha256:94c7a6106f9b73d5790dc115342e209c1db546c11f05dbdbf43c1214aac757a3"
     },
     {
       "name": "rfc8785-utf16-code-unit-key-sort",
-      "input": { "\uE000": "pua-uE000", "\uD834\uDD1E": "clef-u1D11E", "b": "ascii-b", "A": "ascii-A" },
-      "canonical": "{\"A\":\"ascii-A\",\"b\":\"ascii-b\",\"\uD834\uDD1E\":\"clef-u1D11E\",\"\uE000\":\"pua-uE000\"}",
+      "input": {
+        "": "pua-uE000",
+        "𝄞": "clef-u1D11E",
+        "b": "ascii-b",
+        "A": "ascii-A"
+      },
+      "canonical": "{\"A\":\"ascii-A\",\"b\":\"ascii-b\",\"𝄞\":\"clef-u1D11E\",\"\":\"pua-uE000\"}",
       "utf8Hex": "7b2241223a2261736369692d41222c2262223a2261736369692d62222c22f09d849e223a22636c65662d753144313145222c22ee8080223a227075612d7545303030227d",
       "digest": "sha256:c393ce8f8849d2456837623018313ad41989e3b616c0a964f2d243b348bb0e38"
     }
@@ -117,24 +222,57 @@
       "id": "conf.jcs",
       "version": 1,
       "description": "Original",
-      "trigger": { "on": "manual" },
-      "nodes": [{ "type": "expr", "id": "ok", "expr": true }],
+      "trigger": {
+        "on": "manual"
+      },
+      "nodes": [
+        {
+          "type": "expr",
+          "id": "ok",
+          "expr": true
+        }
+      ],
       "edges": [],
-      "targets": ["ok"],
-      "layout": { "ok": { "x": 10, "y": 20 } }
+      "targets": [
+        "ok"
+      ],
+      "layout": {
+        "ok": {
+          "x": 10,
+          "y": 20
+        }
+      }
     },
     "flowB": {
       "id": "conf.jcs",
       "version": 99,
       "description": "Moved on Reflow Studio canvas + draft node added",
-      "trigger": { "on": "schedule.tick", "cron": "*/5 * * * *" },
+      "trigger": {
+        "on": "schedule.tick",
+        "cron": "*/5 * * * *"
+      },
       "nodes": [
-        { "type": "expr", "id": "ok", "expr": true },
-        { "type": "expr", "id": "unreachable_draft", "expr": "never runs" }
+        {
+          "type": "expr",
+          "id": "ok",
+          "expr": true
+        },
+        {
+          "type": "expr",
+          "id": "unreachable_draft",
+          "expr": "never runs"
+        }
       ],
       "edges": [],
-      "targets": ["ok"],
-      "layout": { "ok": { "x": 480, "y": 310 } }
+      "targets": [
+        "ok"
+      ],
+      "layout": {
+        "ok": {
+          "x": 480,
+          "y": 310
+        }
+      }
     },
     "intermediates": {
       "ownInput": "{\"expr\":true,\"id\":\"ok\",\"type\":\"expr\"}",
@@ -156,28 +294,102 @@
         "id": "conf.happy-linear",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "fetch", "kind": "mock.const", "config": { "value": { "status": 200, "ms": 12 } } },
-          { "type": "expr", "id": "check", "inputs": ["resp"], "expr": { "==": [{ "var": "resp.status" }, 200] } }
+          {
+            "type": "host",
+            "id": "fetch",
+            "kind": "mock.const",
+            "config": {
+              "value": {
+                "status": 200,
+                "ms": 12
+              }
+            }
+          },
+          {
+            "type": "expr",
+            "id": "check",
+            "inputs": [
+              "resp"
+            ],
+            "expr": {
+              "==": [
+                {
+                  "var": "resp.status"
+                },
+                200
+              ]
+            }
+          }
         ],
-        "edges": [{ "from": "fetch", "to": "check", "toPort": "resp" }],
-        "targets": ["check"]
+        "edges": [
+          {
+            "from": "fetch",
+            "to": "check",
+            "toPort": "resp"
+          }
+        ],
+        "targets": [
+          "check"
+        ]
       },
-      "expect": { "valid": true, "status": "Ok", "outputs": { "check": true }, "tracePaths": [[0], [1]], "accountingBalanced": true }
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "outputs": {
+          "check": true
+        },
+        "tracePaths": [
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ],
+        "accountingBalanced": true
+      }
     },
     {
       "id": "02-demand-driven-pruning",
-      "description": "Unreachable nodes not needed by targets are excluded from the plan and never run.",
+      "description": "Unreachable nodes fail static validation with `unreachable`, while Phase 2 planning still prunes them from execution if run directly.",
       "flow": {
         "id": "conf.demand-prune",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "needed", "kind": "mock.const", "config": { "value": "used" } },
-          { "type": "host", "id": "dead_branch", "kind": "mock.fail", "config": { "message": "should never execute" } }
+          {
+            "type": "host",
+            "id": "needed",
+            "kind": "mock.const",
+            "config": {
+              "value": "used"
+            }
+          },
+          {
+            "type": "host",
+            "id": "dead_branch",
+            "kind": "mock.fail",
+            "config": {
+              "message": "should never execute"
+            }
+          }
         ],
         "edges": [],
-        "targets": ["needed"]
+        "targets": [
+          "needed"
+        ]
       },
-      "expect": { "valid": true, "status": "Ok", "outputs": { "needed": "used" }, "executedNodeIds": ["needed"] }
+      "expect": {
+        "valid": false,
+        "errorCode": "unreachable",
+        "planAndRunEvenIfInvalid": true,
+        "status": "Ok",
+        "outputs": {
+          "needed": "used"
+        },
+        "executedNodeIds": [
+          "needed"
+        ]
+      }
     },
     {
       "id": "03-cycle-rejected-statically",
@@ -186,16 +398,47 @@
         "id": "conf.cycle",
         "version": 1,
         "nodes": [
-          { "type": "expr", "id": "a", "inputs": ["x"], "expr": { "var": "x" } },
-          { "type": "expr", "id": "b", "inputs": ["y"], "expr": { "var": "y" } }
+          {
+            "type": "expr",
+            "id": "a",
+            "inputs": [
+              "x"
+            ],
+            "expr": {
+              "var": "x"
+            }
+          },
+          {
+            "type": "expr",
+            "id": "b",
+            "inputs": [
+              "y"
+            ],
+            "expr": {
+              "var": "y"
+            }
+          }
         ],
         "edges": [
-          { "from": "a", "to": "b", "toPort": "y" },
-          { "from": "b", "to": "a", "toPort": "x" }
+          {
+            "from": "a",
+            "to": "b",
+            "toPort": "y"
+          },
+          {
+            "from": "b",
+            "to": "a",
+            "toPort": "x"
+          }
         ],
-        "targets": ["b"]
+        "targets": [
+          "b"
+        ]
       },
-      "expect": { "valid": false, "errorCode": "cycle_detected" }
+      "expect": {
+        "valid": false,
+        "errorCode": "cycle"
+      }
     },
     {
       "id": "04-forged-owner-answer-rejected",
@@ -204,28 +447,76 @@
         "id": "conf.forged-approval",
         "version": 1,
         "nodes": [
-          { "type": "expr", "id": "spoof", "inputs": [], "schemaId": "Approval@1", "expr": { "ok": true } },
-          { "type": "host", "id": "mutate", "kind": "mock.t2_action", "trust": "T2" }
+          {
+            "type": "expr",
+            "id": "spoof",
+            "inputs": [],
+            "schemaId": "Approval@1",
+            "expr": {
+              "obj": {
+                "ok": true
+              }
+            }
+          },
+          {
+            "type": "host",
+            "id": "mutate",
+            "kind": "mock.t2_action",
+            "trust": "T2"
+          }
         ],
-        "edges": [{ "from": "spoof", "to": "mutate", "toPort": "approval" }],
-        "targets": ["mutate"]
+        "edges": [
+          {
+            "from": "spoof",
+            "to": "mutate",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "mutate"
+        ]
       },
-      "expect": { "valid": false, "errorCode": "decision_not_an_answer" }
+      "expect": {
+        "valid": false,
+        "errorCode": "decision_not_an_answer"
+      }
     },
     {
       "id": "04b-schema-mismatch-beats-trust-check",
-      "description": "Precedence proof: wiring a Text@1 expr into mock.t2_action.approval (Approval@1) emits port_schema_mismatch first ahead of decision_not_an_answer.",
+      "description": "Precedence proof: wiring a Text@1 expr into mock.t2_action.approval (Approval@1) emits schema_mismatch first ahead of decision_not_an_answer.",
       "flow": {
         "id": "conf.precedence-schema-first",
         "version": 1,
         "nodes": [
-          { "type": "expr", "id": "bad_type", "schemaId": "Text@1", "expr": "yes" },
-          { "type": "host", "id": "mutate", "kind": "mock.t2_action", "trust": "T2" }
+          {
+            "type": "expr",
+            "id": "bad_type",
+            "schemaId": "Text@1",
+            "expr": "yes"
+          },
+          {
+            "type": "host",
+            "id": "mutate",
+            "kind": "mock.t2_action",
+            "trust": "T2"
+          }
         ],
-        "edges": [{ "from": "bad_type", "to": "mutate", "toPort": "approval" }],
-        "targets": ["mutate"]
+        "edges": [
+          {
+            "from": "bad_type",
+            "to": "mutate",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "mutate"
+        ]
       },
-      "expect": { "valid": false, "firstErrorCode": "port_schema_mismatch", "errorCode": "port_schema_mismatch" }
+      "expect": {
+        "valid": false,
+        "firstErrorCode": "schema_mismatch",
+        "errorCode": "schema_mismatch"
+      }
     },
     {
       "id": "05-t2-without-owner-answer-rejected",
@@ -233,11 +524,23 @@
       "flow": {
         "id": "conf.t2-ungated",
         "version": 1,
-        "nodes": [{ "type": "host", "id": "mutate", "kind": "mock.t2_action", "trust": "T2" }],
+        "nodes": [
+          {
+            "type": "host",
+            "id": "mutate",
+            "kind": "mock.t2_action",
+            "trust": "T2"
+          }
+        ],
         "edges": [],
-        "targets": ["mutate"]
+        "targets": [
+          "mutate"
+        ]
       },
-      "expect": { "valid": false, "errorCode": "missing_owner_answer" }
+      "expect": {
+        "valid": false,
+        "errorCode": "missing_owner_answer"
+      }
     },
     {
       "id": "06-missing-required-env-rejected",
@@ -245,13 +548,31 @@
       "flow": {
         "id": "conf.missing-env",
         "version": 1,
-        "env": [{ "name": "API_TOKEN", "type": "Secret", "required": true }],
-        "nodes": [{ "type": "param", "id": "tok", "name": "API_TOKEN", "schemaId": "Secret@1" }],
+        "env": [
+          {
+            "name": "API_TOKEN",
+            "type": "Secret",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "param",
+            "id": "tok",
+            "name": "API_TOKEN",
+            "schemaId": "Secret@1"
+          }
+        ],
         "edges": [],
-        "targets": ["tok"]
+        "targets": [
+          "tok"
+        ]
       },
       "env": {},
-      "expect": { "valid": false, "errorCode": "missing_required_env" }
+      "expect": {
+        "valid": false,
+        "errorCode": "missing_required_env"
+      }
     },
     {
       "id": "07-ready-predicate-skip-and-propagation",
@@ -260,21 +581,71 @@
         "id": "conf.ready-skip",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "probe", "kind": "mock.const", "config": { "value": { "healthy": true } } },
-          { "type": "host", "id": "restart", "kind": "mock.const", "config": { "value": "restarted" }, "ready": { "==": [{ "var": "probe.healthy" }, false] } },
-          { "type": "expr", "id": "after_restart", "inputs": ["r"], "expr": { "var": "r" } }
+          {
+            "type": "host",
+            "id": "probe",
+            "kind": "mock.const",
+            "config": {
+              "value": {
+                "healthy": true
+              }
+            }
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "mock.const",
+            "config": {
+              "value": "restarted"
+            },
+            "ready": {
+              "==": [
+                {
+                  "var": "probe.healthy"
+                },
+                false
+              ]
+            }
+          },
+          {
+            "type": "expr",
+            "id": "after_restart",
+            "inputs": [
+              "r"
+            ],
+            "expr": {
+              "var": "r"
+            }
+          }
         ],
         "edges": [
-          { "from": "probe", "to": "restart", "toPort": "probe" },
-          { "from": "restart", "to": "after_restart", "toPort": "r" }
+          {
+            "from": "probe",
+            "to": "restart",
+            "toPort": "probe"
+          },
+          {
+            "from": "restart",
+            "to": "after_restart",
+            "toPort": "r"
+          }
         ],
-        "targets": ["after_restart"]
+        "targets": [
+          "after_restart"
+        ]
       },
       "expect": {
         "valid": true,
-        "status": "Ok",
-        "nodeOutcomes": { "probe": "Produced", "restart": "Skipped:PredicateFalse", "after_restart": "Skipped:UpstreamSkipped" },
-        "accountingReasons": { "Skipped:PredicateFalse": 1, "Skipped:UpstreamSkipped": 1 }
+        "status": "Partial",
+        "nodeOutcomes": {
+          "probe": "Produced",
+          "restart": "Skipped:PredicateFalse",
+          "after_restart": "Skipped:UpstreamSkipped"
+        },
+        "accountingReasons": {
+          "Skipped:PredicateFalse": 1,
+          "Skipped:UpstreamSkipped": 1
+        }
       }
     },
     {
@@ -284,17 +655,48 @@
         "id": "conf.onerror-skip",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "flaky", "kind": "mock.fail", "config": { "message": "boom" }, "onError": "Skip" },
-          { "type": "expr", "id": "consumer", "inputs": ["x"], "expr": { "var": "x" } }
+          {
+            "type": "host",
+            "id": "flaky",
+            "kind": "mock.fail",
+            "config": {
+              "message": "boom"
+            },
+            "onError": "Skip"
+          },
+          {
+            "type": "expr",
+            "id": "consumer",
+            "inputs": [
+              "x"
+            ],
+            "expr": {
+              "var": "x"
+            }
+          }
         ],
-        "edges": [{ "from": "flaky", "to": "consumer", "toPort": "x" }],
-        "targets": ["consumer"]
+        "edges": [
+          {
+            "from": "flaky",
+            "to": "consumer",
+            "toPort": "x"
+          }
+        ],
+        "targets": [
+          "consumer"
+        ]
       },
       "expect": {
         "valid": true,
-        "status": "Ok",
-        "nodeOutcomes": { "flaky": "Failed", "consumer": "Skipped:UpstreamFailed" },
-        "accountingReasons": { "Failed:host_error": 1, "Skipped:UpstreamFailed": 1 }
+        "status": "Partial",
+        "nodeOutcomes": {
+          "flaky": "Failed",
+          "consumer": "Skipped:UpstreamFailed"
+        },
+        "accountingReasons": {
+          "Failed:host_error": 1,
+          "Skipped:UpstreamFailed": 1
+        }
       }
     },
     {
@@ -304,26 +706,92 @@
         "id": "conf.suspend-resume",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "raw_logs", "kind": "mock.const", "config": { "value": { "big": "dropped-from-pins" } } },
-          { "type": "expr", "id": "summary", "inputs": ["logs"], "expr": { "note": "safe to fix" } },
-          { "type": "await", "id": "ask", "schemaId": "Approval@1", "awaiting": "approval", "context": ["summary"] },
-          { "type": "host", "id": "apply", "kind": "mock.t2_action", "trust": "T2", "ready": { "==": [{ "var": "approval.ok" }, true] } }
+          {
+            "type": "host",
+            "id": "raw_logs",
+            "kind": "mock.const",
+            "config": {
+              "value": {
+                "big": "dropped-from-pins"
+              }
+            }
+          },
+          {
+            "type": "expr",
+            "id": "summary",
+            "inputs": [
+              "logs"
+            ],
+            "expr": {
+              "obj": {
+                "note": "safe to fix"
+              }
+            }
+          },
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval",
+            "context": [
+              "summary"
+            ]
+          },
+          {
+            "type": "host",
+            "id": "apply",
+            "kind": "mock.t2_action",
+            "trust": "T2",
+            "ready": {
+              "==": [
+                {
+                  "var": "approval.ok"
+                },
+                true
+              ]
+            }
+          }
         ],
         "edges": [
-          { "from": "raw_logs", "to": "summary", "toPort": "logs" },
-          { "from": "summary", "to": "ask", "toPort": "summary" },
-          { "from": "summary", "to": "apply", "toPort": "summary" },
-          { "from": "ask", "to": "apply", "toPort": "approval" }
+          {
+            "from": "raw_logs",
+            "to": "summary",
+            "toPort": "logs"
+          },
+          {
+            "from": "summary",
+            "to": "ask",
+            "toPort": "summary"
+          },
+          {
+            "from": "summary",
+            "to": "apply",
+            "toPort": "summary"
+          },
+          {
+            "from": "ask",
+            "to": "apply",
+            "toPort": "approval"
+          }
         ],
-        "targets": ["apply"]
+        "targets": [
+          "apply"
+        ]
       },
-      "resumeAnswer": { "ok": true, "actor": "owner@mobile" },
+      "resumeAnswer": {
+        "ok": true,
+        "actor": "owner@mobile"
+      },
       "expect": {
         "valid": true,
         "initialStatus": "Suspended",
         "initialAwaitOutcome": "Skipped:Awaiting",
-        "pinnedKeys": ["summary"],
-        "droppedFromPins": ["raw_logs"],
+        "pinnedKeys": [
+          "summary"
+        ],
+        "droppedFromPins": [
+          "raw_logs"
+        ],
         "resumedStatus": "Ok"
       }
     },
@@ -333,21 +801,65 @@
       "flow": {
         "id": "conf.suspend-secret-redact",
         "version": 1,
-        "env": [{ "name": "SECRET_TOKEN", "type": "Secret", "required": true }],
+        "env": [
+          {
+            "name": "SECRET_TOKEN",
+            "type": "Secret",
+            "required": true
+          }
+        ],
         "nodes": [
-          { "type": "param", "id": "sec", "name": "SECRET_TOKEN", "schemaId": "Secret@1" },
-          { "type": "await", "id": "ask", "schemaId": "Approval@1", "awaiting": "approval", "context": ["sec"] },
-          { "type": "host", "id": "apply", "kind": "mock.t2_action", "trust": "T2" }
+          {
+            "type": "param",
+            "id": "sec",
+            "name": "SECRET_TOKEN",
+            "schemaId": "Secret@1"
+          },
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval",
+            "context": [
+              "sec"
+            ]
+          },
+          {
+            "type": "host",
+            "id": "apply",
+            "kind": "mock.t2_action",
+            "trust": "T2"
+          }
         ],
         "edges": [
-          { "from": "sec", "to": "ask", "toPort": "sec" },
-          { "from": "sec", "to": "apply", "toPort": "summary" },
-          { "from": "ask", "to": "apply", "toPort": "approval" }
+          {
+            "from": "sec",
+            "to": "ask",
+            "toPort": "sec"
+          },
+          {
+            "from": "sec",
+            "to": "apply",
+            "toPort": "summary"
+          },
+          {
+            "from": "ask",
+            "to": "apply",
+            "toPort": "approval"
+          }
         ],
-        "targets": ["apply"]
+        "targets": [
+          "apply"
+        ]
       },
-      "env": { "SECRET_TOKEN": "sk-never-persist-in-suspension" },
-      "expect": { "valid": true, "initialStatus": "Suspended", "suspensionRedactedSecret": "sk-never-persist-in-suspension" }
+      "env": {
+        "SECRET_TOKEN": "sk-never-persist-in-suspension"
+      },
+      "expect": {
+        "valid": true,
+        "initialStatus": "Suspended",
+        "suspensionRedactedSecret": "sk-never-persist-in-suspension"
+      }
     },
     {
       "id": "10-resume-rejects-mutated-document-digest",
@@ -356,22 +868,54 @@
         "id": "conf.digest-guard",
         "version": 1,
         "nodes": [
-          { "type": "await", "id": "ask", "schemaId": "Approval@1", "awaiting": "approval" },
-          { "type": "host", "id": "apply", "kind": "mock.t2_action", "trust": "T2" }
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval"
+          },
+          {
+            "type": "host",
+            "id": "apply",
+            "kind": "mock.t2_action",
+            "trust": "T2"
+          }
         ],
-        "edges": [{ "from": "ask", "to": "apply", "toPort": "approval" }],
-        "targets": ["apply"]
+        "edges": [
+          {
+            "from": "ask",
+            "to": "apply",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "apply"
+        ]
       },
-      "expect": { "valid": true, "mismatchErrorCode": "document_digest_mismatch" }
+      "expect": {
+        "valid": true,
+        "mismatchErrorCode": "document_digest_mismatch"
+      }
     },
     {
       "id": "11-forEach-keyed-item-result",
-      "description": "forEach(Collect.Keyed) wraps each item in ItemResult@1 so one failing item never crashes healthy siblings.",
+      "description": "forEach(Collect.Keyed) wraps each item in an ordered List of ItemResult@1 rows (key, index, status: produced|failed|dropped|skipped, value/why, carried) so one failing item never crashes healthy siblings.",
       "flow": {
         "id": "conf.foreach-keyed",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "hosts", "kind": "mock.const", "config": { "value": ["node-a", "bad-host", "node-b"] } },
+          {
+            "type": "host",
+            "id": "hosts",
+            "kind": "mock.const",
+            "config": {
+              "value": [
+                "node-a",
+                "bad-host",
+                "node-b"
+              ]
+            }
+          },
           {
             "type": "forEach",
             "id": "sweep",
@@ -379,18 +923,55 @@
             "collect": "Keyed",
             "body": {
               "nodes": [
-                { "type": "param", "id": "h", "name": "item", "schemaId": "Text@1" },
-                { "type": "host", "id": "ping", "kind": "mock.ping_host", "onError": "Skip" }
+                {
+                  "type": "param",
+                  "id": "h",
+                  "name": "item",
+                  "schemaId": "Text@1"
+                },
+                {
+                  "type": "host",
+                  "id": "ping",
+                  "kind": "mock.ping_host",
+                  "onError": "Skip"
+                }
               ],
-              "edges": [{ "from": "h", "to": "ping", "toPort": "host" }],
-              "targets": ["ping"]
+              "edges": [
+                {
+                  "from": "h",
+                  "to": "ping",
+                  "toPort": "host"
+                }
+              ],
+              "targets": [
+                "ping"
+              ]
+            },
+            "keyBy": {
+              "var": "item"
             }
           }
         ],
-        "edges": [{ "from": "hosts", "to": "sweep", "toPort": "items" }],
-        "targets": ["sweep"]
+        "edges": [
+          {
+            "from": "hosts",
+            "to": "sweep",
+            "toPort": "items"
+          }
+        ],
+        "targets": [
+          "sweep"
+        ]
       },
-      "expect": { "valid": true, "status": "Ok", "keyedStatuses": { "node-a": "ok", "bad-host": "failed", "node-b": "ok" } }
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "keyedStatuses": {
+          "node-a": "produced",
+          "bad-host": "failed",
+          "node-b": "produced"
+        }
+      }
     },
     {
       "id": "12a-repeat-early-exit",
@@ -399,28 +980,91 @@
         "id": "conf.repeat-early",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "init", "kind": "mock.const", "config": { "value": { "count": 0 } } },
+          {
+            "type": "host",
+            "id": "init",
+            "kind": "mock.const",
+            "config": {
+              "value": {
+                "count": 0
+              }
+            }
+          },
           {
             "type": "repeat",
             "id": "inc_loop",
             "seed": "seed",
             "maxTurns": 5,
-            "whileTrue": { "<": [{ "var": "state.count" }, 3] },
+            "whileTrue": {
+              "<": [
+                {
+                  "var": "state.count"
+                },
+                3
+              ]
+            },
             "onExhausted": "Fail",
             "body": {
               "nodes": [
-                { "type": "param", "id": "st", "name": "state", "schemaId": "Counter@1" },
-                { "type": "expr", "id": "next", "inputs": ["st"], "expr": { "count": { "+": [{ "var": "st.count" }, 1] } } }
+                {
+                  "type": "param",
+                  "id": "st",
+                  "name": "state",
+                  "schemaId": "Counter@1"
+                },
+                {
+                  "type": "expr",
+                  "id": "next",
+                  "inputs": [
+                    "st"
+                  ],
+                  "expr": {
+                    "obj": {
+                      "count": {
+                        "+": [
+                          {
+                            "var": "st.count"
+                          },
+                          1
+                        ]
+                      }
+                    }
+                  }
+                }
               ],
-              "edges": [{ "from": "st", "to": "next", "toPort": "st" }],
-              "targets": ["next"]
+              "edges": [
+                {
+                  "from": "st",
+                  "to": "next",
+                  "toPort": "st"
+                }
+              ],
+              "targets": [
+                "next"
+              ]
             }
           }
         ],
-        "edges": [{ "from": "init", "to": "inc_loop", "toPort": "seed" }],
-        "targets": ["inc_loop"]
+        "edges": [
+          {
+            "from": "init",
+            "to": "inc_loop",
+            "toPort": "seed"
+          }
+        ],
+        "targets": [
+          "inc_loop"
+        ]
       },
-      "expect": { "valid": true, "status": "Ok", "outputs": { "inc_loop": { "count": 3 } } }
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "outputs": {
+          "inc_loop": {
+            "count": 3
+          }
+        }
+      }
     },
     {
       "id": "12b-repeat-exhausted-fail",
@@ -429,7 +1073,16 @@
         "id": "conf.repeat-fail",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "init", "kind": "mock.const", "config": { "value": { "count": 0 } } },
+          {
+            "type": "host",
+            "id": "init",
+            "kind": "mock.const",
+            "config": {
+              "value": {
+                "count": 0
+              }
+            }
+          },
           {
             "type": "repeat",
             "id": "never_done",
@@ -439,18 +1092,64 @@
             "onExhausted": "Fail",
             "body": {
               "nodes": [
-                { "type": "param", "id": "st", "name": "state", "schemaId": "Counter@1" },
-                { "type": "expr", "id": "next", "inputs": ["st"], "expr": { "count": { "+": [{ "var": "st.count" }, 1] } } }
+                {
+                  "type": "param",
+                  "id": "st",
+                  "name": "state",
+                  "schemaId": "Counter@1"
+                },
+                {
+                  "type": "expr",
+                  "id": "next",
+                  "inputs": [
+                    "st"
+                  ],
+                  "expr": {
+                    "obj": {
+                      "count": {
+                        "+": [
+                          {
+                            "var": "st.count"
+                          },
+                          1
+                        ]
+                      }
+                    }
+                  }
+                }
               ],
-              "edges": [{ "from": "st", "to": "next", "toPort": "st" }],
-              "targets": ["next"]
+              "edges": [
+                {
+                  "from": "st",
+                  "to": "next",
+                  "toPort": "st"
+                }
+              ],
+              "targets": [
+                "next"
+              ]
             }
           }
         ],
-        "edges": [{ "from": "init", "to": "never_done", "toPort": "seed" }],
-        "targets": ["never_done"]
+        "edges": [
+          {
+            "from": "init",
+            "to": "never_done",
+            "toPort": "seed"
+          }
+        ],
+        "targets": [
+          "never_done"
+        ]
       },
-      "expect": { "valid": true, "status": "Failed", "failCode": "repeat_exhausted", "accountingReasons": { "Failed:repeat_exhausted": 1 } }
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "failCode": "repeat_exhausted",
+        "accountingReasons": {
+          "Failed:repeat_exhausted": 1
+        }
+      }
     },
     {
       "id": "12c-repeat-exhausted-stop",
@@ -459,7 +1158,16 @@
         "id": "conf.repeat-stop",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "init", "kind": "mock.const", "config": { "value": { "count": 0 } } },
+          {
+            "type": "host",
+            "id": "init",
+            "kind": "mock.const",
+            "config": {
+              "value": {
+                "count": 0
+              }
+            }
+          },
           {
             "type": "repeat",
             "id": "capped_loop",
@@ -469,18 +1177,65 @@
             "onExhausted": "Stop",
             "body": {
               "nodes": [
-                { "type": "param", "id": "st", "name": "state", "schemaId": "Counter@1" },
-                { "type": "expr", "id": "next", "inputs": ["st"], "expr": { "count": { "+": [{ "var": "st.count" }, 1] } } }
+                {
+                  "type": "param",
+                  "id": "st",
+                  "name": "state",
+                  "schemaId": "Counter@1"
+                },
+                {
+                  "type": "expr",
+                  "id": "next",
+                  "inputs": [
+                    "st"
+                  ],
+                  "expr": {
+                    "obj": {
+                      "count": {
+                        "+": [
+                          {
+                            "var": "st.count"
+                          },
+                          1
+                        ]
+                      }
+                    }
+                  }
+                }
               ],
-              "edges": [{ "from": "st", "to": "next", "toPort": "st" }],
-              "targets": ["next"]
+              "edges": [
+                {
+                  "from": "st",
+                  "to": "next",
+                  "toPort": "st"
+                }
+              ],
+              "targets": [
+                "next"
+              ]
             }
           }
         ],
-        "edges": [{ "from": "init", "to": "capped_loop", "toPort": "seed" }],
-        "targets": ["capped_loop"]
+        "edges": [
+          {
+            "from": "init",
+            "to": "capped_loop",
+            "toPort": "seed"
+          }
+        ],
+        "targets": [
+          "capped_loop"
+        ]
       },
-      "expect": { "valid": true, "status": "Ok", "outputs": { "capped_loop": { "count": 2 } } }
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "outputs": {
+          "capped_loop": {
+            "count": 2
+          }
+        }
+      }
     },
     {
       "id": "13-deliver-ok-vs-partial-shortfalls",
@@ -488,12 +1243,44 @@
       "flow": {
         "id": "conf.deliver-partial",
         "version": 1,
-        "nodes": [{ "type": "host", "id": "verify", "kind": "mock.const", "config": { "value": { "status": 502 } } }],
+        "nodes": [
+          {
+            "type": "host",
+            "id": "verify",
+            "kind": "mock.const",
+            "config": {
+              "value": {
+                "status": 502
+              }
+            }
+          }
+        ],
         "edges": [],
-        "targets": ["verify"],
-        "deliver": [{ "node": "verify", "expect": { "==": [{ "var": "status" }, 200] }, "because": "Public endpoint must return HTTP 200 after remediation" }]
+        "targets": [
+          "verify"
+        ],
+        "deliver": [
+          {
+            "node": "verify",
+            "expect": {
+              "==": [
+                {
+                  "var": "status"
+                },
+                200
+              ]
+            },
+            "because": "Public endpoint must return HTTP 200 after remediation"
+          }
+        ]
       },
-      "expect": { "valid": true, "status": "Partial", "shortfallWhys": ["Public endpoint must return HTTP 200 after remediation"] }
+      "expect": {
+        "valid": true,
+        "status": "Partial",
+        "shortfallWhys": [
+          "Public endpoint must return HTTP 200 after remediation"
+        ]
+      }
     },
     {
       "id": "13b-deliver-on-skipped-target",
@@ -502,14 +1289,70 @@
         "id": "conf.deliver-skipped",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "gate", "kind": "mock.const", "config": { "value": { "run": false } } },
-          { "type": "host", "id": "action", "kind": "mock.const", "config": { "value": { "ok": true } }, "ready": { "==": [{ "var": "g.run" }, true] } }
+          {
+            "type": "host",
+            "id": "gate",
+            "kind": "mock.const",
+            "config": {
+              "value": {
+                "run": false
+              }
+            }
+          },
+          {
+            "type": "host",
+            "id": "action",
+            "kind": "mock.const",
+            "config": {
+              "value": {
+                "ok": true
+              }
+            },
+            "ready": {
+              "==": [
+                {
+                  "var": "g.run"
+                },
+                true
+              ]
+            }
+          }
         ],
-        "edges": [{ "from": "gate", "to": "action", "toPort": "g" }],
-        "targets": ["action"],
-        "deliver": [{ "node": "action", "expect": { "==": [{ "var": "ok" }, true] }, "because": "Action did not run because gate predicate was false" }]
+        "edges": [
+          {
+            "from": "gate",
+            "to": "action",
+            "toPort": "g"
+          }
+        ],
+        "targets": [
+          "action"
+        ],
+        "deliver": [
+          {
+            "node": "action",
+            "expect": {
+              "==": [
+                {
+                  "var": "ok"
+                },
+                true
+              ]
+            },
+            "because": "Action did not run because gate predicate was false"
+          }
+        ]
       },
-      "expect": { "valid": true, "status": "Partial", "shortfallWhys": ["Action did not run because gate predicate was false"], "accountingReasons": { "Skipped:PredicateFalse": 1 } }
+      "expect": {
+        "valid": true,
+        "status": "Partial",
+        "shortfallWhys": [
+          "Action did not run because gate predicate was false"
+        ],
+        "accountingReasons": {
+          "Skipped:PredicateFalse": 1
+        }
+      }
     },
     {
       "id": "14-secret-redaction-in-trace",
@@ -517,13 +1360,34 @@
       "flow": {
         "id": "conf.secret-redact",
         "version": 1,
-        "env": [{ "name": "API_KEY", "type": "Secret", "required": true }],
-        "nodes": [{ "type": "param", "id": "k", "name": "API_KEY", "schemaId": "Secret@1" }],
+        "env": [
+          {
+            "name": "API_KEY",
+            "type": "Secret",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "param",
+            "id": "k",
+            "name": "API_KEY",
+            "schemaId": "Secret@1"
+          }
+        ],
         "edges": [],
-        "targets": ["k"]
+        "targets": [
+          "k"
+        ]
       },
-      "env": { "API_KEY": "sk-super-secret-value" },
-      "expect": { "valid": true, "status": "Ok", "traceRedacted": true }
+      "env": {
+        "API_KEY": "sk-super-secret-value"
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "traceRedacted": true
+      }
     },
     {
       "id": "15-resource-lock-serializes-and-recorded-in-trace",
@@ -532,13 +1396,43 @@
         "id": "conf.gpu-lock",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "brain2", "kind": "mock.slow_gpu", "lock": "gpu", "timeoutMs": 120, "config": { "ms": 40 } },
-          { "type": "host", "id": "brain3", "kind": "mock.slow_gpu", "lock": "gpu", "timeoutMs": 120, "config": { "ms": 40 } }
+          {
+            "type": "host",
+            "id": "brain2",
+            "kind": "mock.slow_gpu",
+            "lock": "gpu",
+            "timeoutMs": 120,
+            "config": {
+              "ms": 40
+            }
+          },
+          {
+            "type": "host",
+            "id": "brain3",
+            "kind": "mock.slow_gpu",
+            "lock": "gpu",
+            "timeoutMs": 120,
+            "config": {
+              "ms": 40
+            }
+          }
         ],
         "edges": [],
-        "targets": ["brain2", "brain3"]
+        "targets": [
+          "brain2",
+          "brain3"
+        ]
       },
-      "expect": { "valid": true, "status": "Ok", "lockMetrics": { "gpu": { "acquisitions": 2, "maxConcurrent": 1 } } }
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "lockMetrics": {
+          "gpu": {
+            "acquisitions": 2,
+            "maxConcurrent": 1
+          }
+        }
+      }
     },
     {
       "id": "16-deterministic-replay-matches-outputs-digest",
@@ -547,13 +1441,47 @@
         "id": "conf.replay",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "probe", "kind": "mock.const", "config": { "value": { "code": 200 } } },
-          { "type": "expr", "id": "ok", "inputs": ["p"], "expr": { "==": [{ "var": "p.code" }, 200] } }
+          {
+            "type": "host",
+            "id": "probe",
+            "kind": "mock.const",
+            "config": {
+              "value": {
+                "code": 200
+              }
+            }
+          },
+          {
+            "type": "expr",
+            "id": "ok",
+            "inputs": [
+              "p"
+            ],
+            "expr": {
+              "==": [
+                {
+                  "var": "p.code"
+                },
+                200
+              ]
+            }
+          }
         ],
-        "edges": [{ "from": "probe", "to": "ok", "toPort": "p" }],
-        "targets": ["ok"]
+        "edges": [
+          {
+            "from": "probe",
+            "to": "ok",
+            "toPort": "p"
+          }
+        ],
+        "targets": [
+          "ok"
+        ]
       },
-      "expect": { "valid": true, "replayIdentical": true }
+      "expect": {
+        "valid": true,
+        "replayIdentical": true
+      }
     },
     {
       "id": "17-unbound-param-skip",
@@ -561,25 +1489,68 @@
       "flow": {
         "id": "conf.unbound-param",
         "version": 1,
-        "env": [{ "name": "OPT_NOTE", "type": "Text", "required": false }],
-        "nodes": [{ "type": "param", "id": "note", "name": "OPT_NOTE", "schemaId": "Text@1" }],
+        "env": [
+          {
+            "name": "OPT_NOTE",
+            "type": "Text",
+            "required": false
+          }
+        ],
+        "nodes": [
+          {
+            "type": "param",
+            "id": "note",
+            "name": "OPT_NOTE",
+            "schemaId": "Text@1"
+          }
+        ],
         "edges": [],
-        "targets": ["note"]
+        "targets": [
+          "note"
+        ]
       },
       "env": {},
-      "expect": { "valid": true, "status": "Ok", "nodeOutcomes": { "note": "Skipped:UnboundParam" }, "accountingReasons": { "Skipped:UnboundParam": 1 } }
+      "expect": {
+        "valid": true,
+        "status": "Partial",
+        "nodeOutcomes": {
+          "note": "Skipped:UnboundParam"
+        },
+        "accountingReasons": {
+          "Skipped:UnboundParam": 1
+        }
+      }
     },
     {
       "id": "18-unbound-required-port-skip",
-      "description": "A non-ownerAnswer host whose required input port has no incoming edge emits Skipped:UnboundRequiredPort.",
+      "description": "A non-ownerAnswer host with an unwired required input port fails static validation with unbound_required_port and, if executed directly, emits Skipped:UnboundRequiredPort (Partial).",
       "flow": {
         "id": "conf.unbound-port",
         "version": 1,
-        "nodes": [{ "type": "host", "id": "ping", "kind": "mock.ping_host" }],
+        "nodes": [
+          {
+            "type": "host",
+            "id": "ping",
+            "kind": "mock.ping_host"
+          }
+        ],
         "edges": [],
-        "targets": ["ping"]
+        "targets": [
+          "ping"
+        ]
       },
-      "expect": { "valid": true, "status": "Ok", "nodeOutcomes": { "ping": "Skipped:UnboundRequiredPort" }, "accountingReasons": { "Skipped:UnboundRequiredPort": 1 } }
+      "expect": {
+        "valid": false,
+        "errorCode": "unbound_required_port",
+        "planAndRunEvenIfInvalid": true,
+        "status": "Partial",
+        "nodeOutcomes": {
+          "ping": "Skipped:UnboundRequiredPort"
+        },
+        "accountingReasons": {
+          "Skipped:UnboundRequiredPort": 1
+        }
+      }
     },
     {
       "id": "19-unknown-kind-rejected",
@@ -587,26 +1558,57 @@
       "flow": {
         "id": "conf.unknown-kind",
         "version": 1,
-        "nodes": [{ "type": "host", "id": "ghost", "kind": "does.not.exist" }],
+        "nodes": [
+          {
+            "type": "host",
+            "id": "ghost",
+            "kind": "does.not.exist"
+          }
+        ],
         "edges": [],
-        "targets": ["ghost"]
+        "targets": [
+          "ghost"
+        ]
       },
-      "expect": { "valid": false, "errorCode": "unknown_kind" }
+      "expect": {
+        "valid": false,
+        "errorCode": "unknown_kind"
+      }
     },
     {
       "id": "20-port-schema-mismatch-rejected",
-      "description": "Wiring a Text@1 producer into an Int@1 required port fails statically in Phase 1 with port_schema_mismatch.",
+      "description": "Wiring a Text@1 producer into an Int@1 required port fails statically in Phase 1 with schema_mismatch.",
       "flow": {
         "id": "conf.schema-mismatch",
         "version": 1,
         "nodes": [
-          { "type": "expr", "id": "str_val", "schemaId": "Text@1", "expr": "not-an-int" },
-          { "type": "host", "id": "need_int", "kind": "mock.typed_int" }
+          {
+            "type": "expr",
+            "id": "str_val",
+            "schemaId": "Text@1",
+            "expr": "not-an-int"
+          },
+          {
+            "type": "host",
+            "id": "need_int",
+            "kind": "mock.typed_int"
+          }
         ],
-        "edges": [{ "from": "str_val", "to": "need_int", "toPort": "count" }],
-        "targets": ["need_int"]
+        "edges": [
+          {
+            "from": "str_val",
+            "to": "need_int",
+            "toPort": "count"
+          }
+        ],
+        "targets": [
+          "need_int"
+        ]
       },
-      "expect": { "valid": false, "errorCode": "port_schema_mismatch" }
+      "expect": {
+        "valid": false,
+        "errorCode": "schema_mismatch"
+      }
     },
     {
       "id": "21-adr0018-needs-placement-recorded-in-trace",
@@ -614,11 +1616,29 @@
       "flow": {
         "id": "conf.adr0018-placement",
         "version": 1,
-        "nodes": [{ "type": "host", "id": "gpu_step", "kind": "mock.echo_placement", "needs": ["llm.gpu"] }],
+        "nodes": [
+          {
+            "type": "host",
+            "id": "gpu_step",
+            "kind": "mock.echo_placement",
+            "needs": [
+              "llm.gpu"
+            ]
+          }
+        ],
         "edges": [],
-        "targets": ["gpu_step"]
+        "targets": [
+          "gpu_step"
+        ]
       },
-      "expect": { "valid": true, "status": "Ok", "expectedPlacement": { "device": "gpu-node-1", "rung": "nats-mesh" } }
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "expectedPlacement": {
+          "device": "gpu-node-1",
+          "rung": "nats-mesh"
+        }
+      }
     },
     {
       "id": "22-accounting-imbalance-detected",
@@ -626,11 +1646,25 @@
       "flow": {
         "id": "conf.accounting-tamper",
         "version": 1,
-        "nodes": [{ "type": "host", "id": "a", "kind": "mock.const", "config": { "value": 1 } }],
+        "nodes": [
+          {
+            "type": "host",
+            "id": "a",
+            "kind": "mock.const",
+            "config": {
+              "value": 1
+            }
+          }
+        ],
         "edges": [],
-        "targets": ["a"]
+        "targets": [
+          "a"
+        ]
       },
-      "expect": { "valid": true, "testTamperedAccounting": true }
+      "expect": {
+        "valid": true,
+        "testTamperedAccounting": true
+      }
     },
     {
       "id": "23-foreach-not-array-failed",
@@ -639,18 +1673,53 @@
         "id": "conf.foreach-bad-input",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "scalar", "kind": "mock.const", "config": { "value": "not-an-array" } },
+          {
+            "type": "host",
+            "id": "scalar",
+            "kind": "mock.const",
+            "config": {
+              "value": "not-an-array"
+            }
+          },
           {
             "type": "forEach",
             "id": "sweep",
             "over": "items",
-            "body": { "nodes": [{ "type": "param", "id": "h", "name": "item", "schemaId": "Text@1" }], "edges": [], "targets": ["h"] }
+            "body": {
+              "nodes": [
+                {
+                  "type": "param",
+                  "id": "h",
+                  "name": "item",
+                  "schemaId": "Text@1"
+                }
+              ],
+              "edges": [],
+              "targets": [
+                "h"
+              ]
+            }
           }
         ],
-        "edges": [{ "from": "scalar", "to": "sweep", "toPort": "items" }],
-        "targets": ["sweep"]
+        "edges": [
+          {
+            "from": "scalar",
+            "to": "sweep",
+            "toPort": "items"
+          }
+        ],
+        "targets": [
+          "sweep"
+        ]
       },
-      "expect": { "valid": true, "status": "Failed", "failCode": "foreach_not_array", "accountingReasons": { "Failed:foreach_not_array": 1 } }
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "failCode": "foreach_not_array",
+        "accountingReasons": {
+          "Failed:foreach_not_array": 1
+        }
+      }
     },
     {
       "id": "24-missing-executor-failed",
@@ -658,32 +1727,73 @@
       "flow": {
         "id": "conf.missing-exec",
         "version": 1,
-        "nodes": [{ "type": "host", "id": "unwired", "kind": "mock.unimplemented_exec" }],
+        "nodes": [
+          {
+            "type": "host",
+            "id": "unwired",
+            "kind": "mock.unimplemented_exec"
+          }
+        ],
         "edges": [],
-        "targets": ["unwired"]
+        "targets": [
+          "unwired"
+        ]
       },
-      "expect": { "valid": true, "status": "Failed", "failCode": "missing_executor", "accountingReasons": { "Failed:missing_executor": 1 } }
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "failCode": "missing_executor",
+        "accountingReasons": {
+          "Failed:missing_executor": 1
+        }
+      }
     },
     {
       "id": "25-subflow-suspended-failed",
-      "description": "Calling a subflow via NodeDef.Call that pauses at await fails cleanly with subflow_suspended.",
+      "description": "Calling a subflow containing await fails static validation with await_in_call and, if executed directly, fails cleanly at runtime with subflow_suspended.",
       "flow": {
         "id": "conf.subflow-suspends",
         "version": 1,
-        "nodes": [{ "type": "call", "id": "invoke_child", "flow": "child.awaits" }],
+        "nodes": [
+          {
+            "type": "call",
+            "id": "invoke_child",
+            "flow": "child.awaits"
+          }
+        ],
         "edges": [],
-        "targets": ["invoke_child"]
+        "targets": [
+          "invoke_child"
+        ]
       },
       "subflows": {
         "child.awaits": {
           "id": "child.awaits",
           "version": 1,
-          "nodes": [{ "type": "await", "id": "pause", "schemaId": "Approval@1", "awaiting": "approval" }],
+          "nodes": [
+            {
+              "type": "await",
+              "id": "pause",
+              "schemaId": "Approval@1",
+              "awaiting": "approval"
+            }
+          ],
           "edges": [],
-          "targets": ["pause"]
+          "targets": [
+            "pause"
+          ]
         }
       },
-      "expect": { "valid": true, "status": "Failed", "failCode": "subflow_suspended", "accountingReasons": { "Failed:subflow_suspended": 1 } }
+      "expect": {
+        "valid": false,
+        "errorCode": "await_in_call",
+        "planAndRunEvenIfInvalid": true,
+        "status": "Failed",
+        "failCode": "subflow_suspended",
+        "accountingReasons": {
+          "Failed:subflow_suspended": 1
+        }
+      }
     },
     {
       "id": "26-unknown-subflow-rejected",
@@ -691,12 +1801,23 @@
       "flow": {
         "id": "conf.unknown-subflow",
         "version": 1,
-        "nodes": [{ "type": "call", "id": "missing_child", "flow": "does.not.exist" }],
+        "nodes": [
+          {
+            "type": "call",
+            "id": "missing_child",
+            "flow": "does.not.exist"
+          }
+        ],
         "edges": [],
-        "targets": ["missing_child"]
+        "targets": [
+          "missing_child"
+        ]
       },
       "subflows": {},
-      "expect": { "valid": false, "errorCode": "unknown_subflow" }
+      "expect": {
+        "valid": false,
+        "errorCode": "call_unresolved"
+      }
     },
     {
       "id": "27-per-hop-accounting-loss-downgrades-deliver",
@@ -705,14 +1826,54 @@
         "id": "conf.per-hop-loss",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "filter_records", "kind": "mock.lossy_filter" },
-          { "type": "expr", "id": "report", "inputs": ["items"], "expr": { "ok": true } }
+          {
+            "type": "host",
+            "id": "filter_records",
+            "kind": "mock.lossy_filter"
+          },
+          {
+            "type": "expr",
+            "id": "report",
+            "inputs": [
+              "items"
+            ],
+            "expr": {
+              "obj": {
+                "ok": true
+              }
+            }
+          }
         ],
-        "edges": [{ "from": "filter_records", "to": "report", "toPort": "items" }],
-        "targets": ["report"],
-        "deliver": [{ "node": "report", "expect": { "==": [{ "var": "ok" }, true] }, "because": "All patient records must be accounted for" }]
+        "edges": [
+          {
+            "from": "filter_records",
+            "to": "report",
+            "toPort": "items"
+          }
+        ],
+        "targets": [
+          "report"
+        ],
+        "deliver": [
+          {
+            "node": "report",
+            "expect": {
+              "==": [
+                {
+                  "var": "ok"
+                },
+                true
+              ]
+            },
+            "because": "All patient records must be accounted for"
+          }
+        ]
       },
-      "expect": { "valid": true, "status": "Partial", "expectLostShortfall": true }
+      "expect": {
+        "valid": true,
+        "status": "Partial",
+        "expectLostShortfall": true
+      }
     },
     {
       "id": "28-after-order-only-does-not-skip",
@@ -721,13 +1882,43 @@
         "id": "conf.after-order-only",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "optional_step", "kind": "mock.const", "config": { "value": "x" }, "ready": false },
-          { "type": "host", "id": "always_after", "kind": "mock.const", "config": { "value": "ran" }, "after": ["optional_step"] }
+          {
+            "type": "host",
+            "id": "optional_step",
+            "kind": "mock.const",
+            "config": {
+              "value": "x"
+            },
+            "ready": false
+          },
+          {
+            "type": "host",
+            "id": "always_after",
+            "kind": "mock.const",
+            "config": {
+              "value": "ran"
+            },
+            "after": [
+              "optional_step"
+            ]
+          }
         ],
         "edges": [],
-        "targets": ["always_after"]
+        "targets": [
+          "always_after"
+        ]
       },
-      "expect": { "valid": true, "status": "Ok", "outputs": { "always_after": "ran" }, "nodeOutcomes": { "optional_step": "Skipped:PredicateFalse", "always_after": "Produced" } }
+      "expect": {
+        "valid": true,
+        "status": "Partial",
+        "outputs": {
+          "always_after": "ran"
+        },
+        "nodeOutcomes": {
+          "optional_step": "Skipped:PredicateFalse",
+          "always_after": "Produced"
+        }
+      }
     },
     {
       "id": "29-ready-true-overrides-upstream-skip",
@@ -736,23 +1927,94 @@
         "id": "conf.ready-alt-inputs",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "primary", "kind": "mock.const", "config": { "value": "A" }, "ready": false },
-          { "type": "host", "id": "fallback", "kind": "mock.const", "config": { "value": "B" } },
+          {
+            "type": "host",
+            "id": "primary",
+            "kind": "mock.const",
+            "config": {
+              "value": "A"
+            },
+            "ready": false
+          },
+          {
+            "type": "host",
+            "id": "fallback",
+            "kind": "mock.const",
+            "config": {
+              "value": "B"
+            }
+          },
           {
             "type": "expr",
             "id": "merge",
-            "inputs": ["primary", "fallback"],
-            "ready": { "or": [{ "in": ["primary", { "var": "$.bound" }] }, { "in": ["fallback", { "var": "$.bound" }] }] },
-            "expr": { "chosen": { "if": [{ "var": "primary" }, { "var": "primary" }, { "var": "fallback" }] } }
+            "inputs": [
+              "primary",
+              "fallback"
+            ],
+            "ready": {
+              "or": [
+                {
+                  "in": [
+                    "primary",
+                    {
+                      "var": "$.bound"
+                    }
+                  ]
+                },
+                {
+                  "in": [
+                    "fallback",
+                    {
+                      "var": "$.bound"
+                    }
+                  ]
+                }
+              ]
+            },
+            "expr": {
+              "obj": {
+                "chosen": {
+                  "if": [
+                    {
+                      "var": "primary"
+                    },
+                    {
+                      "var": "primary"
+                    },
+                    {
+                      "var": "fallback"
+                    }
+                  ]
+                }
+              }
+            }
           }
         ],
         "edges": [
-          { "from": "primary", "to": "merge", "toPort": "primary" },
-          { "from": "fallback", "to": "merge", "toPort": "fallback" }
+          {
+            "from": "primary",
+            "to": "merge",
+            "toPort": "primary"
+          },
+          {
+            "from": "fallback",
+            "to": "merge",
+            "toPort": "fallback"
+          }
         ],
-        "targets": ["merge"]
+        "targets": [
+          "merge"
+        ]
       },
-      "expect": { "valid": true, "status": "Ok", "outputs": { "merge": { "chosen": "B" } } }
+      "expect": {
+        "valid": true,
+        "status": "Partial",
+        "outputs": {
+          "merge": {
+            "chosen": "B"
+          }
+        }
+      }
     },
     {
       "id": "30-secret-default-rejected",
@@ -760,34 +2022,96 @@
       "flow": {
         "id": "conf.secret-default",
         "version": 1,
-        "env": [{ "name": "DB_PASS", "type": "Secret", "default": "hardcoded-bad", "required": true }],
-        "nodes": [{ "type": "param", "id": "p", "name": "DB_PASS", "schemaId": "Secret@1" }],
+        "env": [
+          {
+            "name": "DB_PASS",
+            "type": "Secret",
+            "default": "hardcoded-bad",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "param",
+            "id": "p",
+            "name": "DB_PASS",
+            "schemaId": "Secret@1"
+          }
+        ],
         "edges": [],
-        "targets": ["p"]
+        "targets": [
+          "p"
+        ]
       },
-      "expect": { "valid": false, "errorCode": "secret_default" }
+      "expect": {
+        "valid": false,
+        "errorCode": "secret_default"
+      }
     },
     {
       "id": "09c-resume-rebinds-secret-param",
       "description": "SEMANTICS §5.2: Suspension redacts Secret param across pins/context/priorEvents, and resume() re-binds live Secret from env so post-await consumer receives live value while final trace stays redacted.",
-      "env": { "API_KEY": "sk-live-rebind-secret" },
+      "env": {
+        "API_KEY": "sk-live-rebind-secret"
+      },
       "flow": {
         "id": "conf.secret-resume-rebind",
         "version": 1,
-        "env": [{ "name": "API_KEY", "type": "Secret", "required": true }],
+        "env": [
+          {
+            "name": "API_KEY",
+            "type": "Secret",
+            "required": true
+          }
+        ],
         "nodes": [
-          { "type": "param", "id": "sec", "name": "API_KEY", "schemaId": "Secret@1" },
-          { "type": "await", "id": "ask", "schemaId": "Approval@1", "awaiting": "owner_confirm", "context": ["sec"] },
-          { "type": "host", "id": "use_secret", "kind": "mock.secret_consumer", "trust": "T2" }
+          {
+            "type": "param",
+            "id": "sec",
+            "name": "API_KEY",
+            "schemaId": "Secret@1"
+          },
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "owner_confirm",
+            "context": [
+              "sec"
+            ]
+          },
+          {
+            "type": "host",
+            "id": "use_secret",
+            "kind": "mock.secret_consumer",
+            "trust": "T2"
+          }
         ],
         "edges": [
-          { "from": "sec", "to": "ask", "toPort": "sec" },
-          { "from": "ask", "to": "use_secret", "toPort": "approval" },
-          { "from": "sec", "to": "use_secret", "toPort": "secret" }
+          {
+            "from": "sec",
+            "to": "ask",
+            "toPort": "sec"
+          },
+          {
+            "from": "ask",
+            "to": "use_secret",
+            "toPort": "approval"
+          },
+          {
+            "from": "sec",
+            "to": "use_secret",
+            "toPort": "secret"
+          }
         ],
-        "targets": ["use_secret"]
+        "targets": [
+          "use_secret"
+        ]
       },
-      "resumeAnswer": { "ok": true, "actor": "kelvin" },
+      "resumeAnswer": {
+        "ok": true,
+        "actor": "kelvin"
+      },
       "expect": {
         "valid": true,
         "initialStatus": "Suspended",
@@ -803,7 +2127,18 @@
         "id": "conf.foreach-fail-item",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "hosts", "kind": "mock.const", "config": { "value": ["good", "bad-host", "never-runs"] } },
+          {
+            "type": "host",
+            "id": "hosts",
+            "kind": "mock.const",
+            "config": {
+              "value": [
+                "good",
+                "bad-host",
+                "never-runs"
+              ]
+            }
+          },
           {
             "type": "forEach",
             "id": "sweep",
@@ -812,18 +2147,50 @@
             "collect": "List",
             "body": {
               "nodes": [
-                { "type": "param", "id": "h", "name": "item", "schemaId": "Text@1" },
-                { "type": "host", "id": "ping", "kind": "mock.ping_host" }
+                {
+                  "type": "param",
+                  "id": "h",
+                  "name": "item",
+                  "schemaId": "Text@1"
+                },
+                {
+                  "type": "host",
+                  "id": "ping",
+                  "kind": "mock.ping_host"
+                }
               ],
-              "edges": [{ "from": "h", "to": "ping", "toPort": "host" }],
-              "targets": ["ping"]
+              "edges": [
+                {
+                  "from": "h",
+                  "to": "ping",
+                  "toPort": "host"
+                }
+              ],
+              "targets": [
+                "ping"
+              ]
             }
           }
         ],
-        "edges": [{ "from": "hosts", "to": "sweep", "toPort": "items" }],
-        "targets": ["sweep"]
+        "edges": [
+          {
+            "from": "hosts",
+            "to": "sweep",
+            "toPort": "items"
+          }
+        ],
+        "targets": [
+          "sweep"
+        ]
       },
-      "expect": { "valid": true, "status": "Failed", "failCode": "foreach_item_failed", "accountingReasons": { "Failed:foreach_item_failed": 1 } }
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "failCode": "foreach_item_failed",
+        "accountingReasons": {
+          "Failed:foreach_item_failed": 1
+        }
+      }
     },
     {
       "id": "11c-foreach-carry-limit-and-index",
@@ -832,9 +2199,35 @@
         "id": "conf.foreach-carry-limit",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "nums", "kind": "mock.const", "config": { "value": [10, 20, 30, 40] } },
-          { "type": "host", "id": "init_acc", "kind": "mock.const", "config": { "value": 5 } },
-          { "type": "host", "id": "mult", "kind": "mock.const", "config": { "value": 2 } },
+          {
+            "type": "host",
+            "id": "nums",
+            "kind": "mock.const",
+            "config": {
+              "value": [
+                10,
+                20,
+                30,
+                40
+              ]
+            }
+          },
+          {
+            "type": "host",
+            "id": "init_acc",
+            "kind": "mock.const",
+            "config": {
+              "value": 5
+            }
+          },
+          {
+            "type": "host",
+            "id": "mult",
+            "kind": "mock.const",
+            "config": {
+              "value": 2
+            }
+          },
           {
             "type": "forEach",
             "id": "fold",
@@ -842,40 +2235,137 @@
             "limit": 2,
             "itemName": "x",
             "indexName": "pos",
-            "scope": ["mult"],
-            "carry": ["acc"],
+            "scope": [
+              "mult"
+            ],
+            "carry": [
+              "acc"
+            ],
             "collect": "List",
             "body": {
               "nodes": [
-                { "type": "param", "id": "px", "name": "x", "schemaId": "Int@1" },
-                { "type": "param", "id": "ppos", "name": "pos", "schemaId": "Int@1" },
-                { "type": "param", "id": "pacc", "name": "acc", "schemaId": "Int@1" },
-                { "type": "param", "id": "pmult", "name": "mult", "schemaId": "Int@1" },
+                {
+                  "type": "param",
+                  "id": "px",
+                  "name": "x",
+                  "schemaId": "Int@1"
+                },
+                {
+                  "type": "param",
+                  "id": "ppos",
+                  "name": "pos",
+                  "schemaId": "Int@1"
+                },
+                {
+                  "type": "param",
+                  "id": "pacc",
+                  "name": "acc",
+                  "schemaId": "Int@1"
+                },
+                {
+                  "type": "param",
+                  "id": "pmult",
+                  "name": "mult",
+                  "schemaId": "Int@1"
+                },
                 {
                   "type": "expr",
                   "id": "step",
-                  "inputs": ["x", "pos", "acc", "mult"],
-                  "expr": { "acc": { "+": [{ "var": "acc" }, { "*": [{ "var": "x" }, { "var": "mult" }] }, { "var": "pos" }] } }
+                  "inputs": [
+                    "x",
+                    "pos",
+                    "acc",
+                    "mult"
+                  ],
+                  "expr": {
+                    "obj": {
+                      "acc": {
+                        "+": [
+                          {
+                            "var": "acc"
+                          },
+                          {
+                            "*": [
+                              {
+                                "var": "x"
+                              },
+                              {
+                                "var": "mult"
+                              }
+                            ]
+                          },
+                          {
+                            "var": "pos"
+                          }
+                        ]
+                      }
+                    }
+                  }
                 }
               ],
               "edges": [
-                { "from": "px", "to": "step", "toPort": "x" },
-                { "from": "ppos", "to": "step", "toPort": "pos" },
-                { "from": "pacc", "to": "step", "toPort": "acc" },
-                { "from": "pmult", "to": "step", "toPort": "mult" }
+                {
+                  "from": "px",
+                  "to": "step",
+                  "toPort": "x"
+                },
+                {
+                  "from": "ppos",
+                  "to": "step",
+                  "toPort": "pos"
+                },
+                {
+                  "from": "pacc",
+                  "to": "step",
+                  "toPort": "acc"
+                },
+                {
+                  "from": "pmult",
+                  "to": "step",
+                  "toPort": "mult"
+                }
               ],
-              "targets": ["step"]
+              "targets": [
+                "step"
+              ]
             }
           }
         ],
         "edges": [
-          { "from": "nums", "to": "fold", "toPort": "items" },
-          { "from": "init_acc", "to": "fold", "toPort": "acc" },
-          { "from": "mult", "to": "fold", "toPort": "mult" }
+          {
+            "from": "nums",
+            "to": "fold",
+            "toPort": "items"
+          },
+          {
+            "from": "init_acc",
+            "to": "fold",
+            "toPort": "acc"
+          },
+          {
+            "from": "mult",
+            "to": "fold",
+            "toPort": "mult"
+          }
         ],
-        "targets": ["fold"]
+        "targets": [
+          "fold"
+        ]
       },
-      "expect": { "valid": true, "status": "Ok", "outputs": { "fold": [{ "acc": 25 }, { "acc": 66 }] } }
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "outputs": {
+          "fold": [
+            {
+              "acc": 25
+            },
+            {
+              "acc": 66
+            }
+          ]
+        }
+      }
     },
     {
       "id": "12d-repeat-custom-statename-and-scope",
@@ -884,38 +2374,114 @@
         "id": "conf.repeat-custom-state",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "start", "kind": "mock.const", "config": { "value": 1 } },
-          { "type": "host", "id": "delta", "kind": "mock.const", "config": { "value": 3 } },
+          {
+            "type": "host",
+            "id": "start",
+            "kind": "mock.const",
+            "config": {
+              "value": 1
+            }
+          },
+          {
+            "type": "host",
+            "id": "delta",
+            "kind": "mock.const",
+            "config": {
+              "value": 3
+            }
+          },
           {
             "type": "repeat",
             "id": "loop",
             "seed": "seed",
             "stateName": "cur",
             "indexName": "stepIdx",
-            "scope": ["delta"],
-            "whileTrue": { "<": [{ "var": "cur" }, 7] },
+            "scope": [
+              "delta"
+            ],
+            "whileTrue": {
+              "<": [
+                {
+                  "var": "cur"
+                },
+                7
+              ]
+            },
             "maxTurns": 5,
             "body": {
               "nodes": [
-                { "type": "param", "id": "pcur", "name": "cur", "schemaId": "Int@1" },
-                { "type": "param", "id": "pdelta", "name": "delta", "schemaId": "Int@1" },
-                { "type": "expr", "id": "inc", "inputs": ["cur", "delta"], "expr": { "+": [{ "var": "cur" }, { "var": "delta" }] } }
+                {
+                  "type": "param",
+                  "id": "pcur",
+                  "name": "cur",
+                  "schemaId": "Int@1"
+                },
+                {
+                  "type": "param",
+                  "id": "pdelta",
+                  "name": "delta",
+                  "schemaId": "Int@1"
+                },
+                {
+                  "type": "expr",
+                  "id": "inc",
+                  "inputs": [
+                    "cur",
+                    "delta"
+                  ],
+                  "expr": {
+                    "+": [
+                      {
+                        "var": "cur"
+                      },
+                      {
+                        "var": "delta"
+                      }
+                    ]
+                  }
+                }
               ],
               "edges": [
-                { "from": "pcur", "to": "inc", "toPort": "cur" },
-                { "from": "pdelta", "to": "inc", "toPort": "delta" }
+                {
+                  "from": "pcur",
+                  "to": "inc",
+                  "toPort": "cur"
+                },
+                {
+                  "from": "pdelta",
+                  "to": "inc",
+                  "toPort": "delta"
+                }
               ],
-              "targets": ["inc"]
+              "targets": [
+                "inc"
+              ]
             }
           }
         ],
         "edges": [
-          { "from": "start", "to": "loop", "toPort": "seed" },
-          { "from": "delta", "to": "loop", "toPort": "delta" }
+          {
+            "from": "start",
+            "to": "loop",
+            "toPort": "seed"
+          },
+          {
+            "from": "delta",
+            "to": "loop",
+            "toPort": "delta"
+          }
         ],
-        "targets": ["loop"]
+        "targets": [
+          "loop"
+        ]
       },
-      "expect": { "valid": true, "status": "Ok", "outputs": { "loop": 7 } }
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "outputs": {
+          "loop": 7
+        }
+      }
     },
     {
       "id": "15b-resource-serializes-and-lock-overrides-resource",
@@ -924,16 +2490,41 @@
         "id": "conf.resource-and-lock-override",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "r1", "kind": "mock.slow_gpu", "resource": "gpu", "config": { "ms": 20 } },
-          { "type": "host", "id": "r2", "kind": "mock.slow_gpu", "resource": "cpu", "lock": "gpu", "config": { "ms": 20 } }
+          {
+            "type": "host",
+            "id": "r1",
+            "kind": "mock.slow_gpu",
+            "resource": "gpu",
+            "config": {
+              "ms": 20
+            }
+          },
+          {
+            "type": "host",
+            "id": "r2",
+            "kind": "mock.slow_gpu",
+            "resource": "cpu",
+            "lock": "gpu",
+            "config": {
+              "ms": 20
+            }
+          }
         ],
         "edges": [],
-        "targets": ["r1", "r2"]
+        "targets": [
+          "r1",
+          "r2"
+        ]
       },
       "expect": {
         "valid": true,
         "status": "Ok",
-        "lockMetrics": { "gpu": { "acquisitions": 2, "maxConcurrent": 1 } }
+        "lockMetrics": {
+          "gpu": {
+            "acquisitions": 2,
+            "maxConcurrent": 1
+          }
+        }
       }
     },
     {
@@ -943,21 +2534,39 @@
         "id": "conf.call-pin-mismatch",
         "version": 1,
         "nodes": [
-          { "type": "call", "id": "sub", "flow": "sub.pinned", "pin": "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+          {
+            "type": "call",
+            "id": "sub",
+            "flow": "sub.pinned",
+            "pin": "content:sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          }
         ],
         "edges": [],
-        "targets": ["sub"]
+        "targets": [
+          "sub"
+        ]
       },
       "subflows": {
         "sub.pinned": {
           "id": "sub.pinned",
           "version": 1,
-          "nodes": [{ "type": "expr", "id": "ok", "expr": true }],
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "ok",
+              "expr": true
+            }
+          ],
           "edges": [],
-          "targets": ["ok"]
+          "targets": [
+            "ok"
+          ]
         }
       },
-      "expect": { "valid": false, "errorCode": "call_pin_mismatch" }
+      "expect": {
+        "valid": false,
+        "errorCode": "call_pin_mismatch"
+      }
     },
     {
       "id": "31-custom-failed-code-normalizes-in-accounting",
@@ -966,17 +2575,36 @@
         "id": "conf.custom-err-normalize",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "boom", "kind": "mock.custom_err", "onError": "Skip" },
-          { "type": "host", "id": "ok", "kind": "mock.const", "config": { "value": "done" } }
+          {
+            "type": "host",
+            "id": "boom",
+            "kind": "mock.custom_err",
+            "onError": "Skip"
+          },
+          {
+            "type": "host",
+            "id": "ok",
+            "kind": "mock.const",
+            "config": {
+              "value": "done"
+            }
+          }
         ],
         "edges": [],
-        "targets": ["boom", "ok"]
+        "targets": [
+          "boom",
+          "ok"
+        ]
       },
       "expect": {
         "valid": true,
-        "status": "Ok",
-        "expectedEventCode": { "boom": "custom_db_timeout" },
-        "accountingReasons": { "Failed:host_error": 1 }
+        "status": "Partial",
+        "expectedEventCode": {
+          "boom": "custom_db_timeout"
+        },
+        "accountingReasons": {
+          "Failed:host_error": 1
+        }
       }
     }
   ]

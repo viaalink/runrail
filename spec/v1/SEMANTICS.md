@@ -26,16 +26,22 @@
 4. **Static Error Precedence:**
    1. `unknown_kind` (unregistered `Host.kind`)
    2. `unknown_port` (edge `toPort` not declared in `ExecutorDescriptor.inputs`)
-   3. `port_schema_mismatch` (concrete producer `schemaId` ≠ concrete target `schemaId`, neither `"Any@1"`; nominal versioned names per `reflow-port-names.md`)
+   3. `schema_mismatch` (concrete producer `schemaId` ≠ concrete target `schemaId`, neither `"Any@1"`; nominal versioned names per `reflow-port-names.md`)
    4. `decision_not_an_answer` (non-`await` feeding an `ownerAnswer: true` port; **beats `missing_owner_answer`**)
    5. `missing_owner_answer` (`T2`/`T3` host without `await` ownerAnswer edge and without standing grant)
-   6. `secret_default` (`ParamType.Secret` env entry declaring a hardcoded `default`)
-   7. `call_pin_mismatch` (`Call.pin` does not match callee's `Shapes.document` digest)
-5. **`unknown_subflow` Phase 1 vs. Phase 4 Resolution Rule:**
-   * If a `FlowResolver` / `subflows` map IS supplied to `validateFlow` (which `runFlow` always passes when `subflows` is configured), an unresolvable `Call.flow` is a **Phase 1 static error (`valid: false`, `code: "unknown_subflow"`)** (Case `26`).
-   * If no `FlowResolver` is supplied at static validation time (e.g., standalone flow linting without a catalog) and execution reaches `Call` without a registered callee, **Phase 4 fails the node with `Failed:unknown_subflow`**.
-6. **`Repeat.maxTurns` Default & Lint Recommendation:**
-   * Omitting `maxTurns` defaults to `10` (Kotlin `Flow.kt` parity), preserving the hard termination guarantee. Authoring tools and linters SHOULD emit a non-fatal info warning when `maxTurns` is omitted so self-correcting loops are not unintentionally truncated at 10 turns.
+   6. `unbound_required_port` (required non-`ownerAnswer` port with no incoming edge; runtime also guards with `Skipped:UnboundRequiredPort` if executed directly)
+   7. `secret_default` (`ParamType.Secret` env entry declaring a hardcoded `default`)
+   8. `call_pin_form` / `call_pin_mismatch` (`Call.pin` must use `"content:<digest>"` and match callee's `Shapes.document` digest)
+   9. `await_in_call` (static rejection of calling a subflow that contains `await`; runtime also guards with `Failed:subflow_suspended`)
+   10. `cycle` (outer DAG cycle across edges / `after`) and `unreachable` (non-`input` node not demanded by any target; Phase 2 planning still demand-prunes unreachable nodes if run directly)
+5. **`call_unresolved` Phase 1 vs. Phase 4 Resolution Rule:**
+   * If a `FlowResolver` / `subflows` map IS supplied to `validateFlow` (which `runFlow` always passes when `subflows` is configured), an unresolvable `Call.flow` is a **Phase 1 static error (`valid: false`, `code: "call_unresolved"`)** (Case `26`).
+   * If no `FlowResolver` is supplied at static validation time (e.g., standalone flow linting without a catalog) and execution reaches `Call` without a registered callee, **Phase 4 fails the node with `Failed:unknown_subflow`** (or `no_such_flow`).
+6. **Strict JSONLogic & Control-Flow Semantics (Aligned With `com.viaalink.reflow`):**
+   * **Strict JSONLogic:** Unknown operators and multi-key JSON objects MUST throw `JsonLogicError` (never silently pass through as literals). Record construction MUST use the explicit `{"obj": {"key": <rule>, ...}}` operator.
+   * **`Collect.Keyed` (`ForEach`):** Emits an ordered JSON array of `ItemResult@1` rows (`{ key, index, status: "produced" | "failed" | "dropped" | "skipped", value?, why?, carried }`), preserving deterministic item order.
+   * **`Repeat` (`whileTrue` + `maxTurns`):** Runs as a bounded **do-while** loop (body executes, then `whileTrue` is evaluated against the new state and 0-based `turn` that just finished). Omitting `maxTurns` defaults to `10` (Kotlin `Flow.kt` parity).
+   * **Default `Partial` Settlement:** When no `deliver` contract is declared, any non-producing top-level node (`Skipped` or `Failed` under `onError: Skip`) settles the run as `RunResult.Partial`; declaring `deliver` lets `Deliveries.settle()` upgrade `Partial` to `Ok` when all delivery assertions pass with zero unforgiven faults.
 
 ---
 

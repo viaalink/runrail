@@ -290,7 +290,7 @@ export async function runFlow(
     env: opts.env,
     standingGrants: opts.standingGrants,
   });
-  if (!validation.valid || !validation.plan) {
+  if ((!validation.valid && !opts.skipValidation) || !validation.plan) {
     return {
       status: "Failed",
       code: validation.issues[0]?.code ?? "validation_failed",
@@ -542,7 +542,7 @@ export async function runFlow(
           const collectMode = node.collect ?? "List";
           const itemName = node.itemName ?? "item";
           const indexName = node.indexName ?? "index";
-          const keyedResults: Record<string, JsonValue> = {};
+          const keyedResults: ItemResult[] = [];
           const listResults: JsonValue[] = [];
           const carried: Record<string, JsonValue> = {};
           for (const c of node.carry ?? []) {
@@ -550,13 +550,36 @@ export async function runFlow(
           }
           let producedCount = 0;
 
-          for (let idx = 0; idx < slice.length; idx++) {
-            const item = slice[idx]!;
+          for (let idx = 0; idx < rawItems.length; idx++) {
+            const item = rawItems[idx]!;
             const itemKey = node.keyBy
-              ? String(evalJsonLogic(node.keyBy, { [itemName]: item, [indexName]: idx }))
-              : typeof item === "string" || typeof item === "number"
-                ? String(item)
-                : String((item as Record<string, JsonValue>)?.id ?? idx);
+              ? (() => {
+                  try {
+                    const k = evalJsonLogic(node.keyBy, { [itemName]: item, [indexName]: idx });
+                    return k === null || k === undefined ? null : String(k);
+                  } catch {
+                    return null;
+                  }
+                })()
+              : String(idx);
+            const itemCarried: Record<string, JsonValue> = {};
+            if (item && typeof item === "object" && !Array.isArray(item)) {
+              for (const c of node.carry ?? []) {
+                if (c in (item as Record<string, JsonValue>)) {
+                  itemCarried[c] = (item as Record<string, JsonValue>)[c]!;
+                }
+              }
+            }
+            if (idx >= slice.length) {
+              keyedResults.push({
+                key: itemKey,
+                index: idx,
+                status: "dropped",
+                why: `limited to ${slice.length}`,
+                carried: itemCarried,
+              });
+              continue;
+            }
 
             const bodyFlow: FlowDefinition = {
               id: node.body.id ?? `${flow.id}.${nodeId}`,
@@ -576,7 +599,7 @@ export async function runFlow(
             }
             const subRes = await runFlow(
               bodyFlow,
-              { ...opts, params: bodyParams, resume: undefined },
+              { ...opts, params: bodyParams, resume: undefined, skipValidation: true },
               [...nodePath, idx],
             );
 
@@ -589,16 +612,13 @@ export async function runFlow(
               );
               if (targetEv?.outcome.kind === "Failed") {
                 itemFailedReason = targetEv.outcome.message;
-                const ir: ItemResult = { key: itemKey, index: idx, status: "failed", reason: itemFailedReason };
-                keyedResults[itemKey] = ir as unknown as JsonValue;
+                keyedResults.push({ key: itemKey, index: idx, status: "failed", why: itemFailedReason, carried: itemCarried });
               } else if (targetEv?.outcome.kind === "Skipped") {
-                const ir: ItemResult = { key: itemKey, index: idx, status: "skipped", reason: targetEv.outcome.reason };
-                keyedResults[itemKey] = ir as unknown as JsonValue;
+                keyedResults.push({ key: itemKey, index: idx, status: "skipped", why: targetEv.outcome.reason, carried: itemCarried });
               } else {
                 producedCount++;
                 const val = subRes.outputs[primaryTarget] ?? null;
-                const ir: ItemResult = { key: itemKey, index: idx, status: "ok", value: val };
-                keyedResults[itemKey] = ir as unknown as JsonValue;
+                keyedResults.push({ key: itemKey, index: idx, status: "produced", value: val, carried: itemCarried });
                 listResults.push(val);
                 for (const c of node.carry ?? []) {
                   if (subRes.outputs[c] !== undefined) {
@@ -610,20 +630,14 @@ export async function runFlow(
               }
             } else {
               itemFailedReason = subRes.status === "Failed" ? subRes.message : "suspended";
-              const ir: ItemResult = {
-                key: itemKey,
-                index: idx,
-                status: "failed",
-                reason: itemFailedReason,
-              };
-              keyedResults[itemKey] = ir as unknown as JsonValue;
+              keyedResults.push({ key: itemKey, index: idx, status: "failed", why: itemFailedReason, carried: itemCarried });
             }
 
             if (itemFailedReason !== null && node.onItemError === "Fail") {
               const outcome: NodeOutcome = {
                 kind: "Failed",
                 code: "foreach_item_failed",
-                message: `ForEach '${nodeId}' aborted at item '${itemKey}': ${itemFailedReason}`,
+                message: `ForEach '${nodeId}' aborted at item '${itemKey ?? idx}': ${itemFailedReason}`,
               };
               outcomes.set(nodeId, outcome);
               events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
@@ -635,7 +649,7 @@ export async function runFlow(
           }
 
           let outVal: JsonValue;
-          if (collectMode === "Keyed") outVal = keyedResults;
+          if (collectMode === "Keyed") outVal = keyedResults as unknown as JsonValue;
           else if (collectMode === "Count") outVal = producedCount;
           else if (collectMode === "First") outVal = listResults[0] ?? null;
           else if (collectMode === "None") outVal = null;
@@ -655,13 +669,9 @@ export async function runFlow(
           const maxTurns = node.maxTurns ?? 10;
           let state: JsonValue = bound[seedPort] ?? null;
           let turn = 0;
-          let exhausted = false;
+          let carriedOn = false;
 
-          while (evalPredicate(node.whileTrue, { [stateName]: state, [indexName]: turn, ...bound })) {
-            if (turn >= maxTurns) {
-              exhausted = true;
-              break;
-            }
+          while (turn < maxTurns) {
             const bodyFlow: FlowDefinition = {
               id: node.body.id ?? `${flow.id}.${nodeId}`,
               version: node.body.version ?? flow.version,
@@ -679,7 +689,7 @@ export async function runFlow(
             }
             const subRes = await runFlow(
               bodyFlow,
-              { ...opts, params: bodyParams, resume: undefined },
+              { ...opts, params: bodyParams, resume: undefined, skipValidation: true },
               [...nodePath, turn],
             );
             if (subRes.status === "Failed") {
@@ -695,7 +705,16 @@ export async function runFlow(
               state = subRes.outputs[targetId] ?? state;
             }
             turn++;
+            carriedOn = evalPredicate(node.whileTrue, {
+              ...bound,
+              state,
+              turn: turn - 1,
+              [stateName]: state,
+              [indexName]: turn - 1,
+            });
+            if (!carriedOn) break;
           }
+          const exhausted = carriedOn;
 
           if (exhausted && (node.onExhausted ?? "Fail") === "Fail") {
             const outcome: NodeOutcome = {
@@ -938,6 +957,13 @@ export async function runFlow(
       trace.shortfalls = shortfalls;
       return { status: "Partial", outputs, shortfalls, trace };
     }
+    return { status: "Ok", outputs, trace };
+  }
+
+  // Without explicit `deliver`, any non-producing top-level node makes the run Partial (aligned with Kotlin Engine.kt).
+  const hasNonProduced = trace.events.some((e) => e.path.length === 1 && e.outcome.kind !== "Produced");
+  if (hasNonProduced) {
+    return { status: "Partial", outputs, shortfalls: [], trace };
   }
 
   return { status: "Ok", outputs, trace };

@@ -32,6 +32,21 @@ function producerSchemaOf(
   return undefined;
 }
 
+function hasAwaitNode(body: BodyFlow, subflows?: Record<string, FlowDefinition>, seen = new Set<string>()): string | undefined {
+  for (const n of body.nodes) {
+    if (n.type === "await") return n.id;
+    if (n.type === "forEach" || n.type === "repeat") {
+      const hit = hasAwaitNode(n.body, subflows, seen);
+      if (hit) return hit;
+    } else if (n.type === "call" && subflows?.[n.flow] && !seen.has(n.flow)) {
+      seen.add(n.flow);
+      const hit = hasAwaitNode(subflows[n.flow]!, subflows, seen);
+      if (hit) return hit;
+    }
+  }
+  return undefined;
+}
+
 function validateBody(
   body: BodyFlow,
   opts: ValidateOptions,
@@ -77,20 +92,40 @@ function validateBody(
         const callee = opts.subflows[node.flow];
         if (!callee) {
           issues.push({
-            code: "unknown_subflow",
+            code: "call_unresolved",
             severity: "Error",
             nodeId: `${prefix}${node.id}`,
-            message: `Call node '${node.id}' references unknown flow '${node.flow}'.`,
+            message: `Call node '${node.id}' references unresolved flow '${node.flow}'.`,
           });
-        } else if (node.pin) {
-          const actual = computeDocumentDigest(callee, opts.subflows);
-          const expected = node.pin.startsWith("content:") ? node.pin.slice("content:".length) : node.pin;
-          if (actual !== expected) {
+        } else {
+          if (node.pin) {
+            if (!node.pin.startsWith("content:") || node.pin.slice("content:".length).trim().length === 0) {
+              issues.push({
+                code: "call_pin_form",
+                severity: "Error",
+                nodeId: `${prefix}${node.id}`,
+                message: `Call node '${node.id}' pins '${node.pin}'; a pin must have the form 'content:<digest>'.`,
+              });
+            } else {
+              const actual = computeDocumentDigest(callee, opts.subflows);
+              const expected = node.pin.slice("content:".length);
+              if (actual !== expected) {
+                issues.push({
+                  code: "call_pin_mismatch",
+                  severity: "Error",
+                  nodeId: `${prefix}${node.id}`,
+                  message: `Call node '${node.id}' pinned '${expected}' but '${node.flow}' digest is '${actual}'.`,
+                });
+              }
+            }
+          }
+          const awaitId = hasAwaitNode(callee, opts.subflows, new Set([node.flow]));
+          if (awaitId) {
             issues.push({
-              code: "call_pin_mismatch",
+              code: "await_in_call",
               severity: "Error",
               nodeId: `${prefix}${node.id}`,
-              message: `Call node '${node.id}' pinned '${expected}' but '${node.flow}' digest is '${actual}'.`,
+              message: `Call node '${node.id}' invokes '${node.flow}' which contains await '${awaitId}'; called flows cannot suspend.`,
             });
           }
         }
@@ -181,7 +216,7 @@ function validateBody(
           srcSchema !== pSpec.schemaId
         ) {
           issues.push({
-            code: "port_schema_mismatch",
+            code: "schema_mismatch",
             severity: "Error",
             nodeId: `${prefix}${node.id}`,
             edge,
@@ -201,6 +236,21 @@ function validateBody(
           });
         } else {
           hasValidOwnerAnswer = true;
+        }
+      }
+    }
+
+    // Non-ownerAnswer required input ports must be wired (aligned with Kotlin Dag.kt unbound_required_port).
+    if (desc) {
+      const wiredPorts = new Set(incoming.map((e) => e.toPort));
+      for (const pSpec of desc.inputs) {
+        if (!pSpec.optional && !pSpec.ownerAnswer && !wiredPorts.has(pSpec.name)) {
+          issues.push({
+            code: "unbound_required_port",
+            severity: "Error",
+            nodeId: `${prefix}${node.id}`,
+            message: `Port '${pSpec.name}' on '${node.id}' is required and nothing feeds it.`,
+          });
         }
       }
     }
@@ -285,7 +335,7 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
       const c = color.get(dep) ?? 0;
       if (c === 1) {
         issues.push({
-          code: "cycle_detected",
+          code: "cycle",
           severity: "Error",
           nodeId: id,
           message: `Outer graph cycle detected involving '${id}' and '${dep}'. Use NodeDef.Repeat for bounded loops.`,
@@ -299,10 +349,6 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
   };
   for (const node of flow.nodes) {
     if ((color.get(node.id) ?? 0) === 0) visit(node.id);
-  }
-
-  if (issues.some((i) => (i.severity ?? "Error") === "Error")) {
-    return { valid: false, issues };
   }
 
   // Phase 2: Demand-driven reachability backwards from targets + outputs values + deliver nodes
@@ -323,6 +369,26 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
   }
 
   const prunedNodeIds = flow.nodes.map((n) => n.id).filter((id) => !reachable.has(id));
+
+  // Unreachable non-input nodes are static validation errors (aligned with Kotlin Dag.kt).
+  if (issues.every((i) => (i.severity ?? "Error") !== "Error")) {
+    for (const node of flow.nodes) {
+      if (node.type === "param" && node.name === "input") continue;
+      if (!reachable.has(node.id)) {
+        issues.push({
+          code: "unreachable",
+          severity: "Error",
+          nodeId: node.id,
+          message: `No target demands '${node.id}', so it would never run — name it as a target if it is meant to.`,
+        });
+      }
+    }
+  }
+
+  const hasCycle = issues.some((i) => i.code === "cycle");
+  if (hasCycle) {
+    return { valid: false, issues };
+  }
 
   const declIndex = new Map(flow.nodes.map((n, i) => [n.id, i]));
   const inDegree = new Map<string, number>();
@@ -370,5 +436,6 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
     prunedNodeIds,
   };
 
-  return { valid: true, issues, plan };
+  const valid = !issues.some((i) => (i.severity ?? "Error") === "Error");
+  return { valid, issues, plan };
 }

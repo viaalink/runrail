@@ -4,7 +4,7 @@ This document tracks exact wire compatibility between **`reflow-spec/v1`** and t
 
 ---
 
-## 1. Compatibility Matrix: Schema-Compatible Today, Digest Parity Pending W1
+## 1. Compatibility Matrix: Schema-Compatible Today, Embedded Android Digest Migration Tracked
 
 We intentionally separate **JSON schema compatibility** from **cryptographic digest parity** so reviewers see the exact boundary without ambiguity:
 
@@ -17,36 +17,34 @@ All existing Kotlin `FlowDefinition` JSON fixtures in `ext/viaalink` (`Audio-ref
 * `Accounting` per-hop `accountedIn`/`accountedOut`/`accountedDropped`/`accountedBecause` + `Deliveries.settle()` (`forgiven` skips + upstream `lost = true`).
 * **ADR 0018** (`needs` instead of hostnames) & **Reflow Studio** (Vue Flow editor in Desktop Hub `/edit/flow.html`).
 
-### 1b. NOT Yet Digest-Compatible in Embedded Android (`ext/viaalink`) — Standalone `reflow-kt` PR #1 Closes W1–W5 & W7
-> **Naming Distinction:** **`reflow-kt` (standalone JVM library, [`kwuite/reflow-kt` PR #1](https://github.com/kwuite/reflow-kt/pull/1))** already implements W1–W5 & W7 and passes **42/42 flow cases + 6/6 JCS/Merkle vectors + W1 `fnv1a64:` guard** in Gradle CI (`Reflow Kotlin CI`). The **embedded copy inside `ext/viaalink`** is **NOT yet conformant to `spec/v1`** until it consumes the extracted `reflow-kt` artifact (`EXTRACTION.md` Step 5) and closes W6 (Door 4 NATS MCP auth).
+### 1b. Embedded Android (`ext/viaalink`) vs. Standalone `reflow-kt` (`com.viaalink.reflow`)
+> **Naming Distinction:** The standalone Kotlin JVM library **`reflow-kt`** ([`kwuite/reflow-kt` PR #1](https://github.com/kwuite/reflow-kt/pull/1), package `com.viaalink.reflow`) already implements RFC 8785 SHA-256 digests, `Host.trust`, trace `placement`/`shortfalls`/`locks`, `Suspension` secret redaction & resume re-binding, and passes **42/42 flow cases + 6/6 JCS/Merkle vectors** in Gradle CI. The **embedded copy inside `ext/viaalink`** is **NOT yet conformant to `spec/v1`** until it consumes the extracted `com.viaalink.reflow` library and hardens NATS MCP authentication in the app service layer.
 
 In `ext/viaalink`'s current embedded copy, `Digest.kt` hashes Kotlin `toString()` with `fnv1a64:...` whereas `spec/v1` normatively requires **RFC 8785 (JCS) + SHA-256 (`sha256:...`)**:
 * **Stored `Suspension` snapshots:** Existing Android `Suspension` records persisted with `documentDigest: "fnv1a64:..."` **CANNOT** resume on a `sha256:` runtime.
 * **Subflow `Call.pin` checks:** Any `Call.pin` holding an `fnv1a64:...` digest fails `call_pin_mismatch` under `spec/v1`.
-* **Cross-runtime replay:** Legacy `fnv1a64:` traces from `reflow-kt` cannot be digest-verified by `reflow-ts`, `reflow-py`, or `reflow-go`.
+* **Cross-runtime replay:** Legacy `fnv1a64:` traces from the embedded copy cannot be digest-verified by `reflow-ts`, `reflow-py`, or `reflow-go`.
 
-#### Concrete W1 Migration Path for `ext/viaalink` (`reflow-kt`)
-1. **Cutover release:** Switch `Digest.of` in `Trace.kt` to emit `sha256:<64-hex>` over RFC 8785 JCS bytes and pass all `jcsVectors` + `documentDigestExclusionVector` in `spec/v1/conformance/suite.json`.
-2. **Stored `Suspension` handling (no silent corruption):** During the migration window (one minor Android release), `Engine.resume()` inspects the digest prefix:
+#### Concrete SHA-256 Digest Migration Path for `ext/viaalink`
+1. **Cutover release:** Adopt the extracted `com.viaalink.reflow` library (`Digest.of` emits `sha256:<64-hex>` over RFC 8785 JCS bytes and passes all `jcsVectors` + `documentDigestExclusionVector` in `spec/v1/conformance/suite.json`).
+2. **Stored `Suspension` handling (no silent corruption):** `Engine.resume()` inspects the digest prefix:
    * If `suspension.documentDigest.startsWith("sha256:")` → compare strictly against `Shapes.document(flow)` (standard `spec/v1`).
-   * If `suspension.documentDigest.startsWith("fnv1a64:")` → **explicitly reject with `legacy_digest_invalidation`** (requiring owner re-trigger) OR, if an app opts into a one-release migration flag, verify against `LegacyFnv1aShapes.document(flow)` once and never persist new `fnv1a64:` snapshots.
-3. **Pins:** Regenerate any `Call.pin` values in saved flow JSON via `just check-kotlin --repin` (no `Call.pin` exists in current Android fixtures yet).
+   * If `suspension.documentDigest.startsWith("fnv1a64:")` → **explicitly reject with `legacy_digest_invalidation`** (requiring owner re-trigger) rather than silently resuming against an unverified plan.
+3. **Pins:** Regenerate any `Call.pin` values in saved flow JSON via `just check-kotlin` (no `Call.pin` exists in current Android fixtures yet).
 
 ---
 
-## 2. Actionable Update Warnings for `reflow-kt` (`ext/viaalink`)
+## 2. Kotlin Engine Upgrade Checklist (`ext/viaalink` Embedded Copy → `com.viaalink.reflow`)
 
-These 7 upgrades bring `reflow-kt` from schema-compatible to **full `reflow-spec/v1` conformance parity** with `reflow-ts`:
-
-| # | Severity | Area in `ext/viaalink` | Warning / Required Upgrade for `reflow-spec/v1` Conformance |
-|---|---|---|---|
-| **W1** | **Breaking snapshot/pin migration — Required for conformance** | `model/Trace.kt` (`Digest.kt`) | Currently computes `fnv1a64:...` over Kotlin `toString()`. Upgrade `Digest.of` to **RFC 8785 (JCS) + SHA-256** (`sha256:...`) with explicit `fnv1a64:` snapshot invalidation per §1b so `documentDigest` and `TraceEvent.outcome.digest` match `reflow-ts`, `reflow-py`, and `reflow-go` byte-for-byte. |
-| **W2** | **Additive (non-breaking)** | `model/Flow.kt` (`NodeDef.Host`) | Add optional `@EncodeDefault(NEVER) val trust: TrustTier? = null` (default `T0`, omitted when unset so existing flow digests stay identical) + `missing_owner_answer` check for ungated `T2`/`T3` hosts. |
-| **W3** | **Additive (non-breaking)** | `model/Trace.kt` (`TraceEvent`, `RunResult`) | Add optional `placement: Placement? = null` (`device`, `rung` per ADR 0018), `outputsDigest: String`, `shortfalls: List<Shortfall>`, and `locks: Map<String, LockMetrics>` to `TraceJson` export. |
-| **W4** | **Additive (security)** | `state/Suspension.kt` & `engine/Engine.kt` | Add `suspendedAt: String`, `priorEvents: List<TraceEvent>`, enforce `ParamType.Secret` redaction across `pins`, `context`, and `priorEvents` (Case `09b`), and re-bind `Secret` params from live `env`/`params` on `resume()` (Case `09c`). |
-| **W5** | **Additive (ADR 0011)** | `state/Suspension.kt` & `engine/Engine.kt` | Add optional `reason: String = "await"` (`"await" | "failure"`) and emit `Suspension` on `onError = Fail` (ADR 0011 accepted 2026-09-27, not yet wired in `Engine.kt:592`). |
-| **W6** | **Security prerequisite for mesh MCP** | `service/TransferService.kt` (`wireUpNatsMcp`) | Close Door 4 (`mcp.request` over NATS currently invokes `processRequest(data)` as `"local"` with no auth — see `ext/viaalink/local/mcp-access-control.md`). |
-| **W7** | **CI Gate** | `app/src/test/.../reflow/` | Wire `spec/v1/conformance/suite.json` into Kotlin's Gradle test suite so `reflow-kt` and `reflow-ts` run the identical conformance contract in CI. |
+| Area | Status in `reflow-kt` PR #1 | Severity | Target in `ext/viaalink` | Upgrade Requirement for `reflow-spec/v1` Conformance |
+|---|---|---|---|---|
+| **RFC 8785 JCS + SHA-256 Digests** | Done in PR #1 | **Breaking snapshot/pin migration — Required** | `model/Trace.kt` (`Digest.kt`) | Replace `fnv1a64:...` over `toString()` with RFC 8785 (JCS) + SHA-256 (`sha256:...`) + `legacy_digest_invalidation` guard so `documentDigest` and `TraceEvent.outcome.digest` match across all runtimes byte-for-byte. |
+| **Trust Tier & OwnerAnswer Check** | Done in PR #1 | **Additive (non-breaking)** | `model/Flow.kt` (`NodeDef.Host`) | Add optional `@EncodeDefault(NEVER) val trust: TrustTier? = null` (default `T0`, omitted when unset) + `missing_owner_answer` check for ungated `T2`/`T3` hosts. |
+| **Trace Placement, Shortfalls & Locks** | Done in PR #1 | **Additive (non-breaking)** | `model/Trace.kt` & `view/TraceJson.kt` | Add optional `placement: Placement? = null` (`device`, `rung` per ADR 0018), `outputsDigest: String`, `shortfalls: List<Shortfall>`, and `locks: Map<String, LockMetrics>` to `TraceJson` export. |
+| **Suspension Secret Redaction & Re-Binding** | Done in PR #1 | **Additive (security)** | `state/Suspension.kt` & `engine/Engine.kt` | Add `suspendedAt: String`, `priorEvents`, enforce `ParamType.Secret` redaction across `pins`, `context`, and `priorEvents` (Case `09b`), and re-bind live `Secret` params from `env` on `resume()` (Case `09c`). |
+| **Suspension-on-Failure Reason (ADR 0011)** | `reason` field in PR #1 | **Additive (ADR 0011)** | `state/Suspension.kt` & `engine/Engine.kt` | Add optional `reason: String = "await"` (`"await" | "failure"`) and optionally emit `Suspension` on `onError = Fail` per ADR 0011. |
+| **Authenticated NATS MCP Dispatch** | App-layer (in `ext/viaalink`) | **Security prerequisite for mesh MCP** | `service/TransferService.kt` (`wireUpNatsMcp`) | Require signed capability/key-profile auth on remote NATS `mcp.request` subjects instead of dispatching as an unauthenticated `"local"` caller. |
+| **Shared Conformance Suite in Gradle CI** | Done in PR #1 | **CI Gate** | `reflow-kt` Gradle test suite | Run unmodified `spec/v1/conformance/suite.json` in Gradle CI so Kotlin and TypeScript execute the identical conformance contract. |
 
 ---
 

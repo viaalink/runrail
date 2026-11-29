@@ -18,7 +18,7 @@ const dateIso = new Date().toISOString().slice(0, 10);
 const sections: Array<{ title: string; path: string; lang?: string }> = [
   { title: "1. Canonicalization & Recursive Shapes.document (RFC 8785 / JCS)", path: "spec/v1/CANONICALIZATION.md" },
   { title: "2. Execution & Validation Semantics (Flow.kt / Dag.kt / Accounting.kt / Deliveries.kt / ADR 0018)", path: "spec/v1/SEMANTICS.md" },
-  { title: "3. Kotlin (reflow-kt) Compatibility, W1 Migration & Wire Changes", path: "spec/v1/KOTLIN-COMPATIBILITY.md" },
+  { title: "3. Kotlin (reflow-kt) Compatibility, SHA-256 Migration & Wire Changes", path: "spec/v1/KOTLIN-COMPATIBILITY.md" },
   { title: "4. Conformance Program, Naming Rules & Per-Runtime Status (CONFORMANCE.md)", path: "CONFORMANCE.md" },
   { title: "5. Spec Governance & Versioning (GOVERNANCE.md)", path: "GOVERNANCE.md" },
   { title: "6. Compliance Technical Evidence Mapping (NEN 7510 / GDPR / EU AI Act)", path: "docs/COMPLIANCE-EVIDENCE.md" },

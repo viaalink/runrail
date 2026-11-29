@@ -45,7 +45,7 @@ Reflow is not a side project — it is the **common nervous system** uniting eve
 
 | Viaalink Product | What Reflow Does Inside It | Next Expansion |
 |---|---|---|
-| **Viaalink Mobile (Android / iOS)** | Runs `reflow-kt` in production today: voice capture → local ASR (`lock="asr"`) → meeting notes & summaries → biometric `ownerAnswer` approvals for paired devices. | Complete W1–W7 upgrades (`fnv1a64` → `sha256`, `+trust`, conformance suite in Gradle CI). |
+| **Viaalink Mobile (Android / iOS)** | Runs `reflow-kt` in production today: voice capture → local ASR (`lock="asr"`) → meeting notes & summaries → biometric `ownerAnswer` approvals for paired devices. | Adopt extracted `com.viaalink.reflow` library (`fnv1a64` → `sha256`, optional `Host.trust`, shared conformance suite in Gradle CI). |
 | **Viaalink Desktop** | Local GPU compute host (`lock="gpu"`), file/document pipelines, local MCP hub, and host for **Reflow Studio** visual editor. | Expand visual **Reflow Studio** canvas + time-travel trace replay debugger. |
 | **Viaalink Social** | Safe publishing, moderation, cross-posting, and community interaction workflows gated by `ownerAnswer` before anything goes public. | Expose Social triggers (`post.drafted`, `mention.received`) and typed actions to user flows. |
 | **SPATIA (Active Security & Fleet)** | Autonomous service/security monitoring, multi-stage AI forensics under `lock="gpu"`, containment quorums, and multi-node self-healing (private operational playbooks live in SPATIA's own repo). | **Stage 1 (Next):** Migrate SPATIA active-response playbooks directly onto `@viaalink/reflow` (core + `/triggers` + `/mcp`). |

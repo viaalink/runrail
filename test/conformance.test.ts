@@ -103,10 +103,12 @@ describe(`Reflow v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} case
         if ("firstErrorCode" in tc.expect && tc.expect.firstErrorCode) {
           expect(String(validation.issues[0]?.code)).toBe(String(tc.expect.firstErrorCode));
         }
-        return;
+        if (!("planAndRunEvenIfInvalid" in tc.expect && tc.expect.planAndRunEvenIfInvalid)) {
+          return;
+        }
+      } else {
+        expect(validation.valid).toBe(true);
       }
-
-      expect(validation.valid).toBe(true);
 
       if (tc.id === "10-resume-rejects-mutated-document-digest") {
         const first = await runFlow(flow, { registry: FIXTURE_REGISTRY, executors: MOCK_EXECUTORS, env });
@@ -135,6 +137,7 @@ describe(`Reflow v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} case
         subflows,
         env,
         schedule: MOCK_SCHEDULER,
+        skipValidation: Boolean("planAndRunEvenIfInvalid" in tc.expect && tc.expect.planAndRunEvenIfInvalid),
       });
 
       if ("testTamperedAccounting" in tc.expect && tc.expect.testTamperedAccounting) {
@@ -256,9 +259,11 @@ describe(`Reflow v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} case
         }
       }
       if ("keyedStatuses" in tc.expect && tc.expect.keyedStatuses) {
-        const sweep = res.outputs.sweep as Record<string, { status: string }>;
+        const sweep = res.outputs.sweep as Array<{ key: string; status: string }>;
+        expect(Array.isArray(sweep)).toBe(true);
+        const byKey = new Map(sweep.map((row) => [row.key, row]));
         for (const [k, st] of Object.entries(tc.expect.keyedStatuses)) {
-          expect(sweep[k]?.status).toBe(st);
+          expect(byKey.get(k)?.status).toBe(st);
         }
       }
       if ("shortfallWhys" in tc.expect && tc.expect.shortfallWhys && res.status === "Partial") {

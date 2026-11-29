@@ -22,7 +22,7 @@ In both `reflow-py` and `reflow-kt`, the final section said the same thing:
 | [`src/triggers/`](./src/triggers) (`@viaalink/reflow/triggers`) | **Shipped (CI-verified)** | Declarative `trigger: { on, match }` event router, cron matcher, and allowlisted zero-shell `via.task` executor |
 | [`site/`](./site) | **Private Review (`127.0.0.1`)** | Stage 0 review portal, Interactive 3-Scenario Engine Simulator, and 5-page PDF booklet (`noindex`; requires SSO/auth if ever hosted remotely) |
 
-> **Honest Scope & Kotlin Parity:** `reflow-ts`, `spec/v1`, `/mcp`, and `/triggers` are real, tested code today (**54 tests / 221 assertions passing**). Kotlin (`reflow-kt` in `ext/viaalink`) is **100% schema-compatible** with existing Android flows, while **digest parity** (`fnv1a64` → RFC 8785 `sha256`, **W1**) and W2–W7 upgrades are tracked explicitly in [`spec/v1/KOTLIN-COMPATIBILITY.md`](./spec/v1/KOTLIN-COMPATIBILITY.md). Cross-app mix-and-match, **`@viaalink/sdk`**, and **`reflow-go`** are Roadmap / Vision items.
+> **Honest Scope & Kotlin Parity:** `reflow-ts`, `spec/v1`, `/mcp`, and `/triggers` are real, tested code today (**54 tests / 221 assertions passing**). The standalone Kotlin library (`com.viaalink.reflow`, PR #1) passes the full 42+6 suite in Gradle CI, while the embedded Android copy in `ext/viaalink` is **100% schema-compatible** and tracked for library adoption (`fnv1a64` → RFC 8785 `sha256` migration) in [`spec/v1/KOTLIN-COMPATIBILITY.md`](./spec/v1/KOTLIN-COMPATIBILITY.md). Cross-app mix-and-match, **`@viaalink/sdk`**, and **`reflow-go`** are Roadmap / Vision items.
 
 ---
 

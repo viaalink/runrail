@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://viaal.ink/schemas/reflow/v1/protocols.schema.json",
+  "$id": "https://viaalink.com/schemas/reflow/v1/protocols.schema.json",
   "title": "Reflow ExecutorDescriptor & PortSpec Registry v1 (Kotlin Flow.kt Wire-Compatible)",
   "description": "Authoritative registry of host executor descriptors matching host.asd.viaalink.reflow.model.ExecutorDescriptor and PortSpec.",
   "type": "object",

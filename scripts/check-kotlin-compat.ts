@@ -49,25 +49,25 @@ const suspKt = join(VIAALINK_ROOT, "app/src/main/kotlin/host/asd/vialink/reflow/
 if (existsSync(traceKt)) {
   const src = readFileSync(traceKt, "utf8");
   if (src.includes("fnv1a64:")) {
-    warnings.push("[W1] Trace.kt Digest uses fnv1a64 — upgrade to RFC 8785 JCS + SHA-256 for cross-runtime digest parity.");
+    warnings.push("[digest] Trace.kt Digest uses fnv1a64 — adopt RFC 8785 JCS + SHA-256 from com.viaalink.reflow for cross-runtime digest parity.");
   }
   if (!src.includes("placement")) {
-    warnings.push("[W3] Trace.kt TraceEvent has no `placement` (ADR 0018) / `outputsDigest` / `locks` fields yet.");
+    warnings.push("[trace] Trace.kt TraceEvent has no `placement` (ADR 0018) / `outputsDigest` / `locks` fields yet.");
   }
 }
 if (existsSync(flowKt)) {
   const src = readFileSync(flowKt, "utf8");
   if (!src.includes("val trust:")) {
-    warnings.push("[W2] Flow.kt NodeDef.Host has no optional `trust: TrustTier? = null` field yet (additive, non-breaking).");
+    warnings.push("[trust] Flow.kt NodeDef.Host has no optional `trust: TrustTier? = null` field yet (additive, non-breaking).");
   }
 }
 if (existsSync(suspKt)) {
   const src = readFileSync(suspKt, "utf8");
   if (!src.includes("suspendedAt")) {
-    warnings.push("[W4] Suspension.kt has no `suspendedAt` / `priorEvents` secret-redaction fields yet.");
+    warnings.push("[suspension] Suspension.kt has no `suspendedAt` / `priorEvents` secret-redaction fields yet.");
   }
   if (!src.includes("reason")) {
-    warnings.push("[W5] Suspension.kt has no ADR 0011 `reason` (`await` | `failure`) field yet.");
+    warnings.push("[adr-0011] Suspension.kt has no ADR 0011 `reason` (`await` | `failure`) field yet.");
   }
 }
 

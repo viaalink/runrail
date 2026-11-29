@@ -288,16 +288,20 @@ export interface ValidationIssue {
     | "unknown_target"
     | "unknown_kind"
     | "unknown_port"
-    | "port_schema_mismatch"
-    | "cycle_detected"
+    | "schema_mismatch"
+    | "cycle"
     | "decision_not_an_answer"
     | "missing_owner_answer"
+    | "unbound_required_port"
     | "missing_required_env"
     | "secret_default"
     | "invalid_repeat_bound"
     | "unknown_deliver_node"
-    | "unknown_subflow"
-    | "call_pin_mismatch";
+    | "call_unresolved"
+    | "call_pin_form"
+    | "call_pin_mismatch"
+    | "await_in_call"
+    | "unreachable";
   severity?: "Error" | "Info";
   message: string;
   nodeId?: string;
@@ -343,6 +347,8 @@ export interface RunOptions {
   acquireNeeds?: (needs: string[]) => Promise<void> | void;
   /** ADR 0018: resolves `node.needs` to a concrete device + transport rung recorded in TraceEvent.placement. */
   schedule?: PlacementScheduler;
+  /** Execute the generated plan directly even if static validation reported non-cyclic issues (for runtime defense-in-depth tests). */
+  skipValidation?: boolean;
   resume?: {
     suspension: Suspension;
     answer: JsonValue;
@@ -375,9 +381,10 @@ export type RunResult =
     };
 
 export interface ItemResult {
-  key: string;
+  key: string | null;
   index: number;
-  status: "ok" | "skipped" | "failed";
+  status: "produced" | "failed" | "dropped" | "skipped";
   value?: JsonValue;
-  reason?: string;
+  why?: string;
+  carried: Record<string, JsonValue>;
 }

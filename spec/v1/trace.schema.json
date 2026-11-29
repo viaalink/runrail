@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://viaal.ink/schemas/reflow/v1/trace.schema.json",
+  "$id": "https://viaalink.com/schemas/reflow/v1/trace.schema.json",
   "title": "Reflow Deterministic Trace, Per-Hop Accounting & Placement v1",
   "description": "Path-ordered execution ledger aligned with Trace.kt, Accounting.kt, Deliveries.kt, and ADR 0018 placement recording.",
   "type": "object",

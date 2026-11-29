@@ -13,7 +13,7 @@ const flow: FlowDefinition = {
   id: "demo.health-check",
   version: 1,
   nodes: [
-    { type: "host", id: "probe", op: "http.probe", trust: "T0", config: { url: "https://viaal.ink" } },
+    { type: "host", id: "probe", kind: "http.probe", trust: "T0", config: { url: "https://viaalink.com" } },
     { type: "expr", id: "is_ok", inputs: ["p"], expr: { "==": [{ var: "p.status" }, 200] } },
   ],
   edges: [{ from: "probe", to: "is_ok", toPort: "p" }],
@@ -94,4 +94,4 @@ Be completely transparent in public docs:
 * **Protocol compatibility ≠ zero-click OAuth:** Users still provide API keys / OAuth tokens per MCP server (stored cleanly via `ParamType.Secret` or Viaalink Desktop's OAuth UI).
 * **MCP covers Actions & Reads, not Triggers:** Inbound webhooks, cron schedules, and SPATIA/NATS events live in `@viaalink/reflow/triggers` (`trigger: { on, match, cron }`).
 * **Community MCP output schemas vary:** Inputs are strictly validated against `inputSchema`; text outputs are wrapped cleanly in `McpResult@1` (auto-parsing JSON into `.json` when valid).
-* **Golden Flows matter most:** Always ship runnable, tested flows (`examples/`) so any developer experiences static validation, `decision_not_an_answer`, suspend/resume, and replay in under 60 seconds.
+* **Runnable examples matter most:** Always ship validated, runnable flows (`examples/`) so any developer can inspect static validation, `decision_not_an_answer`, suspend/resume, and offline replay directly against the spec.

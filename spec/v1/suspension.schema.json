@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://viaal.ink/schemas/reflow/v1/suspension.schema.json",
+  "$id": "https://viaalink.com/schemas/reflow/v1/suspension.schema.json",
   "title": "Reflow Zero-Database Suspension Snapshot v1 (Kotlin Suspension.kt Wire-Compatible)",
   "description": "Minimal serialisable snapshot matching host.asd.viaalink.reflow.state.Suspension plus v1 audit fields (`suspendedAt`, `priorEvents`, ADR 0011 `reason`). Secret values MUST never appear unredacted.",
   "type": "object",

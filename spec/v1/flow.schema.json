@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://viaal.ink/schemas/reflow/v1/flow.schema.json",
+  "$id": "https://viaalink.com/schemas/reflow/v1/flow.schema.json",
   "title": "Reflow FlowDefinition v1 (Kotlin Flow.kt Wire-Compatible)",
   "description": "Canonical serialisable flow document aligned 1:1 with host.asd.viaalink.reflow.model.FlowDefinition and ADR 0018 (needs, not target). See SEMANTICS.md and CANONICALIZATION.md.",
   "type": "object",
