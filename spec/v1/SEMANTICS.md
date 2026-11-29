@@ -41,7 +41,7 @@
 
 ## 3. ADR 0018 Placement (`needs`, Not Hostnames) & `TraceRecord.locks`
 
-* **ADR 0018:** A `NodeDef.Host` declares **what capability it `needs`** (`["llm.gpu"]`, `["asr.turbo"]`, `["mesh.office:9003"]`) — **never** a hardcoded machine hostname (`target` was intentionally removed from `flow.schema.json`). The host scheduler matches `needs` against paired devices and records the chosen `placement: { device, rung }` on each `TraceEvent`.
+* **ADR 0018:** A `NodeDef.Host` declares **what capability it `needs`** (`["llm.gpu"]`, `["asr.turbo"]`, `["mesh.edge-primary"]`) — **never** a hardcoded machine hostname (`target` was intentionally removed from `flow.schema.json`). The host scheduler matches `needs` against paired devices and records the chosen `placement: { device, rung }` on each `TraceEvent`.
 * **`TraceRecord.locks`:** Contains **only** lock names (`lock ?? resource`) acquired at least once during the run (`acquisitions >= 1`, `maxConcurrent >= 1`). `lock` overrides `resource` when both are specified (Case `15b`). `timeoutMs` measures call duration only, never lock wait time, and reports `node_timeout`.
 
 ---

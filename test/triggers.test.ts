@@ -3,23 +3,23 @@ import type { FlowDefinition } from "../src/types.ts";
 import { createViaTaskExecutor, matchesCron, TriggerRouter } from "../src/triggers/index.ts";
 
 describe("@viaalink/reflow-triggers", () => {
-  test("routes SPATIA service.down events to matching flows", () => {
+  test("routes service.down events to matching flows", () => {
     const router = new TriggerRouter();
-    const dkzFlow: FlowDefinition = {
-      id: "spatia.dkz-studio-self-heal",
+    const recoveryFlow: FlowDefinition = {
+      id: "ops.multi-node-service-recovery",
       version: 1,
-      trigger: { on: "service.down", match: { id: "dkz-studio", status: "502" } },
+      trigger: { on: "service.down", match: { id: "web-app", status: "502" } },
       nodes: [{ type: "expr", id: "ok", expr: true }],
       edges: [],
       targets: ["ok"],
     };
-    router.register(dkzFlow);
+    router.register(recoveryFlow);
 
     expect(
-      router.match({ on: "service.down", payload: { id: "dkz-studio", status: 502 } }).map((f) => f.id),
-    ).toEqual(["spatia.dkz-studio-self-heal"]);
+      router.match({ on: "service.down", payload: { id: "web-app", status: 502 } }).map((f) => f.id),
+    ).toEqual(["ops.multi-node-service-recovery"]);
     expect(
-      router.match({ on: "service.down", payload: { id: "nas-mount", status: 502 } }),
+      router.match({ on: "service.down", payload: { id: "storage-mount", status: 502 } }),
     ).toEqual([]);
   });
 
@@ -32,16 +32,16 @@ describe("@viaalink/reflow-triggers", () => {
 
   test("via.task executor enforces strict allowlist", async () => {
     const exec = createViaTaskExecutor({
-      allowedTasks: ["digitale-kraamzorg-door"],
+      allowedTasks: ["reapply-app-route"],
       runner: async (task) => ({ exitCode: 0, stdout: `restarted ${task}` }),
     });
 
     const ok = await exec({
-      node: { type: "host", id: "reapply", kind: "via.task", needs: ["mesh.office:9003"] },
+      node: { type: "host", id: "reapply", kind: "via.task", needs: ["mesh.edge-primary"] },
       inputs: {},
-      config: { task: "digitale-kraamzorg-door" },
+      config: { task: "reapply-app-route" },
       env: {},
-      placement: { device: "office:9003", rung: "nats-mesh" },
+      placement: { device: "edge-primary", rung: "nats-mesh" },
     });
     expect((ok as { ok: boolean }).ok).toBe(true);
 

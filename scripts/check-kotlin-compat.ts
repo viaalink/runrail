@@ -8,7 +8,7 @@ import { join } from "node:path";
 import type { FlowDefinition } from "../src/types.ts";
 import { validateAndPlan } from "../src/validate.ts";
 
-const VIAALINK_ROOT = process.env.VIAALINK_REPO ?? "/home/kelvin-wuite/ASD/project-prod/ext/viaalink";
+const VIAALINK_ROOT = process.env.VIAALINK_REPO ?? join(import.meta.dir, "../../viaalink");
 
 const FIXTURE_CANDIDATES = [
   "tests/e2e/fixtures/Audio-reflow-transcribe.json",

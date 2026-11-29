@@ -471,23 +471,23 @@ table.cmp td.reflow { background: var(--ok-soft); font-weight: 500; }
   </div>
 </section>
 
-<!-- ═══════════════════ PAGE 2: LIVE WALKTHROUGH (dkz-studio 502) & SUSPENSION ═══════════════════ -->
+<!-- ═══════════════════ PAGE 2: LIVE WALKTHROUGH (web-app 502) & SUSPENSION ═══════════════════ -->
 <section class="page">
   <div>
     <div class="page-head">
       <div class="page-head-left">
         <img src="./assets/brand/logo-wordmark.svg" alt="Viaalink" />
         <span class="head-div"></span>
-        <span class="head-tag">Real-World Multi-Machine Walkthrough &middot; Today&rsquo;s dkz-studio 502 Self-Heal</span>
+        <span class="head-tag">Real-World Multi-Machine Walkthrough &middot; Multi-Node HTTP 502 Recovery</span>
       </div>
       <span class="page-num">PAGE 02 / 05</span>
     </div>
 
     <div class="page-body">
       <div>
-        <h2>How one Reflow flow heals <code>dkz-studio</code> across 3 machines + your phone</h2>
+        <h2>How one Reflow flow heals a <code>web-app</code> 502 across 3 machines + your phone</h2>
         <p class="lead">
-          Trigger: <code>service.down { id: "dkz-studio", status: 502 }</code> &rarr; Senses on <code>office:9003</code> &amp; <code>dev2</code>, verifies on Desktop RTX 5070 Ti (<code>lock="gpu"</code>), suspends to Viaalink Mobile (<code>ownerAnswer</code>), then releases the hijacked tunnel &amp; re-applies CT 9003 via <code>via.task</code>.
+          Trigger: <code>service.down { id: "web-app", status: 502 }</code> &rarr; Senses on <code>edge-primary</code> &amp; <code>edge-secondary</code>, verifies on GPU Workstation (<code>lock="gpu"</code>), suspends to Viaalink Mobile (<code>ownerAnswer</code>), then releases the hijacked tunnel &amp; re-applies edge-primary via <code>via.task</code>.
         </p>
       </div>
 
@@ -496,10 +496,10 @@ table.cmp td.reflow { background: var(--ok-soft); font-weight: 500; }
         <div class="walk-grid">
           <div class="walk-node ok">
             <div class="walk-top">
-              <img class="ic25" src="./assets/icons/light/server.webp" alt="CT 9003" />
+              <img class="ic25" src="./assets/icons/light/server.webp" alt="edge-primary" />
               <div><div class="walk-kind">seq 0 &middot; host &middot; T0</div><div class="walk-name">1. probe_local</div></div>
             </div>
-            <div class="walk-detail">Probes <code>127.0.0.1:4300/healthz</code> on <code>office:9003</code> &rarr; <strong>HTTP 200</strong> (app is healthy!).</div>
+            <div class="walk-detail">Probes <code>127.0.0.1:8080/healthz</code> on <code>edge-primary</code> &rarr; <strong>HTTP 200</strong> (app is healthy!).</div>
             <div class="walk-meta">path [0] &middot; Produced &middot; 14 ms</div>
           </div>
 
@@ -508,7 +508,7 @@ table.cmp td.reflow { background: var(--ok-soft); font-weight: 500; }
               <img class="ic25" src="./assets/icons/light/relay.webp" alt="Tunnels" />
               <div><div class="walk-kind">seq 1 &middot; host &middot; T0 (parallel)</div><div class="walk-name">2. probe_tunnels</div></div>
             </div>
-            <div class="walk-detail">Queries tunnel holders &rarr; discovers <strong>dev2</strong> stole <code>digitale-kraamzorg-studio</code> (PID 18953).</div>
+            <div class="walk-detail">Queries tunnel holders &rarr; discovers <strong>edge-secondary</strong> stole <code>app-staging</code> (stale route).</div>
             <div class="walk-meta">path [1] &middot; Produced &middot; parallel with [0]</div>
           </div>
 
@@ -517,16 +517,16 @@ table.cmp td.reflow { background: var(--ok-soft); font-weight: 500; }
               <img class="ic25" src="./assets/icons/light/config.webp" alt="Expr" />
               <div><div class="walk-kind">seq 2 &middot; expr &middot; pure</div><div class="walk-name">3. diagnose</div></div>
             </div>
-            <div class="walk-detail">Pure JSONLogic: <code>local.status==200 &amp;&amp; holder!="office:9003"</code> &rarr; <strong>hijack=true</strong>.</div>
+            <div class="walk-detail">Pure JSONLogic: <code>local.status==200 &amp;&amp; holder!="edge-primary"</code> &rarr; <strong>hijack=true</strong>.</div>
             <div class="walk-meta">path [2] &middot; Zero shell / zero side-effects</div>
           </div>
 
           <div class="walk-node ok">
             <div class="walk-top">
               <img class="ic25" src="./assets/icons/light/ai-a.webp" alt="Brain 3" />
-              <div><div class="walk-kind">seq 3 &middot; host &middot; lock="gpu"</div><div class="walk-name">4. brain3_verify</div></div>
+              <div><div class="walk-kind">seq 3 &middot; host &middot; lock="gpu"</div><div class="walk-name">4. ai_verify</div></div>
             </div>
-            <div class="walk-detail">Acquires Desktop RTX 5070 Ti mutex (<code>lock="gpu"</code>); confirms safe plan &amp; plain-English summary.</div>
+            <div class="walk-detail">Acquires GPU Workstation mutex (<code>lock="gpu"</code>); confirms safe plan &amp; plain-English summary.</div>
             <div class="walk-meta">path [3] &middot; timeoutMs excludes queue wait</div>
           </div>
 
@@ -542,18 +542,18 @@ table.cmp td.reflow { background: var(--ok-soft); font-weight: 500; }
           <div class="walk-node ok">
             <div class="walk-top">
               <img class="ic25" src="./assets/icons/light/router.webp" alt="Release" />
-              <div><div class="walk-kind">seq 5 &middot; host &middot; T2</div><div class="walk-name">6. release_dev2</div></div>
+              <div><div class="walk-kind">seq 5 &middot; host &middot; T2</div><div class="walk-name">6. release_stale_route</div></div>
             </div>
-            <div class="walk-detail">Resumes after owner taps <strong>Approve</strong> (digest verified). Releases stale tunnel on <code>dev2</code>.</div>
+            <div class="walk-detail">Resumes after owner taps <strong>Approve</strong> (digest verified). Releases stale tunnel on <code>edge-secondary</code>.</div>
             <div class="walk-meta">path [5] &middot; Gated by ownerAnswer=true</div>
           </div>
 
           <div class="walk-node ok">
             <div class="walk-top">
               <img class="ic25" src="./assets/icons/light/cli.webp" alt="via.task" />
-              <div><div class="walk-kind">seq 6 &middot; host &middot; T2</div><div class="walk-name">7. reapply_ct9003</div></div>
+              <div><div class="walk-kind">seq 6 &middot; host &middot; T2</div><div class="walk-name">7. reapply_edge_primary</div></div>
             </div>
-            <div class="walk-detail">Runs <code>via.task</code> (<code>digitale-kraamzorg-door</code>) on <code>office:9003</code> over NATS mesh (<code>after=["release_dev2"]</code>).</div>
+            <div class="walk-detail">Runs <code>via.task</code> (<code>reapply-app-route</code>) on <code>edge-primary</code> over NATS mesh (<code>after=["release_stale_route"]</code>).</div>
             <div class="walk-meta">path [6] &middot; via.yaml stays the leaf executor</div>
           </div>
 
@@ -579,12 +579,12 @@ table.cmp td.reflow { background: var(--ok-soft); font-weight: 500; }
             </div>
           </div>
           <pre class="code">{
-  "flowId": "spatia.dkz-studio-self-heal", "version": 1,
+  "flowId": "ops.multi-node-service-recovery", "version": 1,
   "documentDigest": "sha256:9f4c2a18e7b0d53a...c84e",
   "resumeAt": "ask_owner", "awaiting": "approval",
   "pins": {
-    "diagnose": { "hijack": true, "culprit": "dev2" },
-    "brain3_verify": { "summary": "dev2 stole subdomain; safe to release &amp; reapply" }
+    "diagnose": { "hijack": true, "culprit": "edge-secondary" },
+    "ai_verify": { "summary": "edge-secondary stole subdomain; safe to release &amp; reapply" }
   }
 }</pre>
         </div>
@@ -597,10 +597,10 @@ table.cmp td.reflow { background: var(--ok-soft); font-weight: 500; }
               <div style="font-size:10px;color:var(--dim);">What happens if an LLM generates a flow trying to auto-approve a T2/T3 mutation?</div>
             </div>
           </div>
-          <pre class="code">// Rogue flow wires NodeDef.Expr({ ok: true }) -> release_dev2:approval
+          <pre class="code">// Rogue flow wires NodeDef.Expr({ ok: true }) -> release_stale_route:approval
 // Phase 1 Static Validator checks PortSpec.ownerAnswer == true:
 
-ERROR [decision_not_an_answer] at edge spoof_approval -> release_dev2:approval
+ERROR [decision_not_an_answer] at edge spoof_approval -> release_stale_route:approval
   Port 'approval' requires ownerAnswer=true (must originate from NodeDef.Await).
   Found upstream node type: NodeDef.Expr.
   &gt;&gt; Run REFUSED before Phase 2. Zero commands executed.</pre>
@@ -638,7 +638,7 @@ ERROR [decision_not_an_answer] at edge spoof_approval -> release_dev2:approval
             <img class="ic25" src="./assets/icons/light/server.webp" alt="Host" />
             <div><span class="pill">type: "host"</span><h3>1. NodeDef.Host (Capability Call)</h3></div>
           </div>
-          <p style="margin:0;font-size:10.5px;color:var(--dim);">Calls a host-registered op (<code>http.probe</code>, <code>via.task</code>, <code>spatia.brain</code>, <code>mcp.call</code>). Includes hardware <code>lock</code>, <code>needs</code>, exponential <code>retries</code>, call-only <code>timeoutMs</code>, plus v1 mesh <code>target</code> &amp; <code>trust</code>.</p>
+          <p style="margin:0;font-size:10.5px;color:var(--dim);">Calls a host-registered op (<code>http.probe</code>, <code>via.task</code>, <code>llm.reason</code>, <code>mcp.call</code>). Includes hardware <code>lock</code>, <code>needs</code>, exponential <code>retries</code>, call-only <code>timeoutMs</code>, plus v1 mesh <code>target</code> &amp; <code>trust</code>.</p>
           <pre class="code">data class Host(
   val id: String, val op: String,
   val config: Map&lt;String, Any?&gt; = emptyMap(),
@@ -807,11 +807,11 @@ enum class SkipReason {
   {
     "node": "verify_public",
     "expect": { "==": [{ "var": "status" }, 200] },
-    "because": "dkz-studio public HTTPS must return HTTP 200"
+    "because": "web-app public HTTPS must return HTTP 200"
   }
 ]
 // All met  -> RunResult.Ok(outputs, trace)
-// Any gap  -> RunResult.Partial(outputs, shortfalls = ["dkz-studio ..."])</pre>
+// Any gap  -> RunResult.Partial(outputs, shortfalls = ["web-app ..."])</pre>
         </div>
       </div>
     </div>

@@ -31,7 +31,7 @@ Reflow is not trying to replace Temporal at hyperscale or out-connector n8n on D
 
 ## 3. Staged Validation & Release Plan
 
-1. **Stage 0 (Current — Private Review):** Review the private spec portal (`site/`), schemas, 16-fixture conformance suite, `reflow-ts`, `reflow-mcp`, `reflow-triggers`, and golden flows inside private repo `viaalink/reflow`.
-2. **Stage 1 (Prove Inside SPATIA):** Adapt SPATIA to run active-response flows (`dkz-studio` & `nas-mount` self-heal, Brain 3 forensics under `lock="gpu"`, inline phone/UI `ownerAnswer` approvals) via `@viaalink/reflow` and validate real operational improvement.
-3. **Stage 2 (Cross-Project Adoption):** Align `reflow-kt` (`+target`, `+trust` + conformance runner), close Door 4 NATS MCP auth (`mcp-access-control.md`), and wire `via` CLI + `asd-manager` before deciding public release timing.
-4. **Stage 3 (Reflow Studio & Open-Source Launch):** Ship the visual **Reflow Studio** canvas + `reflow-go` edge sensor + public `viaalink/reflow` v1.0 launch.
+1. **Stage 0 (Current — Private Review):** Review the private spec portal (`site/`), schemas, 42-case + 6-vector conformance suite, `@viaalink/reflow` (core + `/mcp` + `/triggers`), and sanitized public examples inside `viaalink/reflow`. Internal production playbooks stay strictly in their respective private service repositories.
+2. **Stage 1 (Prove Inside First-Party Ops):** Adapt our internal security & operations daemon to execute its private active-response playbooks (multi-node service recovery, storage recovery, GPU-locked AI forensics, inline mobile/UI `ownerAnswer` approvals) via `@viaalink/reflow` and validate real operational improvement.
+3. **Stage 2 (Cross-Project Adoption):** Ship `reflow-kt` upgrades W1–W7 (`fnv1a64` → RFC 8785 SHA-256 digest migration, `+trust`, trace `placement`/`shortfalls`/`locks`, secret redaction/re-binding, NATS MCP auth hardening, shared conformance suite in Gradle CI) and wire `via` CLI before deciding public release timing.
+4. **Stage 3 (Reflow Studio Expansion & Open-Source Launch):** Expand the visual **Reflow Studio** canvas + `reflow-go` edge sensor + public `viaalink/reflow` v1.0 launch.

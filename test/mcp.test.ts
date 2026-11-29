@@ -62,7 +62,7 @@ describe("@viaalink/reflow-mcp bridge & auto-safety policy", () => {
 
   test("mcp.call wraps JSON text responses into structured McpResult@1 envelope", async () => {
     const exec = createMcpExecutor(
-      { mcpServers: { office: { url: "https://mcp-server.office.viaal.ink/mcp" } } },
+      { mcpServers: { tracker: { url: "https://mcp.example.com/mcp" } } },
       async () => ({
         content: [{ type: "text", text: JSON.stringify({ ticketsOpen: 3, ok: true }) }],
         isError: false,
@@ -70,14 +70,14 @@ describe("@viaalink/reflow-mcp bridge & auto-safety policy", () => {
     );
 
     const flow: FlowDefinition = {
-      id: "mcp.office-check",
+      id: "mcp.tracker-check",
       version: 1,
       nodes: [
         {
           type: "host",
           id: "list_tickets",
           kind: "mcp.call",
-          config: { server: "office", tool: "redmine_list_issues" },
+          config: { server: "tracker", tool: "list_open_issues" },
         },
         {
           type: "expr",

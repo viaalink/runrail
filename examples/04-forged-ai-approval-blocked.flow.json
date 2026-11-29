@@ -12,7 +12,7 @@
     {
       "type": "host",
       "id": "contain_host",
-      "kind": "spatia.contain",
+      "kind": "ops.isolate_host",
       "trust": "T2"
     }
   ],

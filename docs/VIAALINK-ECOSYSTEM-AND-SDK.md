@@ -24,13 +24,13 @@ AI and MCP tool-calling are creeping into every application. Before trusting an 
 
 ## 2. What Auditable Determinism Delivers Across Real-World Sectors
 
-### Patients & Medical Applications (e.g., Digitale Kraamzorg, Clinical Care, Triage)
+### Patients & Medical Applications (Clinical Care, Maternity Care, Triage)
 * **Zero silent drops:** When processing patient intakes, shift handovers, or care notes, `Accounting` conservation (`entered == left + dropped`) proves no record disappeared silently between steps.
 * **Unforgeable clinician sign-off:** AI can transcribe, summarize, and draft care plans automatically (`T0`), while any clinical record mutation, referral dispatch, or patient notification (`T2`) is **statically blocked** until a real clinician approves via `await` (`ownerAnswer`).
 * **Designed to support compliance (not a standalone certification):** Replayable traces, semantic `documentDigest`, and `ParamType.Secret` redaction are designed to support GDPR, NEN 7510 / ISO 27001, and EU AI Act auditability requirements alongside organizational controls.
 
 ### Enterprise, Legal & Financial Clients
-* **Audit-ready AI & MCP governance:** Connect 100+ / 1,000+ tools via `mcp.call` while statically gating destructive tools (`merge`, `delete`, `refund`, `transfer`) behind human approval.
+* **Audit-ready AI & MCP governance:** Connect MCP tools via `mcp.call` while statically gating destructive tools (`merge`, `delete`, `refund`, `transfer`) behind human approval.
 * **Exact outcome guarantees (`deliver`):** Instead of "workflow finished (probably)", every flow declares its measurable success criteria and explains any gap in one human-readable sentence (`shortfalls`).
 
 ### Everyday Customers & Teams
@@ -45,12 +45,12 @@ Reflow is not a side project — it is the **common nervous system** uniting eve
 
 | Viaalink Product | What Reflow Does Inside It | Next Expansion |
 |---|---|---|
-| **Viaalink Mobile (Android / iOS)** | Runs `reflow-kt` in production today: voice capture → local ASR (`lock="asr"`) → meeting notes & summaries → biometric `ownerAnswer` approvals for every device on your mesh. | Align `target` + `trust` fields & run the shared 16-case conformance suite in CI. |
-| **Viaalink Desktop** | Local GPU compute host (`lock="gpu"`), file/document pipelines, Office & local MCP hub, and host for **Reflow Studio** visual editor. | Ship visual **Reflow Studio** canvas + time-travel trace replay debugger. |
+| **Viaalink Mobile (Android / iOS)** | Runs `reflow-kt` in production today: voice capture → local ASR (`lock="asr"`) → meeting notes & summaries → biometric `ownerAnswer` approvals for paired devices. | Complete W1–W7 upgrades (`fnv1a64` → `sha256`, `+trust`, conformance suite in Gradle CI). |
+| **Viaalink Desktop** | Local GPU compute host (`lock="gpu"`), file/document pipelines, local MCP hub, and host for **Reflow Studio** visual editor. | Expand visual **Reflow Studio** canvas + time-travel trace replay debugger. |
 | **Viaalink Social** | Safe publishing, moderation, cross-posting, and community interaction workflows gated by `ownerAnswer` before anything goes public. | Expose Social triggers (`post.drafted`, `mention.received`) and typed actions to user flows. |
-| **SPATIA (Active Security & Fleet)** | Autonomous service/security monitoring, Tri-Brain forensics on Desktop RTX GPU (`lock="gpu"`), containment quorum, and multi-machine self-healing (`dkz-studio`, `nas-mount`). | **Stage 1 (Next):** Migrate SPATIA active-response playbooks directly onto `@viaalink/reflow` (core + `/triggers` + `/mcp`). |
-| **Digitale Kraamzorg & Client Vertical Apps** | Auditable care/operations workflows combining local AI, human sign-off, and verifiable delivery contracts. | Package domain-specific vertical flow templates with built-in trace archival. |
-| **`via` CLI, Relay & NAS Fleet** | Zero-open-port NATS mesh routing, allowlisted `via.task` leaf automation, and lightweight edge execution (`reflow-go`, ~15 MB). | Ship `reflow-go` edge sensor for NAS/Proxmox/Raspberry Pi nodes. |
+| **SPATIA (Active Security & Fleet)** | Autonomous service/security monitoring, multi-stage AI forensics under `lock="gpu"`, containment quorums, and multi-node self-healing (private operational playbooks live in SPATIA's own repo). | **Stage 1 (Next):** Migrate SPATIA active-response playbooks directly onto `@viaalink/reflow` (core + `/triggers` + `/mcp`). |
+| **Healthcare & Client Vertical Apps** | Auditable care/operations workflows combining local AI, human sign-off, and verifiable delivery contracts (vertical templates stay private per customer deployment). | Package domain-specific vertical flow templates with built-in trace archival. |
+| **`via` CLI, Relay & Edge Fleet** | Zero-open-port NATS mesh routing, allowlisted `via.task` leaf automation, and lightweight edge execution (`reflow-go`, ~15 MB). | Ship `reflow-go` edge sensor for NAS/Linux/Raspberry Pi nodes. |
 
 ### Roadmap / Vision (Not Yet Shipped): Mix & Match Across Every Viaalink App
 > **Status:** *Vision / Roadmap (post-Stage 1).* Today `reflow-kt` runs inside Viaalink Mobile and `reflow-ts` is ready for SPATIA Stage 1. Cross-app mesh flows and `@viaalink/sdk` are planned future milestones, not shipped in `v1.0.0-alpha.1`.
@@ -59,8 +59,8 @@ Because every app will speak the same `reflow-spec/v1` contract, users will even
 
 > **Example Cross-App Flow:**
 > 1. **Viaalink Mobile** records a client meeting (`trigger: meeting.ended`).
-> 2. **Viaalink Desktop (`target: "desktop:gpu"`, `lock: "gpu"`)** transcribes & extracts action items locally on your RTX GPU.
-> 3. **Office MCP (`mcp.call`)** drafts Redmine/Linear tickets & client follow-up notes.
+> 2. **Viaalink Desktop (`needs: ["llm.gpu"]`, `lock: "gpu"`)** transcribes & extracts action items locally on your GPU workstation.
+> 3. **Tracker MCP (`mcp.call`)** drafts Linear/Jira/Redmine tickets & client follow-up notes.
 > 4. **Viaalink Social** prepares an optional community/team update draft.
 > 5. **Viaalink Mobile (`await` `ownerAnswer`)** sends one tap-to-approve summary to your phone.
 > 6. On approval, actions execute across apps and archive a **cryptographically replayable `Trace`**.
@@ -69,12 +69,12 @@ Because every app will speak the same `reflow-spec/v1` contract, users will even
 
 ## 4. Roadmap Vision: `@viaalink/sdk` — Device Registration & Cross-Device Compute
 
-> **Status:** *Design Vision (Not Yet Shipped).* Planned for Stage 2/3 after SPATIA validation and Door 4 NATS authentication hardening.
+> **Status:** *Design Vision (Not Yet Shipped).* Planned for Stage 2/3 after SPATIA validation and NATS MCP authentication hardening.
 
 ### What `@viaalink/sdk` Enables
-1. **Register Any Device Once:** Pair your phone, laptop, desktop GPU workstation, office Proxmox server, or NAS with a cryptographic key profile (closing unauthenticated doors via scoped capabilities) and advertise its hardware `needs` (`gpu`, `asr`, `camera`, `storage`, `network`).
-2. **Talk Programmatically to Social, Desktop, Mobile & Fleet:** Address any app or device by semantic target (`mobile`, `desktop`, `social`, `office:9003`, `any:gpu`) over Viaalink's zero-open-port NATS mesh.
-3. **Offload Heavy Computation to Your Own Hardware:** Let a lightweight web app, phone, or CI script dispatch heavy LLM reasoning, Whisper transcription, PDF/video processing, or SPATIA forensics to your registered Desktop RTX GPU — serialized safely via Reflow's `lock: "gpu"`, with full deterministic traces and zero cloud token bills.
+1. **Register Any Device Once:** Pair your phone, laptop, desktop GPU workstation, edge server, or NAS with a cryptographic key profile (closing unauthenticated doors via scoped capabilities) and advertise its hardware `needs` (`llm.gpu`, `asr.turbo`, `camera`, `storage`, `network`).
+2. **Talk Programmatically to Social, Desktop, Mobile & Fleet:** Address capabilities (`needs: ["llm.gpu"]`, `needs: ["social.publish"]`, `needs: ["mesh.edge-primary"]`) over Viaalink's zero-open-port NATS mesh per ADR 0018.
+3. **Offload Heavy Computation to Your Own Hardware:** Let a lightweight web app, phone, or CI script dispatch heavy LLM reasoning, Whisper transcription, PDF/video processing, or security forensics to your registered GPU workstation — serialized safely via Reflow's `lock: "gpu"`, with full deterministic traces and zero cloud token bills.
 
 ```ts
 import { ViaalinkSDK } from "@viaalink/sdk";
@@ -83,13 +83,13 @@ import { runFlow } from "@viaalink/reflow";
 // 1. Register a workstation as a private GPU compute & automation node
 const sdk = await ViaalinkSDK.connect({ identityKey: process.env.VIAALINK_DEVICE_KEY });
 await sdk.registerDevice({
-  id: "desktop-rtx5070ti",
-  apps: ["desktop", "spatia"],
-  capabilities: ["gpu", "asr", "mcp.office"],
+  id: "gpu-workstation-1",
+  apps: ["desktop", "security-agent"],
+  capabilities: ["llm.gpu", "asr.turbo", "mcp.local"],
   locks: { gpu: { maxConcurrent: 1 } },
 });
 
 // 2. Programmatically call Mobile, Social, Desktop GPU, or run full Reflow flows across them
-const meshExecutors = sdk.createReflowExecutors(); // routes HostNode.target over authenticated NATS mesh
+const meshExecutors = sdk.createReflowExecutors(); // schedules HostNode.needs over authenticated NATS mesh
 const result = await runFlow(crossAppFlow, { executors: meshExecutors });
 ```

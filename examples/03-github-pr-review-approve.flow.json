@@ -20,7 +20,7 @@
     {
       "type": "host",
       "id": "ai_review",
-      "kind": "spatia.brain",
+      "kind": "llm.review",
       "trust": "T0",
       "lock": "gpu",
       "needs": ["llm.gpu"]

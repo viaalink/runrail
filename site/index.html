@@ -659,7 +659,7 @@ footer {
           <img class="ic25 only-dark" src="./assets/icons/dark/shield.webp" alt="Healthcare" />
           <div><span class="pill ok">Medical &amp; Patient Apps</span><h3>Patients &amp; Care Providers</h3></div>
         </div>
-        <p>In healthcare (such as <strong>Digitale Kraamzorg</strong>, triage, and clinical notes), AI can assist safely without silent failures:</p>
+        <p>In healthcare (such as <strong>clinical care</strong>, triage, and clinical notes), AI can assist safely without silent failures:</p>
         <ul>
           <li><strong>Zero silent record drops</strong> via <code>Accounting</code> conservation.</li>
           <li><strong>Mandatory clinician sign-off</strong> (<code>ownerAnswer</code>) before any clinical mutation or patient message leaves the system.</li>
@@ -739,14 +739,14 @@ footer {
           <img class="ic25 only-dark" src="./assets/icons/dark/shield.webp" alt="SPATIA" />
           <div><span class="pill ok">Stage 1 Target (reflow-ts)</span><h3>SPATIA Active Security</h3></div>
         </div>
-        <p>Monitors services &amp; hosts, runs Tri-Brain forensics on Desktop GPU, enforces containment quorums, and heals outages (like <code>dkz-studio</code> &amp; <code>nas-mount</code>) across machines with auditable traces.</p>
+        <p>Monitors services &amp; hosts, runs Tri-Brain forensics on Desktop GPU, enforces containment quorums, and heals outages (multi-node service &amp; storage recovery) across machines with auditable traces.</p>
       </div>
 
       <div class="feat-card">
         <div class="feat-head">
-          <img class="ic25 only-light" src="./assets/icons/light/server.webp" alt="Digitale Kraamzorg" />
-          <img class="ic25 only-dark" src="./assets/icons/dark/server.webp" alt="Digitale Kraamzorg" />
-          <div><span class="pill">Roadmap / Vision &middot; Post-Stage 1</span><h3>Digitale Kraamzorg &amp; Client Apps</h3></div>
+          <img class="ic25 only-light" src="./assets/icons/light/server.webp" alt="Clinical & Vertical Apps" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/server.webp" alt="Clinical & Vertical Apps" />
+          <div><span class="pill">Roadmap / Vision &middot; Post-Stage 1</span><h3>Healthcare &amp; Client Vertical Apps</h3></div>
         </div>
         <p>Powers domain-specific care and operations workflows where every AI summary, routing step, and clinician sign-off must remain provably traceable and replayable.</p>
       </div>
@@ -790,7 +790,7 @@ import { runFlow } from "@viaalink/reflow";
 // Register your RTX workstation as a private compute + automation peer
 const sdk = await ViaalinkSDK.connect({ identityKey: process.env.VIAALINK_KEY });
 await sdk.registerDevice({
-  id: "desktop-rtx5070ti",
+  id: "gpu-workstation-1",
   apps: ["desktop", "spatia", "social"],
   capabilities: ["gpu", "asr", "mcp.office"],
   locks: { gpu: { maxConcurrent: 1 } }
@@ -815,7 +815,7 @@ const result = await runFlow(crossAppFlow, {
     <div class="sim-shell">
       <div class="sim-toolbar">
         <div class="scenario-tabs" role="tablist">
-          <button class="tab-btn active" data-scenario="dkz" type="button">1. dkz-studio 502 Self-Heal (Suspend &amp; Resume)</button>
+          <button class="tab-btn active" data-scenario="recovery" type="button">1. Multi-Node 502 Recovery (Suspend &amp; Resume)</button>
           <button class="tab-btn" data-scenario="forge" type="button">2. Forged Approval Blocked (decision_not_an_answer)</button>
           <button class="tab-btn" data-scenario="repeat" type="button">3. Bounded repeat + forEach + ready Skip</button>
         </div>
@@ -1027,7 +1027,7 @@ const result = await runFlow(crossAppFlow, {
         </div>
         <ul>
           <li><strong>85 native Viaalink Device/Desktop MCP tools</strong> (<code>McpHandler.TOOLS</code>)</li>
-          <li><strong>Office Viaalink MCP Hub</strong> (<code>mcp-server.office.viaal.ink</code> via Authentik OAuth)</li>
+          <li><strong>Self-Hosted Viaalink MCP Hub</strong> (Streamable HTTP + OAuth / scoped capability tokens)</li>
           <li><strong>Hostinger MCPs</strong> (<code>hosting</code>, <code>domains</code>, <code>dns</code>, <code>reach</code>)</li>
           <li><strong>ASD PMA</strong>, <strong>AFFiNE</strong>, <strong>SPATIA</strong> &amp; allowlisted <code>via.yaml</code> tasks</li>
         </ul>
@@ -1098,7 +1098,7 @@ if (res.status === "Ok") {
           <li><strong style="color:var(--text);">Protocol compatibility &ne; zero-click OAuth:</strong> Users still supply API keys / OAuth tokens per MCP server (stored safely as <code>ParamType.Secret</code>, redacted from traces automatically).</li>
           <li><strong style="color:var(--text);">MCP = Actions &amp; Reads, Triggers = <code>@viaalink/reflow/triggers</code>:</strong> Inbound webhooks, cron schedules, NATS events, and SPATIA monitors live cleanly in the declarative <code>trigger</code> layer.</li>
           <li><strong style="color:var(--text);">Loose MCP text outputs handled cleanly:</strong> <code>mcp.call</code> wraps every server response in a predictable <code>McpResult@1</code> envelope (<code>{ ok, server, tool, content, json, isError }</code>).</li>
-          <li><strong style="color:var(--text);">5 Golden Flows shipped in <code>examples/</code>:</strong> <code>dkz-studio</code> self-heal, <code>nas-mount</code> self-heal, GitHub PR approve/merge, forged AI approval proof, and bounded fleet sweep &mdash; all CI-validated.</li>
+          <li><strong style="color:var(--text);">5 Golden Flows shipped in <code>examples/</code>:</strong> multi-node 502 recovery, storage mount recovery, GitHub PR approve/merge, forged AI approval proof, and bounded fleet sweep &mdash; all CI-validated.</li>
         </ul>
       </div>
     </div>
@@ -1160,7 +1160,7 @@ if (res.status === "Ok") {
       <div class="card navy-left" style="padding:16px 18px;">
         <div class="eyebrow">Stage 1 &middot; NEXT</div>
         <h3>Adapt &amp; Validate SPATIA</h3>
-        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Wire <code>@viaalink/reflow</code> into SPATIA for active self-heal (<code>dkz-studio</code>, <code>nas-mount</code>, GPU lock) and measure real improvement.</p>
+        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Wire <code>@viaalink/reflow</code> into SPATIA for active self-heal (multi-node recovery, storage recovery, GPU lock) and measure real improvement.</p>
       </div>
       <div class="card" style="padding:16px 18px;">
         <div class="eyebrow">Stage 2 &middot; CROSS-SUITE</div>
@@ -1192,127 +1192,127 @@ function escapeHtml(s) {
 }
 
 const SCENARIOS = {
-  dkz: {
-    name: "spatia.dkz-studio-self-heal",
+  recovery: {
+    name: "ops.multi-node-service-recovery",
     docDigest: "sha256:9f4c2a18e7b0d53a...c84e",
     phases: ["1. Validate", "2. Plan seq", "3. Needs", "4. Execute", "5. Suspend", "6. Deliver"],
     nodes: [
-      { id: "probe_local", kind: "host", icon: "server", label: "probe_local", sub: "office:9003 · T0", x: 18, y: 24,
-        kt: `NodeDef.Host(\n  id = "probe_local", op = "http.probe",\n  target = "office:9003", trust = Trust.T0,\n  timeoutMs = 5_000,\n  config = mapOf("url" to "http://127.0.0.1:4300/healthz")\n)`,
-        json: `{\n  "type": "host", "id": "probe_local",\n  "op": "http.probe", "target": "office:9003",\n  "trust": "T0", "timeoutMs": 5000,\n  "config": { "url": "http://127.0.0.1:4300/healthz" }\n}` },
-      { id: "probe_tunnels", kind: "host", icon: "relay", label: "probe_tunnels", sub: "dev2 · T0", x: 18, y: 156,
-        kt: `NodeDef.Host(\n  id = "probe_tunnels", op = "mesh.tunnels",\n  target = "dev2", trust = Trust.T0,\n  config = mapOf("subdomain" to "digitale-kraamzorg-studio")\n)`,
-        json: `{\n  "type": "host", "id": "probe_tunnels",\n  "op": "mesh.tunnels", "target": "dev2", "trust": "T0",\n  "config": { "subdomain": "digitale-kraamzorg-studio" }\n}` },
+      { id: "probe_local", kind: "host", icon: "server", label: "probe_local", sub: "edge-primary · T0", x: 18, y: 24,
+        kt: `NodeDef.Host(\n  id = "probe_local", op = "http.probe",\n  target = "edge-primary", trust = Trust.T0,\n  timeoutMs = 5_000,\n  config = mapOf("url" to "http://127.0.0.1:8080/healthz")\n)`,
+        json: `{\n  "type": "host", "id": "probe_local",\n  "kind": "http.probe", "needs": ["mesh.edge-primary"],\n  "trust": "T0", "timeoutMs": 5000,\n  "config": { "url": "http://127.0.0.1:8080/healthz" }\n}` },
+      { id: "probe_tunnels", kind: "host", icon: "relay", label: "probe_tunnels", sub: "edge-secondary · T0", x: 18, y: 156,
+        kt: `NodeDef.Host(\n  id = "probe_tunnels", op = "mesh.tunnels",\n  target = "edge-secondary", trust = Trust.T0,\n  config = mapOf("subdomain" to "app-staging")\n)`,
+        json: `{\n  "type": "host", "id": "probe_tunnels",\n  "kind": "mesh.routes", "needs": ["mesh.edge-secondary"], "trust": "T0",\n  "config": { "subdomain": "app-staging" }\n}` },
       { id: "diagnose", kind: "expr", icon: "config", label: "diagnose", sub: "JSONLogic · pure", x: 218, y: 90,
-        kt: `NodeDef.Expr(\n  id = "diagnose", inputs = listOf("local", "tunnels"),\n  schemaId = "Diagnosis@1",\n  expr = jsonLogic("local.status == 200 && tunnels.holder != 'office:9003'")\n)`,
-        json: `{\n  "type": "expr", "id": "diagnose",\n  "inputs": ["local", "tunnels"], "schemaId": "Diagnosis@1",\n  "expr": { "and": [\n    { "==": [{ "var": "local.status" }, 200] },\n    { "!=": [{ "var": "tunnels.holder" }, "office:9003"] }\n  ] }\n}` },
-      { id: "brain3_verify", kind: "host", icon: "ai-a", label: "brain3_verify", sub: "lock:gpu · T0", x: 218, y: 262,
-        kt: `NodeDef.Host(\n  id = "brain3_verify", op = "spatia.brain",\n  target = "desktop", lock = "gpu", needs = listOf("gpu"),\n  ready = jsonLogic("diag.hijack == true")\n)`,
-        json: `{\n  "type": "host", "id": "brain3_verify",\n  "op": "spatia.brain", "target": "desktop",\n  "lock": "gpu", "needs": ["gpu"],\n  "ready": { "==": [{ "var": "diag.hijack" }, true] }\n}` },
+        kt: `NodeDef.Expr(\n  id = "diagnose", inputs = listOf("local", "tunnels"),\n  schemaId = "Diagnosis@1",\n  expr = jsonLogic("local.status == 200 && tunnels.holder != 'edge-primary'")\n)`,
+        json: `{\n  "type": "expr", "id": "diagnose",\n  "inputs": ["local", "tunnels"], "schemaId": "Diagnosis@1",\n  "expr": { "and": [\n    { "==": [{ "var": "local.status" }, 200] },\n    { "!=": [{ "var": "tunnels.holder" }, "edge-primary"] }\n  ] }\n}` },
+      { id: "ai_verify", kind: "host", icon: "ai-a", label: "ai_verify", sub: "lock:gpu · T0", x: 218, y: 262,
+        kt: `NodeDef.Host(\n  id = "ai_verify", op = "llm.reason",\n  target = "desktop", lock = "gpu", needs = listOf("gpu"),\n  ready = jsonLogic("diag.hijack == true")\n)`,
+        json: `{\n  "type": "host", "id": "ai_verify",\n  "op": "llm.reason", "target": "desktop",\n  "lock": "gpu", "needs": ["gpu"],\n  "ready": { "==": [{ "var": "diag.hijack" }, true] }\n}` },
       { id: "ask_owner", kind: "await", icon: "phone", label: "ask_owner", sub: "ownerAnswer · Mobile", x: 418, y: 262,
         kt: `NodeDef.Await(\n  id = "ask_owner", schemaId = "Approval@1",\n  awaiting = Awaiting.Approval,\n  context = listOf("diag", "summary")\n)`,
         json: `{\n  "type": "await", "id": "ask_owner",\n  "schemaId": "Approval@1", "awaiting": "approval",\n  "context": ["diag", "summary"]\n}` },
-      { id: "release_dev2", kind: "host", icon: "router", label: "release_dev2", sub: "dev2 · T2", x: 418, y: 90,
-        kt: `NodeDef.Host(\n  id = "release_dev2", op = "mesh.release_tunnel",\n  target = "dev2", trust = Trust.T2,\n  ready = jsonLogic("approval.ok == true")\n)`,
-        json: `{\n  "type": "host", "id": "release_dev2",\n  "op": "mesh.release_tunnel", "target": "dev2", "trust": "T2",\n  "ready": { "==": [{ "var": "approval.ok" }, true] }\n}` },
-      { id: "reapply_ct", kind: "host", icon: "cli", label: "reapply_ct9003", sub: "via.task · T2", x: 598, y: 90,
-        kt: `NodeDef.Host(\n  id = "reapply_ct9003", op = "via.task",\n  target = "office:9003", trust = Trust.T2,\n  after = listOf("release_dev2"),\n  config = mapOf("task" to "digitale-kraamzorg-door")\n)`,
-        json: `{\n  "type": "host", "id": "reapply_ct9003", "op": "via.task",\n  "target": "office:9003", "trust": "T2", "after": ["release_dev2"],\n  "config": { "task": "digitale-kraamzorg-door" }\n}` },
+      { id: "release_stale_route", kind: "host", icon: "router", label: "release_stale_route", sub: "edge-secondary · T2", x: 418, y: 90,
+        kt: `NodeDef.Host(\n  id = "release_stale_route", op = "mesh.release_tunnel",\n  target = "edge-secondary", trust = Trust.T2,\n  ready = jsonLogic("approval.ok == true")\n)`,
+        json: `{\n  "type": "host", "id": "release_stale_route",\n  "kind": "mesh.release_route", "needs": ["mesh.edge-secondary"], "trust": "T2",\n  "ready": { "==": [{ "var": "approval.ok" }, true] }\n}` },
+      { id: "reapply_ct", kind: "host", icon: "cli", label: "reapply_edge_primary", sub: "via.task · T2", x: 598, y: 90,
+        kt: `NodeDef.Host(\n  id = "reapply_edge_primary", op = "via.task",\n  target = "edge-primary", trust = Trust.T2,\n  after = listOf("release_stale_route"),\n  config = mapOf("task" to "reapply-app-route")\n)`,
+        json: `{\n  "type": "host", "id": "reapply_edge_primary", "op": "via.task",\n  "target": "edge-primary", "trust": "T2", "after": ["release_stale_route"],\n  "config": { "task": "reapply-app-route" }\n}` },
       { id: "verify_pub", kind: "host", icon: "globe", label: "verify_public", sub: "deliver contract", x: 598, y: 262,
-        kt: `Deliver(\n  node = "verify_public",\n  expect = jsonLogic("status == 200"),\n  because = "dkz-studio public HTTPS must return HTTP 200"\n)`,
-        json: `"deliver": [{\n  "node": "verify_public",\n  "expect": { "==": [{ "var": "status" }, 200] },\n  "because": "dkz-studio public HTTPS must return 200"\n}]` }
+        kt: `Deliver(\n  node = "verify_public",\n  expect = jsonLogic("status == 200"),\n  because = "web-app public HTTPS must return HTTP 200"\n)`,
+        json: `"deliver": [{\n  "node": "verify_public",\n  "expect": { "==": [{ "var": "status" }, 200] },\n  "because": "web-app public HTTPS must return 200"\n}]` }
     ],
     edges: [
       { from: "probe_local", to: "diagnose", label: "local" },
       { from: "probe_tunnels", to: "diagnose", label: "tunnels" },
-      { from: "diagnose", to: "brain3_verify", label: "diag" },
-      { from: "brain3_verify", to: "ask_owner", label: "summary" },
-      { from: "ask_owner", to: "release_dev2", label: "approval (ownerAnswer)" },
-      { from: "release_dev2", to: "reapply_ct", label: "after" },
+      { from: "diagnose", to: "ai_verify", label: "diag" },
+      { from: "ai_verify", to: "ask_owner", label: "summary" },
+      { from: "ask_owner", to: "release_stale_route", label: "approval (ownerAnswer)" },
+      { from: "release_stale_route", to: "reapply_ct", label: "after" },
       { from: "reapply_ct", to: "verify_pub", label: "after" }
     ],
     steps: [
       { phase: 0, state: "run", acc: "entered 8 · validating", title: "Phase 1 — Static Validator checks FlowDefinition",
-        desc: "Verifies all 8 node IDs, port schemas, DAG acyclicity, and confirms T2 port release_dev2.approval is fed exclusively by an await node (ownerAnswer = true). Zero side-effects.",
+        desc: "Verifies all 8 node IDs, port schemas, DAG acyclicity, and confirms T2 port release_stale_route.approval is fed exclusively by an await node (ownerAnswer = true). Zero side-effects.",
         nodeStates: {}, edgeStates: {}, trace: [], suspension: null },
       { phase: 1, state: "run", acc: "planned 8 · pruned 0", title: "Phase 2 — Demand-Driven Plan & Document Digest",
         desc: "Walks backwards from targets=['verify_public'], assigns deterministic seq 0..7, and computes Shapes.document digest sha256:9f4c2a18e7b0d53a.",
         nodeStates: {}, edgeStates: {}, trace: [], suspension: null },
       { phase: 2, state: "run", acc: "needs: [gpu, mesh]", title: "Phase 3 — Acquire Host Needs (mesh, gpu)",
-        desc: "Declares needs=['gpu'] on desktop and NATS mesh connectivity to office:9003 and dev2 before executing a single step.",
+        desc: "Declares needs=['gpu'] on desktop and NATS mesh connectivity to edge-primary and edge-secondary before executing a single step.",
         nodeStates: {}, edgeStates: {}, trace: [], suspension: null },
       { phase: 3, state: "run", acc: "2 left · 0 dropped", title: "Phase 4a — Parallel T0 Probes (Automatic, Read-Only)",
-        desc: "probe_local (office:9003 :4300/healthz → 200) and probe_tunnels (dev2 holds stolen subdomain PID 18953) run concurrently in Level 0.",
+        desc: "probe_local (edge-primary :8080/healthz → 200) and probe_tunnels (edge-secondary holds conflicting route) run concurrently in Level 0.",
         nodeStates: { probe_local: "ok", probe_tunnels: "ok" },
         edgeStates: { "probe_local->diagnose": "active", "probe_tunnels->diagnose": "active" },
         trace: [
-          { path: "[0]", node: "probe_local", outcome: "Produced", cls: "ok", digest: "sha256:1a8e…40f2", detail: "{ status: 200, host: 'office:9003', ms: 14 }" },
-          { path: "[1]", node: "probe_tunnels", outcome: "Produced", cls: "ok", digest: "sha256:7d3b…91c0", detail: "{ holder: 'dev2', pid: 18953, conflict: true }" }
+          { path: "[0]", node: "probe_local", outcome: "Produced", cls: "ok", digest: "sha256:1a8e…40f2", detail: "{ status: 200, host: 'edge-primary', ms: 14 }" },
+          { path: "[1]", node: "probe_tunnels", outcome: "Produced", cls: "ok", digest: "sha256:7d3b…91c0", detail: "{ holder: 'edge-secondary', routeId: 'stale-01', conflict: true }" }
         ], suspension: null },
       { phase: 3, state: "run", acc: "3 left · 0 dropped", title: "Phase 4b — Pure JSONLogic Expression (diagnose)",
-        desc: "No shell, no JS eval, no network. Evaluates local.status == 200 && holder != 'office:9003' → hijack = true.",
+        desc: "No shell, no JS eval, no network. Evaluates local.status == 200 && holder != 'edge-primary' → hijack = true.",
         nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok" },
-        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->brain3_verify": "active" },
+        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->ai_verify": "active" },
         trace: [
-          { path: "[0]", node: "probe_local", outcome: "Produced", cls: "ok", digest: "sha256:1a8e…40f2", detail: "{ status: 200, host: 'office:9003', ms: 14 }" },
-          { path: "[1]", node: "probe_tunnels", outcome: "Produced", cls: "ok", digest: "sha256:7d3b…91c0", detail: "{ holder: 'dev2', pid: 18953, conflict: true }" },
-          { path: "[2]", node: "diagnose", outcome: "Produced", cls: "ok", digest: "sha256:5c02…a811", detail: "{ hijack: true, culprit: 'dev2' }" }
+          { path: "[0]", node: "probe_local", outcome: "Produced", cls: "ok", digest: "sha256:1a8e…40f2", detail: "{ status: 200, host: 'edge-primary', ms: 14 }" },
+          { path: "[1]", node: "probe_tunnels", outcome: "Produced", cls: "ok", digest: "sha256:7d3b…91c0", detail: "{ holder: 'edge-secondary', routeId: 'stale-01', conflict: true }" },
+          { path: "[2]", node: "diagnose", outcome: "Produced", cls: "ok", digest: "sha256:5c02…a811", detail: "{ hijack: true, culprit: 'edge-secondary' }" }
         ], suspension: null },
       { phase: 3, state: "run", acc: "4 left · 0 dropped", title: "Phase 4c — Brain 3 Forensics acquires lock='gpu'",
-        desc: "Runs on Desktop RTX 5070 Ti under mutex lock='gpu' (serializing against Brain 2 & ASR; timeoutMs excludes queue wait). Confirms safe fix plan.",
-        nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", brain3_verify: "ok" },
-        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->brain3_verify": "ok", "brain3_verify->ask_owner": "active" },
+        desc: "Runs on GPU Workstation under mutex lock='gpu' (serializing against Brain 2 & ASR; timeoutMs excludes queue wait). Confirms safe fix plan.",
+        nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", ai_verify: "ok" },
+        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->ai_verify": "ok", "ai_verify->ask_owner": "active" },
         trace: [
-          { path: "[0]", node: "probe_local", outcome: "Produced", cls: "ok", digest: "sha256:1a8e…40f2", detail: "{ status: 200, host: 'office:9003' }" },
-          { path: "[1]", node: "probe_tunnels", outcome: "Produced", cls: "ok", digest: "sha256:7d3b…91c0", detail: "{ holder: 'dev2', pid: 18953 }" },
-          { path: "[2]", node: "diagnose", outcome: "Produced", cls: "ok", digest: "sha256:5c02…a811", detail: "{ hijack: true, culprit: 'dev2' }" },
-          { path: "[3]", node: "brain3_verify", outcome: "Produced", cls: "ok", digest: "sha256:3e9f…b274", detail: "lock='gpu' acquired → 'dev2 stole subdomain; safe to release & reapply'" }
+          { path: "[0]", node: "probe_local", outcome: "Produced", cls: "ok", digest: "sha256:1a8e…40f2", detail: "{ status: 200, host: 'edge-primary' }" },
+          { path: "[1]", node: "probe_tunnels", outcome: "Produced", cls: "ok", digest: "sha256:7d3b…91c0", detail: "{ holder: 'edge-secondary', routeId: 'stale-01' }" },
+          { path: "[2]", node: "diagnose", outcome: "Produced", cls: "ok", digest: "sha256:5c02…a811", detail: "{ hijack: true, culprit: 'edge-secondary' }" },
+          { path: "[3]", node: "ai_verify", outcome: "Produced", cls: "ok", digest: "sha256:3e9f…b274", detail: "lock='gpu' acquired → 'edge-secondary stole subdomain; safe to release & reapply'" }
         ], suspension: null },
       { phase: 4, state: "await", awaitChoice: true, acc: "Suspended · 2 pins", title: "Phase 5 — Suspended at await(ownerAnswer)",
         desc: "Reflow freezes minimal pins (dropping probe_local & probe_tunnels!) + documentDigest into Suspension JSON and notifies Viaalink Mobile. Click Approve or Deny above!",
-        nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", brain3_verify: "ok", ask_owner: "await" },
-        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->brain3_verify": "ok", "brain3_verify->ask_owner": "ok" },
+        nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", ai_verify: "ok", ask_owner: "await" },
+        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->ai_verify": "ok", "ai_verify->ask_owner": "ok" },
         trace: [
-          { path: "[3]", node: "brain3_verify", outcome: "Produced", cls: "ok", digest: "sha256:3e9f…b274", detail: "lock='gpu' → 'dev2 stole subdomain on reboot'" },
+          { path: "[3]", node: "ai_verify", outcome: "Produced", cls: "ok", digest: "sha256:3e9f…b274", detail: "lock='gpu' → 'edge-secondary stole subdomain on reboot'" },
           { path: "[4]", node: "ask_owner", outcome: "Skipped(Awaiting)", cls: "err", digest: "—", detail: "Suspended · Waiting for ownerAnswer on Viaalink Mobile" }
         ],
         suspension: {
-          flowId: "spatia.dkz-studio-self-heal", version: 1,
+          flowId: "ops.multi-node-service-recovery", version: 1,
           documentDigest: "sha256:9f4c2a18e7b0d53a...c84e",
           resumeAt: "ask_owner", awaiting: "approval",
-          pins: { diagnose: { hijack: true, culprit: "dev2" }, brain3_verify: { summary: "dev2 stole subdomain; safe to release & re-apply CT 9003" } },
+          pins: { diagnose: { hijack: true, culprit: "edge-secondary" }, ai_verify: { summary: "edge-secondary stole subdomain; safe to release & re-apply edge-primary" } },
           droppedFromPins: ["probe_local", "probe_tunnels"]
         }
       },
       { phase: 4, state: "run", acc: "7 left · 0 dropped", title: "Phase 5b — Resumed after Owner Approval → T2 Mesh Actions",
-        desc: "Resume verified documentDigest match. Owner answered { ok: true }. release_dev2 drops stale dev2 tunnel, then reapply_ct9003 runs via.task over NATS.",
-        nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", brain3_verify: "ok", ask_owner: "ok", release_dev2: "ok", reapply_ct: "ok" },
-        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->brain3_verify": "ok", "brain3_verify->ask_owner": "ok", "ask_owner->release_dev2": "ok", "release_dev2->reapply_ct": "ok", "reapply_ct->verify_pub": "active" },
+        desc: "Resume verified documentDigest match. Owner answered { ok: true }. release_stale_route drops stale edge-secondary tunnel, then reapply_edge_primary runs via.task over NATS.",
+        nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", ai_verify: "ok", ask_owner: "ok", release_stale_route: "ok", reapply_ct: "ok" },
+        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->ai_verify": "ok", "ai_verify->ask_owner": "ok", "ask_owner->release_stale_route": "ok", "release_stale_route->reapply_ct": "ok", "reapply_ct->verify_pub": "active" },
         trace: [
           { path: "[4]", node: "ask_owner", outcome: "Produced", cls: "ok", digest: "sha256:88ad…01e4", detail: "{ ok: true, actor: 'kelvin@viaalink-mobile' }" },
-          { path: "[5]", node: "release_dev2", outcome: "Produced", cls: "ok", digest: "sha256:41f0…99ab", detail: "Released stale tunnel PID 18953 on dev2" },
-          { path: "[6]", node: "reapply_ct9003", outcome: "Produced", cls: "ok", digest: "sha256:29bc…66d1", detail: "office:9003 digitale-kraamzorg-door restarted" }
+          { path: "[5]", node: "release_stale_route", outcome: "Produced", cls: "ok", digest: "sha256:41f0…99ab", detail: "Released stale tunnel stale route on edge-secondary" },
+          { path: "[6]", node: "reapply_edge_primary", outcome: "Produced", cls: "ok", digest: "sha256:29bc…66d1", detail: "edge-primary reapply-app-route restarted" }
         ], suspension: null },
       { phase: 5, state: "ok", acc: "8 == 8 + 0 (balanced)", title: "Phase 6 — Accounting Balanced & Deliver Passed → RunResult.Ok",
         desc: "verify_public returned HTTP 200. Accounting conservation holds (8 entered == 8 left + 0 dropped). Deliver contract satisfied. Deterministic trace archived.",
-        nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", brain3_verify: "ok", ask_owner: "ok", release_dev2: "ok", reapply_ct: "ok", verify_pub: "ok" },
-        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->brain3_verify": "ok", "brain3_verify->ask_owner": "ok", "ask_owner->release_dev2": "ok", "release_dev2->reapply_ct": "ok", "reapply_ct->verify_pub": "ok" },
+        nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", ai_verify: "ok", ask_owner: "ok", release_stale_route: "ok", reapply_ct: "ok", verify_pub: "ok" },
+        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->ai_verify": "ok", "ai_verify->ask_owner": "ok", "ask_owner->release_stale_route": "ok", "release_stale_route->reapply_ct": "ok", "reapply_ct->verify_pub": "ok" },
         trace: [
           { path: "[4]", node: "ask_owner", outcome: "Produced", cls: "ok", digest: "sha256:88ad…01e4", detail: "{ ok: true, actor: 'kelvin@viaalink-mobile' }" },
-          { path: "[5]", node: "release_dev2", outcome: "Produced", cls: "ok", digest: "sha256:41f0…99ab", detail: "Released stale tunnel on dev2" },
-          { path: "[6]", node: "reapply_ct9003", outcome: "Produced", cls: "ok", digest: "sha256:29bc…66d1", detail: "CT 9003 via.task succeeded" },
+          { path: "[5]", node: "release_stale_route", outcome: "Produced", cls: "ok", digest: "sha256:41f0…99ab", detail: "Released stale tunnel on edge-secondary" },
+          { path: "[6]", node: "reapply_edge_primary", outcome: "Produced", cls: "ok", digest: "sha256:29bc…66d1", detail: "edge-primary via.task succeeded" },
           { path: "[7]", node: "verify_public", outcome: "Produced", cls: "ok", digest: "sha256:0f77…e319", detail: "HTTP 200 OK · deliver passed → RunResult.Ok" }
         ], suspension: null }
     ],
     deniedStep: {
       phase: 5, state: "err", acc: "8 == 5 + 3 (balanced)", title: "Owner Denied → T2 Nodes Skipped (PredicateFalse / UpstreamSkipped)",
-      desc: "Owner tapped Deny. release_dev2 evaluated ready=false (PredicateFalse), reapply_ct9003 & verify_public became UpstreamSkipped. Conservation still balanced (8 == 5 + 3). Zero mutation occurred.",
-      nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", brain3_verify: "ok", ask_owner: "error", release_dev2: "skipped", reapply_ct: "skipped", verify_pub: "skipped" },
-      edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->brain3_verify": "ok", "brain3_verify->ask_owner": "ok", "ask_owner->release_dev2": "err", "release_dev2->reapply_ct": "skip", "reapply_ct->verify_pub": "skip" },
+      desc: "Owner tapped Deny. release_stale_route evaluated ready=false (PredicateFalse), reapply_edge_primary & verify_public became UpstreamSkipped. Conservation still balanced (8 == 5 + 3). Zero mutation occurred.",
+      nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", ai_verify: "ok", ask_owner: "error", release_stale_route: "skipped", reapply_ct: "skipped", verify_pub: "skipped" },
+      edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->ai_verify": "ok", "ai_verify->ask_owner": "ok", "ask_owner->release_stale_route": "err", "release_stale_route->reapply_ct": "skip", "reapply_ct->verify_pub": "skip" },
       trace: [
         { path: "[4]", node: "ask_owner", outcome: "Produced", cls: "err", digest: "sha256:de11…40aa", detail: "{ ok: false, actor: 'kelvin@viaalink-mobile' }" },
-        { path: "[5]", node: "release_dev2", outcome: "Skipped(PredicateFalse)", cls: "skip", digest: "—", detail: "ready gate approval.ok == true evaluated false" },
-        { path: "[6]", node: "reapply_ct9003", outcome: "Skipped(UpstreamSkipped)", cls: "skip", digest: "—", detail: "Skipped cleanly — no silent null" },
+        { path: "[5]", node: "release_stale_route", outcome: "Skipped(PredicateFalse)", cls: "skip", digest: "—", detail: "ready gate approval.ok == true evaluated false" },
+        { path: "[6]", node: "reapply_edge_primary", outcome: "Skipped(UpstreamSkipped)", cls: "skip", digest: "—", detail: "Skipped cleanly — no silent null" },
         { path: "[7]", node: "verify_public", outcome: "Skipped(UpstreamSkipped)", cls: "skip", digest: "—", detail: "RunResult.Partial · shortfall: owner denied fix" }
       ], suspension: null }
   },
@@ -1322,14 +1322,14 @@ const SCENARIOS = {
     phases: ["1. Validate", "2. Plan seq", "3. Needs", "4. Execute", "5. Suspend", "6. Deliver"],
     nodes: [
       { id: "ai_agent", kind: "host", icon: "ai-a", label: "ai_agent", sub: "LLM Planner · T0", x: 56, y: 148,
-        kt: `NodeDef.Host(id = "ai_agent", op = "spatia.brain", trust = Trust.T0)`,
-        json: `{\n  "type": "host", "id": "ai_agent",\n  "op": "spatia.brain", "trust": "T0"\n}` },
+        kt: `NodeDef.Host(id = "ai_agent", op = "llm.reason", trust = Trust.T0)`,
+        json: `{\n  "type": "host", "id": "ai_agent",\n  "op": "llm.reason", "trust": "T0"\n}` },
       { id: "spoof_expr", kind: "expr", icon: "config", label: "spoof_approval", sub: "expr { ok: true }", x: 298, y: 148,
         kt: `// Rogue attempt: synthesize an approval via Expr\nNodeDef.Expr(id = "spoof_approval", expr = mapOf("ok" to true))`,
         json: `{\n  "type": "expr", "id": "spoof_approval",\n  "expr": { "ok": true }\n}` },
       { id: "t2_contain", kind: "host", icon: "lock", label: "contain_host", sub: "ownerAnswer=true · T2", x: 544, y: 148,
         kt: `PortSpec(\n  name = "approval", schemaId = "Approval@1",\n  required = true, ownerAnswer = true // MUST come from NodeDef.Await!\n)`,
-        json: `{\n  "type": "host", "id": "contain_host",\n  "op": "spatia.contain", "trust": "T2"\n}` }
+        json: `{\n  "type": "host", "id": "contain_host",\n  "op": "ops.isolate_host", "trust": "T2"\n}` }
     ],
     edges: [
       { from: "ai_agent", to: "spoof_expr", label: "plan" },
@@ -1350,7 +1350,7 @@ const SCENARIOS = {
     docDigest: "sha256:6b21e80d44aa19f0...7e12",
     phases: ["1. Validate", "2. Plan seq", "3. Needs", "4. Execute", "5. Suspend", "6. Deliver"],
     nodes: [
-      { id: "fleet_list", kind: "param", icon: "dns", label: "fleet_hosts", sub: "param · [dev2,ct9003,nas]", x: 18, y: 148,
+      { id: "fleet_list", kind: "param", icon: "dns", label: "fleet_hosts", sub: "param · [edge-secondary,edge_primary,nas]", x: 18, y: 148,
         kt: `NodeDef.Param(id = "fleet_list", name = "hosts", schemaId = "HostList@1", cardinality = Cardinality.Many)`,
         json: `{\n  "type": "param", "id": "fleet_list", "name": "hosts", "cardinality": "Many"\n}` },
       { id: "sweep", kind: "forEach", icon: "container", label: "forEach(hosts)", sub: "Collect.Keyed · 3 items", x: 218, y: 72,
@@ -1377,14 +1377,14 @@ const SCENARIOS = {
       { phase: 1, state: "run", acc: "outer DAG acyclic", title: "Phase 1 & 2 — Outer Graph Is Provably Acyclic",
         desc: "The retry cycle lives strictly inside NodeDef.Repeat(maxTurns=3). Static validation guarantees termination.",
         nodeStates: { fleet_list: "ok" }, edgeStates: { "fleet_list->sweep": "active", "fleet_list->retry_loop": "active" },
-        trace: [{ path: "[0]", node: "fleet_list", outcome: "Produced", cls: "ok", digest: "sha256:aa01…3c12", detail: "['dev2', 'office:9003', 'nas']" }], suspension: null },
+        trace: [{ path: "[0]", node: "fleet_list", outcome: "Produced", cls: "ok", digest: "sha256:aa01…3c12", detail: "['edge-secondary', 'edge-primary', 'nas']" }], suspension: null },
       { phase: 3, state: "run", acc: "3 left · 0 dropped", title: "Phase 4a — forEach(Collect.Keyed) & Bounded repeat",
-        desc: "forEach wraps each host in ItemResult@1 ({dev2:ok, ct9003:ok, nas:ok}). repeat checks whileTrue and exits cleanly on turn 1/3.",
+        desc: "forEach wraps each host in ItemResult@1 ({edge-secondary:ok, edge_primary:ok, nas:ok}). repeat checks whileTrue and exits cleanly on turn 1/3.",
         nodeStates: { fleet_list: "ok", sweep: "ok", retry_loop: "ok" },
         edgeStates: { "fleet_list->sweep": "ok", "fleet_list->retry_loop": "ok", "sweep->alert_nas": "active", "retry_loop->summary": "ok" },
         trace: [
-          { path: "[1,0,0]", node: "sweep[dev2]", outcome: "Produced", cls: "ok", digest: "sha256:b101…44e2", detail: "ItemResult@1 { status: 'ok' }" },
-          { path: "[1,1,0]", node: "sweep[office:9003]", outcome: "Produced", cls: "ok", digest: "sha256:c204…88f1", detail: "ItemResult@1 { status: 'ok' }" },
+          { path: "[1,0,0]", node: "sweep[edge-secondary]", outcome: "Produced", cls: "ok", digest: "sha256:b101…44e2", detail: "ItemResult@1 { status: 'ok' }" },
+          { path: "[1,1,0]", node: "sweep[edge-primary]", outcome: "Produced", cls: "ok", digest: "sha256:c204…88f1", detail: "ItemResult@1 { status: 'ok' }" },
           { path: "[1,2,0]", node: "sweep[nas]", outcome: "Produced", cls: "ok", digest: "sha256:d309…19a0", detail: "ItemResult@1 { status: 'ok' }" },
           { path: "[2,0,0]", node: "retry_loop[turn=0]", outcome: "Produced", cls: "ok", digest: "sha256:e411…77bc", detail: "whileTrue=false → exited cleanly at turn 1/3" }
         ], suspension: null },
@@ -1404,7 +1404,7 @@ const SCENARIOS = {
 
 const PRIMITIVES = [
   { type: "host", icon: "server", title: "NodeDef.Host",
-    desc: "Calls a host-registered capability (http.probe, via.task, spatia.brain, mcp.call). Supports target mesh routing, trust tier (T0–T3), GPU lock, retries, and call-only timeoutMs.",
+    desc: "Calls a host-registered capability (http.probe, via.task, llm.reason, mcp.call). Supports target mesh routing, trust tier (T0–T3), GPU lock, retries, and call-only timeoutMs.",
     kt: `data class Host(\n  val id: String, val op: String,\n  val config: Map<String, Any?> = emptyMap(),\n  val configExpr: Map<String, JsonLogic> = emptyMap(),\n  val lock: String? = null, val needs: List<String> = emptyList(),\n  val target: String? = null, val trust: Trust = Trust.T0,\n  val retries: Int = 0, val timeoutMs: Long? = null,\n  val onError: OnError = OnError.Fail\n) : NodeDef` },
   { type: "param", icon: "key", title: "NodeDef.Param",
     desc: "Reads a strongly typed runtime input or flow env parameter (Text, Int, Bool, Choice, Logic, Secret). Secrets are redacted from traces automatically.",
@@ -1444,7 +1444,7 @@ const CONFORMANCE_NAMES = [
   "31-custom-failed-code-normalizes-in-accounting"
 ];
 
-let currentScenarioKey = "dkz";
+let currentScenarioKey = "recovery";
 let stepIndex = 0;
 let selectedNodeId = null;
 let activeInspectorTab = "trace";

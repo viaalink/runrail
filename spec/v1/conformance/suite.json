@@ -370,7 +370,7 @@
         "id": "conf.foreach-keyed",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "hosts", "kind": "mock.const", "config": { "value": ["dev2", "bad-host", "nas"] } },
+          { "type": "host", "id": "hosts", "kind": "mock.const", "config": { "value": ["node-a", "bad-host", "node-b"] } },
           {
             "type": "forEach",
             "id": "sweep",
@@ -389,7 +389,7 @@
         "edges": [{ "from": "hosts", "to": "sweep", "toPort": "items" }],
         "targets": ["sweep"]
       },
-      "expect": { "valid": true, "status": "Ok", "keyedStatuses": { "dev2": "ok", "bad-host": "failed", "nas": "ok" } }
+      "expect": { "valid": true, "status": "Ok", "keyedStatuses": { "node-a": "ok", "bad-host": "failed", "node-b": "ok" } }
     },
     {
       "id": "12a-repeat-early-exit",
@@ -617,7 +617,7 @@
         "edges": [],
         "targets": ["gpu_step"]
       },
-      "expect": { "valid": true, "status": "Ok", "expectedPlacement": { "device": "desktop-rtx5070ti", "rung": "nats-mesh" } }
+      "expect": { "valid": true, "status": "Ok", "expectedPlacement": { "device": "gpu-node-1", "rung": "nats-mesh" } }
     },
     {
       "id": "22-accounting-imbalance-detected",

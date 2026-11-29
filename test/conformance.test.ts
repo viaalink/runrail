@@ -62,7 +62,7 @@ const MOCK_EXECUTORS: Record<string, HostExecutor> = {
 
 const MOCK_SCHEDULER = (node: { needs?: string[] }): Placement =>
   node.needs?.includes("llm.gpu")
-    ? { device: "desktop-rtx5070ti", rung: "nats-mesh" }
+    ? { device: "gpu-node-1", rung: "nats-mesh" }
     : { device: "local-host", rung: "local" };
 
 describe("RFC 8785 (JCS) & Merkle Shapes.document Vectors", () => {

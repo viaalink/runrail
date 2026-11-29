@@ -26,7 +26,7 @@ Good frameworks are honest about their boundaries.
   * **External APIs, MCP servers, or CLI tasks** that fail, time out, or need exponential retries
   * **Local AI / hardware resources** (RTX GPUs, local Whisper ASR, shared DB connections) that must be serialized via `lock` without starving timeouts
   * **Human-in-the-loop approvals** that pause for minutes or hours across process restarts (`Suspension`)
-  * **Multi-device / fleet boundaries** (SPATIA on `dev2`, Brain 3 on Desktop GPU, `via.task` on Office Proxmox, approval on Viaalink Mobile)
+  * **Multi-device / fleet boundaries** (edge monitor node, AI reasoning on a GPU workstation, allowlisted `via.task` on an edge server, approval on mobile)
   * **Audit, compliance, and AI-authored workflows** where you must cryptographically prove *which exact flow version* ran, *why* each branch fired, and *who* approved any mutating step.
 
 ---
@@ -37,11 +37,11 @@ Reflow separates **what a step does** from **how steps are orchestrated**:
 
 | Layer | Authored In | Responsibility |
 |---|---|---|
-| **Leaf Building Blocks (`Host Ops`)** | Plain code (`http.probe`, `via.task`, `mcp.call`, `spatia.brain`) | 30–80 line single-purpose functions. Zero retry loops, zero lock boilerplate, zero approval state machines, zero audit plumbing. Trivial to unit test. |
+| **Leaf Building Blocks (`Host Ops`)** | Plain code (`http.probe`, `via.task`, `mcp.call`, `llm.reason`) | 30–80 line single-purpose functions. Zero retry loops, zero lock boilerplate, zero approval state machines, zero audit plumbing. Trivial to unit test. |
 | **Workflow Wiring (`FlowDefinition`)** | Canonical JSON (or visual canvas in **Reflow Studio**) | Parallel levels, `ready` JSONLogic gates, hardware `lock`s, `timeoutMs`, retries, bounded `repeat`, keyed `forEach`, `await` human gates, `deliver` contracts. |
-| **Composable Super-Blocks (`NodeDef.Call`)** | Reusable sub-flows (`flowId` + pinned `version`) | Any verified multi-step workflow (e.g., *"diagnose + AI summarize + phone approve + restart"*) becomes a single reusable block you can drop into another flow or onto the Reflow Studio canvas. |
+| **Composable Super-Blocks (`NodeDef.Call`)** | Reusable sub-flows (`flow` + optional Merkle `pin`) | Any verified multi-step workflow (e.g., *"diagnose + AI summarize + phone approve + restart"*) becomes a single reusable block you can drop into another flow or onto the Reflow Studio canvas. |
 
-Every building block you write for SPATIA, Viaalink Notetaker, Digitale Kraamzorg, or `asd-manager` is **automatically a drag-and-drop node in Reflow Studio** — zero throwaway glue.
+Every building block you write for a security agent, voice notetaker, clinical care app, or ops CLI is **automatically a drag-and-drop node in Reflow Studio** — zero throwaway glue.
 
 ---
 

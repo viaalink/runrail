@@ -171,7 +171,7 @@
         "needs": {
           "type": "array",
           "items": { "type": "string", "minLength": 1 },
-          "description": "ADR 0018: capabilities this node requires (e.g. 'llm.gpu', 'asr.turbo', 'mesh.office:9003'). Declares WHAT is needed, never a hardcoded hostname; scheduler resolves placement and records it in TraceEvent.placement."
+          "description": "ADR 0018: capabilities this node requires (e.g. 'llm.gpu', 'asr.turbo', 'mesh.edge-primary'). Declares WHAT is needed, never a hardcoded hostname; scheduler resolves placement and records it in TraceEvent.placement."
         },
         "trust": {
           "enum": ["T0", "T1", "T2", "T3"],
