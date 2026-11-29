@@ -106,6 +106,7 @@
       "name": "rfc8785-utf16-code-unit-key-sort",
       "input": { "\uE000": "pua-uE000", "\uD834\uDD1E": "clef-u1D11E", "b": "ascii-b", "A": "ascii-A" },
       "canonical": "{\"A\":\"ascii-A\",\"b\":\"ascii-b\",\"\uD834\uDD1E\":\"clef-u1D11E\",\"\uE000\":\"pua-uE000\"}",
+      "utf8Hex": "7b2241223a2261736369692d41222c2262223a2261736369692d62222c22f09d849e223a22636c65662d753144313145222c22ee8080223a227075612d7545303030227d",
       "digest": "sha256:c393ce8f8849d2456837623018313ad41989e3b616c0a964f2d243b348bb0e38"
     }
   ],

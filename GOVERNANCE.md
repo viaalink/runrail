@@ -18,7 +18,7 @@ Editorial and narrative content (`docs/PHILOSOPHY.md`, `docs/COMPARISON-AND-ROAD
 
 ## 2. Principles
 
-1. **The spec is the contract, not the code.** Runtimes conform to the spec; the spec is never defined implicitly by one runtime's quirks.
+1. **The spec is the contract, not the code.** Runtimes conform to the spec; the spec is never defined implicitly by one runtime's quirks. When prose and `spec/v1/conformance/suite.json` disagree, **`suite.json` is canonical** until reconciled via PR.
 2. **No silent breaks.** After the first public `reflow-spec/v1` release, any change that can alter an existing `documentDigest`, invalidate a stored `Suspension`, or flip a canonical suite outcome is a breaking change and requires a new major spec version.
 3. **Honest gaps.** Every runtime's open conformance gaps are documented publicly in [`CONFORMANCE.md` §3](./CONFORMANCE.md#3-known-gaps-per-runtime-public-always-current) alongside [`spec/v1/KOTLIN-COMPATIBILITY.md`](./spec/v1/KOTLIN-COMPATIBILITY.md). We never claim conformance we have not proven in CI.
 4. **ADR-first.** Normative design decisions are recorded as Architecture Decision Records before they are encoded in the spec. The existing ADR sequence (`ADR 0011` Suspension-on-failure, `ADR 0018` needs-not-hostnames) continues.
@@ -41,7 +41,7 @@ Editorial and narrative content (`docs/PHILOSOPHY.md`, `docs/COMPARISON-AND-ROAD
 4. **CI Gate:** The canonical suite MUST pass against `reflow-ts` on every spec PR. Cross-language parity (`reflow-kt`, `reflow-py`, `reflow-go`) is verified at release time and reflected immediately in [`CONFORMANCE.md` §3](./CONFORMANCE.md#3-known-gaps-per-runtime-public-always-current).
 5. **Release:** Tagged with a changelog entry and, where relevant, a migration note.
 
-During the pre-adoption phase, Kelvin R. Wuite is the sole approver. Once a second independent implementation is maintained outside Viaalink, governance transitions to a lightweight working group (2+ maintainers; ADR majority; major spec versions require maintainer unanimity).
+During the pre-adoption phase, Kelvin R. Wuite is the sole approver (benevolent-dictator phase). Once a second independent implementation is maintained outside Viaalink and listed in [`CONFORMANCE.md` §4](./CONFORMANCE.md#4-conformance-register) with passing CI evidence, governance transitions to a lightweight working group (2+ maintainers; ADR majority; major spec versions require maintainer unanimity).
 
 ---
 
@@ -55,4 +55,4 @@ During the pre-adoption phase, Kelvin R. Wuite is the sole approver. Once a seco
 
 ## 6. Forks
 
-Forks are welcome under [`LICENSE`](./LICENSE) (MIT) and [`LICENSE-SPEC`](./LICENSE-SPEC) (CC-BY-4.0). A fork that alters normative behavior MUST rename the standard in its documentation (e.g., *"fork of reflow-spec/v1"*) and MUST NOT use the `"Reflow-Spec Conformant"` mark or claim conformance to `reflow-spec` versions whose suite it modified.
+Forks are welcome under [`LICENSE`](./LICENSE) (MIT) and [`LICENSE-SPEC`](./LICENSE-SPEC) (CC-BY-4.0). A fork that alters normative behavior should clearly label itself as a fork (e.g., *"fork of reflow-spec/v1"*) and should not claim conformance to `reflow-spec` versions whose canonical suite it modified (see [`CONFORMANCE.md` §5](./CONFORMANCE.md#5-naming--conformance-claims-no-trademark-registration-required)).

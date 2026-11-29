@@ -14,7 +14,9 @@ Conformance to `reflow-spec/v1` means passing **all** cases in the canonical [`s
 2. **All 5 RFC 8785 (JCS) digest vectors** (nested key sort, Unicode, minimal flow shape, IEEE 754 number formatting edge cases, UTF-16 code-unit vs. UTF-8 surrogate key sort).
 3. **The recursive Merkle `documentDigest` exclusion vector** (including all intermediate preimages proving invariance under `layout`, `version`, `trigger`, `description`, and unreachable draft nodes).
 
-Once `reflow-spec/v1` is publicly released, an implementation that passes every case with publicly verifiable CI evidence may claim **"Reflow-Spec Conformant v1"** under [`TRADEMARK.md`](./TRADEMARK.md).
+Once `reflow-spec/v1` is publicly released, an implementation that passes every case with publicly verifiable CI evidence may claim **"Reflow-Spec Conformant v1"** and be listed in the conformance register below.
+
+> **Canonical Rule:** Whenever normative prose and `spec/v1/conformance/suite.json` appear to conflict, **`suite.json` is the executable source of truth** until an RFC/PR reconciles both.
 
 ---
 
@@ -39,7 +41,7 @@ This table is **normative** and MUST be updated in the same PR as any conformanc
 | **`reflow-py`** | `kwuite/reflow-py` | **Not conformant yet** — suite status unpublished | None yet | Must wire `spec/v1/conformance/suite.json` into pytest CI and publish a passing run |
 | **`reflow-go`** | Planned | **Not implemented** | — | Planned for Stage 3 |
 
-Overstating any row in this table violates [`TRADEMARK.md` §4](./TRADEMARK.md#4-prohibited-uses).
+Overstating any row in this table is a breach of the naming & conformance rules in §5 below.
 
 ---
 
@@ -49,9 +51,12 @@ Upon public `v1.0` launch, a public append-only register of conformant implement
 
 ---
 
-## 5. Badge
+## 5. Naming & Conformance Claims (No Trademark Registration Required)
 
-The **"Reflow-Spec Conformant v1"** SVG badge will be published in this repository at public `v1.0` launch and may be displayed only by implementations listed in the register.
+The **unmodified conformance suite and public CI register are the real gate** — not paid trademark registration or legal enforcement:
+* Anyone may freely use **"Reflow"** and **"reflow-spec"** to refer to the specification, compatible implementations, or forks under [`LICENSE`](./LICENSE) (MIT) and [`LICENSE-SPEC`](./LICENSE-SPEC) (CC-BY-4.0).
+* An implementation should claim **"Reflow-Spec Conformant v1"** (and display the public v1 badge once launched) **only** if it currently passes 100% of `spec/v1/conformance/suite.json` unmodified with a linked public CI run, naming the exact suite revision (e.g. `v1 R1`).
+* Claiming conformance without passing the canonical suite is misleading and verifiable by anyone running a single failing case. Forks that alter normative behavior should clearly label themselves as a fork (e.g., *"fork of reflow-spec/v1"*).
 
 ---
 

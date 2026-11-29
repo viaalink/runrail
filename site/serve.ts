@@ -43,7 +43,6 @@ const server = Bun.serve({
     if (pathname === "/") pathname = "/index.html";
 
     const ROOT_PUBLIC_FILES = new Set([
-      "/TRADEMARK.md",
       "/GOVERNANCE.md",
       "/CONFORMANCE.md",
       "/LICENSE",

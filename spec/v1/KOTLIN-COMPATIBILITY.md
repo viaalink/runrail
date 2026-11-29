@@ -17,8 +17,10 @@ All existing Kotlin `FlowDefinition` JSON fixtures in `ext/viaalink` (`Audio-ref
 * `Accounting` per-hop `accountedIn`/`accountedOut`/`accountedDropped`/`accountedBecause` + `Deliveries.settle()` (`forgiven` skips + upstream `lost = true`).
 * **ADR 0018** (`needs` instead of hostnames) & **Reflow Studio** (Vue Flow editor in Desktop Hub `/edit/flow.html`).
 
-### 1b. NOT Yet Digest-Compatible (W1 Is a Breaking Migration for Stored Snapshots & Pins)
-`reflow-kt` is **NOT yet conformant to `spec/v1`** until **W1** is shipped, because `Digest.kt` currently hashes Kotlin `toString()` with `fnv1a64:...` whereas `spec/v1` normatively requires **RFC 8785 (JCS) + SHA-256 (`sha256:...`)**:
+### 1b. NOT Yet Digest-Compatible in Embedded Android (`ext/viaalink`) — Standalone `reflow-kt` PR #1 Closes W1–W5 & W7
+> **Naming Distinction:** **`reflow-kt` (standalone JVM library, [`kwuite/reflow-kt` PR #1](https://github.com/kwuite/reflow-kt/pull/1))** already implements W1–W5 & W7 and passes **42/42 flow cases + 6/6 JCS/Merkle vectors + W1 `fnv1a64:` guard** in Gradle CI (`Reflow Kotlin CI`). The **embedded copy inside `ext/viaalink`** is **NOT yet conformant to `spec/v1`** until it consumes the extracted `reflow-kt` artifact (`EXTRACTION.md` Step 5) and closes W6 (Door 4 NATS MCP auth).
+
+In `ext/viaalink`'s current embedded copy, `Digest.kt` hashes Kotlin `toString()` with `fnv1a64:...` whereas `spec/v1` normatively requires **RFC 8785 (JCS) + SHA-256 (`sha256:...`)**:
 * **Stored `Suspension` snapshots:** Existing Android `Suspension` records persisted with `documentDigest: "fnv1a64:..."` **CANNOT** resume on a `sha256:` runtime.
 * **Subflow `Call.pin` checks:** Any `Call.pin` holding an `fnv1a64:...` digest fails `call_pin_mismatch` under `spec/v1`.
 * **Cross-runtime replay:** Legacy `fnv1a64:` traces from `reflow-kt` cannot be digest-verified by `reflow-ts`, `reflow-py`, or `reflow-go`.
