@@ -499,11 +499,11 @@ footer {
       <div class="eyebrow">Stage 0 Technical Review &middot; Pure, Replayable, Auditable Document Logic &middot; Known Limitations Documented</div>
       <h1>Auditable, deterministic AI &amp; MCP orchestration as an embeddable library.</h1>
       <p class="lead">
-        Reflow is a lightweight, embeddable workflow engine and canonical JSON contract (<code>reflow-spec/v1</code>). It validates ports, cycles, hardware locks, and human approval gates <em>before</em> running &mdash; producing a SHA-256 <code>Trace</code> you can replay offline without re-running external side effects. <strong>Shipped today (pre-release):</strong> <code>spec/v1/</code> (42 flow conformance cases + 6 RFC 8785 / Merkle vectors), <code>@viaalink/reflow</code> (<code>/</code>, <code>/mcp</code>, <code>/triggers</code>), extracted pure-Kotlin <code>com.viaalink.reflow</code> (PR #1 passing 42+6), and open governance docs (<code>CONFORMANCE.md</code>, <code>GOVERNANCE.md</code>). <em>No runtime claims public v1 conformance until public v1.0 launch; Reflow Studio expansion and <code>@viaalink/sdk</code> are Roadmap / Vision below.</em>
+        Reflow is a lightweight, embeddable workflow engine and canonical JSON contract (<code>reflow-spec/v1</code>). It validates ports, cycles, hardware locks, and human approval gates <em>before</em> running &mdash; producing a SHA-256 <code>Trace</code> you can replay offline without re-running external side effects. <strong>Shipped today (pre-release):</strong> <code>spec/v1/</code> (42 flow conformance cases + 6 RFC 8785 / Merkle vectors), <code>@viaalink/reflow</code> (<code>/</code>, <code>/mcp</code>, <code>/triggers</code>), extracted pure-Kotlin <code>com.viaalink.reflow</code> (merged on <code>viaalink/reflow-kt</code> <code>main</code> and consumed in Viaalink Android <code>develop</code> via PR #483), and open governance docs (<code>CONFORMANCE.md</code>, <code>GOVERNANCE.md</code>). <em>No runtime claims public v1 conformance until public v1.0 launch; Reflow Studio expansion and <code>@viaalink/sdk</code> are Roadmap / Vision below.</em>
       </p>
       <div class="hero-pills">
         <span class="pill ok">reflow-ts: 42/42 Cases + 6/6 JCS/Merkle Passing (Private CI)</span>
-        <span class="pill ok">reflow-kt PR #1: 42/42 Cases + 6/6 JCS/Merkle + Legacy Digest Guard Passing (Gradle)</span>
+        <span class="pill ok">reflow-kt + Android develop (PR #483): 42/42 Cases + 6/6 JCS/Merkle + Legacy Digest Guard Passing</span>
         <span class="pill ok">Per-Hop Accounting (Accounting.kt) + Deliveries.settle()</span>
         <span class="pill danger">Unforgeable ownerAnswer (decision_not_an_answer)</span>
         <span class="pill">ADR 0018: needs + Trace placement (no hostnames)</span>
@@ -1156,9 +1156,9 @@ if (res.status === "Ok") {
 
     <div class="grid-4" style="margin-top:20px;">
       <div class="card ok-left" style="padding:16px 18px;">
-        <div class="eyebrow" style="color:var(--ok);">Stage 0 &middot; YOU ARE HERE</div>
-        <h3>Private Spec &amp; Kotlin PR Review</h3>
-        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Review <code>viaalink/reflow</code> (private), this portal, the 5-page PDF, the 42+6 conformance suite, Governance/Conformance docs, and <code>viaalink/reflow-kt</code> PR #1.</p>
+        <div class="eyebrow" style="color:var(--ok);">Stage 0 &middot; COMPLETE</div>
+        <h3>Spec, Kotlin Library &amp; Android Cutover</h3>
+        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;"><code>viaalink/reflow</code> (42+6), <code>viaalink/reflow-kt</code> (merged <code>1cb3d4d</code>), NATS MCP auth (PR #482), and Android submodule cutover (PR #483, <code>8e3cd64</code>) are all green and merged.</p>
       </div>
       <div class="card navy-left" style="padding:16px 18px;">
         <div class="eyebrow">Stage 1 &middot; NEXT (ON YOUR SIGN-OFF)</div>
@@ -1167,8 +1167,8 @@ if (res.status === "Ok") {
       </div>
       <div class="card" style="padding:16px 18px;">
         <div class="eyebrow">Stage 2 &middot; CROSS-SUITE</div>
-        <h3>Consume reflow-kt &amp; Harden Mesh</h3>
-        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Consume extracted <code>com.viaalink.reflow</code> library inside Android app (<code>EXTRACTION.md</code> Step 5), enforce NATS MCP auth, wire <code>reflow-py</code> conformance CI &amp; <code>via</code> CLI.</p>
+        <h3>Python Conformance &amp; <code>via</code> CLI</h3>
+        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Wire <code>spec/v1/conformance/suite.json</code> into <code>viaalink/reflow-py</code> pytest CI and connect <code>via</code> CLI declarative triggers across the fleet.</p>
       </div>
       <div class="card" style="padding:16px 18px;">
         <div class="eyebrow">Stage 3 &middot; LAUNCH</div>
@@ -1200,20 +1200,20 @@ if (res.status === "Ok") {
           <tr>
             <td><strong><code>reflow-ts</code></strong><br/><span style="font-size:11.5px;color:var(--dim);"><code>@viaalink/reflow</code></span></td>
             <td class="col-reflow"><strong>Pre-release &mdash; 42/42 cases + 6/6 JCS/Merkle passing</strong><br/><span style="font-size:11.5px;color:var(--dim);">Mark withheld until public v1.0 launch</span></td>
-            <td>Private GitHub Actions <code>Reflow CI</code> (<code>bun test</code>: 54 pass, 0 fail, 221 assertions)</td>
+            <td>Private GitHub Actions <code>Reflow CI</code> (<code>bun test</code>: 54 pass, 0 fail, 225 assertions)</td>
             <td>Public CI run required at public v1.0 launch</td>
           </tr>
           <tr>
             <td><strong><code>reflow-kt</code></strong><br/><span style="font-size:11.5px;color:var(--dim);"><a href="https://github.com/viaalink/reflow-kt" target="_blank">viaalink/reflow-kt (main)</a></span></td>
             <td class="col-reflow"><strong>Pre-release &mdash; 42/42 cases + 6/6 JCS/Merkle + legacy digest guard passing on <code>main</code></strong><br/><span style="font-size:11.5px;color:var(--dim);">Pure Kotlin <code>com.viaalink.reflow</code> (zero <code>java.security</code>/Android deps)</span></td>
-            <td><code>./gradlew clean test</code> + GitHub Actions <code>Reflow Kotlin CI</code> (<code>1cb3d4d</code>); verified in Android PR #483 (1,193/1,193 executed tests pass)</td>
+            <td><code>./gradlew clean test</code> + GitHub Actions <code>Reflow Kotlin CI</code> (<code>1cb3d4d</code>)</td>
             <td>Public CI run required at public v1.0 launch</td>
           </tr>
           <tr>
-            <td><strong><code>reflow-kt</code> (Android app)</strong><br/><span style="font-size:11.5px;color:var(--dim);"><a href="https://github.com/viaalink/viaalink/pull/483" target="_blank">viaalink/viaalink PR #483</a></span></td>
-            <td><strong>PR #483 green locally; pending merge to <code>develop</code></strong><br/><span style="font-size:11.5px;color:var(--dim);">Consumes <code>ext/reflow-kt</code> submodule; NATS MCP auth already merged (#482)</span></td>
-            <td>PR #483 local verification: 255 suites / 1,193 passed, 0 failed, <code>desktopReportJar</code> + <code>lint-reflow-purity</code> (31/31) green</td>
-            <td>Merge PR #483 into <code>develop</code> (grant CI access to private <code>viaalink/reflow-kt</code> or make it public)</td>
+            <td><strong><code>reflow-kt</code> (Android app)</strong><br/><span style="font-size:11.5px;color:var(--dim);"><a href="https://github.com/viaalink/viaalink/pull/483" target="_blank">viaalink/viaalink develop (PR #483)</a></span></td>
+            <td class="col-reflow"><strong>Pre-release &mdash; merged to <code>develop</code> (<code>8e3cd64</code>)</strong><br/><span style="font-size:11.5px;color:var(--dim);">Consumes <code>ext/reflow-kt</code> submodule (<code>1cb3d4d</code>); NATS MCP auth merged (#482)</span></td>
+            <td>GitHub Actions <code>PR gate</code> run <code>46315227474</code> green (<code>just test-unit</code>, <code>just lint</code>, <code>desktop-bundle-start-check</code>, <code>redroid-probe</code>, <code>lint-reflow-purity</code> 31/31)</td>
+            <td>Public CI run required at public v1.0 launch</td>
           </tr>
           <tr>
             <td><strong><code>reflow-py</code></strong><br/><span style="font-size:11.5px;color:var(--dim);"><code>viaalink/reflow-py</code></span></td>
@@ -1232,13 +1232,14 @@ if (res.status === "Ok") {
     </div>
 
     <div class="hero-pills" style="margin-top:16px;">
+      <a class="btn" href="/readme" target="_blank">README.md (Rendered)</a>
       <a class="btn" href="/CONFORMANCE.md" target="_blank">CONFORMANCE.md</a>
       <a class="btn" href="/GOVERNANCE.md" target="_blank">GOVERNANCE.md</a>
       <a class="btn" href="/spec/v1/KOTLIN-COMPATIBILITY.md" target="_blank">KOTLIN-COMPATIBILITY.md</a>
       <a class="btn" href="/LICENSE" target="_blank">LICENSE (MIT)</a>
       <a class="btn" href="/LICENSE-SPEC" target="_blank">LICENSE-SPEC (CC-BY-4.0)</a>
       <a class="btn" href="/NOTICE" target="_blank">NOTICE</a>
-      <a class="btn primary" href="https://github.com/viaalink/reflow-kt/pull/1" target="_blank">Review reflow-kt PR #1 &rarr;</a>
+      <a class="btn primary" href="https://github.com/viaalink/viaalink/pull/483" target="_blank">Android PR #483 (Merged) &rarr;</a>
     </div>
   </section>
 
