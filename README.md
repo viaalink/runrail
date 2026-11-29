@@ -22,27 +22,38 @@ In both `reflow-py` and `reflow-kt`, the final section said the same thing:
 | [`src/triggers/`](./src/triggers) (`@viaalink/reflow/triggers`) | **Shipped (CI-verified)** | Declarative `trigger: { on, match }` event router, cron matcher, and allowlisted zero-shell `via.task` executor |
 | [`site/`](./site) | **Private Review (`127.0.0.1`)** | Stage 0 review portal, Interactive 3-Scenario Engine Simulator, and 5-page PDF booklet (`noindex`; requires SSO/auth if ever hosted remotely) |
 
-> **Honest Scope & Kotlin Parity:** `reflow-ts`, `spec/v1`, `/mcp`, and `/triggers` are real, tested code today (**54 tests / 221 assertions passing**). The standalone Kotlin library (`com.viaalink.reflow`, PR #1) passes the full 42+6 suite in Gradle CI, while the embedded Android copy in `ext/viaalink` is **100% schema-compatible** and tracked for library adoption (`fnv1a64` → RFC 8785 `sha256` migration) in [`spec/v1/KOTLIN-COMPATIBILITY.md`](./spec/v1/KOTLIN-COMPATIBILITY.md). Cross-app mix-and-match, **`@viaalink/sdk`**, and **`reflow-go`** are Roadmap / Vision items.
+> **Honest Scope & Kotlin Parity:** `reflow-ts`, `spec/v1`, `/mcp`, and `/triggers` are real, tested code today (**54 tests / 225 assertions passing**). The standalone pure-Kotlin library ([`viaalink/reflow-kt` PR #1](https://github.com/viaalink/reflow-kt/pull/1), `com.viaalink.reflow`) passes the full 42+6 suite in Gradle CI and compiles & passes 1,193/1,193 executed Android reflow/flow tests via the `ext/reflow-kt` git submodule ([`viaalink/viaalink` PR #483](https://github.com/viaalink/viaalink/pull/483)). See [`CONFORMANCE.md`](./CONFORMANCE.md) for the live per-runtime status table and [`spec/v1/KOTLIN-COMPATIBILITY.md`](./spec/v1/KOTLIN-COMPATIBILITY.md) for the Android `fnv1a64` → RFC 8785 `sha256` migration path. Cross-app mix-and-match, **`@viaalink/sdk`**, and **`reflow-go`** are Roadmap / Vision items.
 
 ---
 
-## 60-Second Verification
+## Quick Verification
 
 ```bash
 bun install
-just check        # Strict TypeScript check + 54 tests (42 conformance + 6 digest vectors + MCP + triggers) + 5 golden flows + Kotlin fixture check
-just spec-bundle  # Generates dist/reflow-spec-review-bundle.md (+ commit-stamped copy) for parallel AI review
+just check        # Strict TypeScript check + 54 tests (42 conformance + 6 digest vectors + MCP + triggers) + 5 example flows + Kotlin fixture check
+just spec-bundle  # Generates dist/reflow-spec-review-bundle.md (+ commit-stamped copy) for review
 just spec-serve   # Opens the private Viaalink Spec & Interactive Mechanics Portal on http://127.0.0.1:7390
 ```
+
+## Normative Specification & Governance
+
+* [**`spec/v1/CANONICALIZATION.md`**](./spec/v1/CANONICALIZATION.md) — Normative RFC 8785 (JCS) + SHA-256 rules and recursive Merkle `Shapes.document` preimage specification.
+* [**`spec/v1/SEMANTICS.md`**](./spec/v1/SEMANTICS.md) — Normative static validation precedence, strict JSONLogic (`{"obj": {...}}`), `Collect.Keyed` (`List<ItemResult@1>`), do-while `Repeat`, ADR 0018 `needs`/`placement`, dual accounting conservation, `Deliveries.settle()`, and secret redaction/re-binding on `resume()`.
+* [**`spec/v1/KOTLIN-COMPATIBILITY.md`**](./spec/v1/KOTLIN-COMPATIBILITY.md) — Wire parity with `com.viaalink.reflow` and the embedded Android `fnv1a64` → `sha256` migration guide.
+* [**`CONFORMANCE.md`**](./CONFORMANCE.md) — Conformance suite gate (`spec/v1/conformance/suite.json`), live per-runtime status table, and naming/conformance rules.
+* [**`GOVERNANCE.md`**](./GOVERNANCE.md) — Maintainer structure, RFC process, and backwards-compatibility policy.
 
 ## Knowledge Transfer & Documentation
 
 * [**Philosophy, Lineage & Developers**](./docs/PHILOSOPHY.md) — Pure, replayable document logic; `v0`→`v4` lineage (Kelvin R. Wuite, Max Sukhorukov, Alex Brechko); `reflow-py` vs `reflow-kt` vs `reflow-ts`; the Overhead Boundary Rule; Building Blocks; Accounting conservation (`entered == left + dropped`).
 * [**Viaalink Ecosystem, Auditability, Sectors & `@viaalink/sdk`**](./docs/VIAALINK-ECOSYSTEM-AND-SDK.md) — Traceability vs. ordinary AI/MCP code; impact for patients (medical apps), clients & enterprise; how Reflow powers Viaalink apps (Mobile, Desktop, Social, SPATIA, healthcare/vertical apps, `via` fleet) and expands into cross-app mix-and-match + `@viaalink/sdk` device registration & distributed compute.
-* [**Canonical Specification (`reflow-spec/v1`)**](./docs/SPEC.md) — The 6-phase lifecycle, all 7 node primitives paired 1:1 with `Flow.kt` and `flow.schema.json`, `Suspension`, `Trace`, and `deliver` contracts.
+* [**Canonical Specification Overview (`reflow-spec/v1`)**](./docs/SPEC.md) — The 6-phase lifecycle, all 7 node primitives paired 1:1 with `Flow.kt` and `flow.schema.json`, `Suspension`, `Trace`, and `deliver` contracts.
 * [**Developer Guide & MCP Integration**](./docs/DEVELOPER-GUIDE.md) — Writing leaf Host Ops, dropping in `mcp.json`, automatic `T2` / `ownerAnswer` protection, time-travel replay debugging, closing unauthenticated doors, and honest caveats.
 * [**Comparison & Reflow Studio Roadmap**](./docs/COMPARISON-AND-ROADMAP.md) — Reflow vs. n8n, Temporal, Windmill, and raw `via.yaml`, plus the roadmap to **Reflow Studio** and SPATIA integration.
 
 ## License
 
-MIT — see [LICENSE](./LICENSE). Designed by Kelvin R. Wuite / Viaalink.
+* **Code, JSON Schemas & Conformance Suite:** MIT — see [`LICENSE`](./LICENSE).
+* **Normative Specification Prose:** CC-BY-4.0 — see [`LICENSE-SPEC`](./LICENSE-SPEC) and [`NOTICE`](./NOTICE).
+
+Designed by Kelvin R. Wuite / Viaalink.
