@@ -20,6 +20,16 @@ export interface ValidateOptions {
   skipEnvCheck?: boolean;
 }
 
+const NODE_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
+
+function producerSchemaOf(node: NodeDef, registry?: Record<string, OpSpec>): string | undefined {
+  if (node.type === "host") return registry?.[node.op]?.outputSchemaId;
+  if (node.type === "param") return node.schemaId;
+  if (node.type === "expr") return node.schemaId ?? "Any@1";
+  if (node.type === "await") return node.schemaId;
+  return undefined;
+}
+
 function validateBody(
   body: FlowBody,
   opts: ValidateOptions,
@@ -28,6 +38,13 @@ function validateBody(
 ): Map<string, NodeDef> {
   const byId = new Map<string, NodeDef>();
   for (const node of body.nodes) {
+    if (!NODE_ID_RE.test(node.id)) {
+      issues.push({
+        code: "invalid_node_id",
+        nodeId: `${prefix}${node.id}`,
+        message: `Node id '${node.id}' must match ${NODE_ID_RE.source}.`,
+      });
+    }
     if (byId.has(node.id)) {
       issues.push({
         code: "duplicate_node_id",
@@ -131,13 +148,29 @@ function validateBody(
     let hasValidOwnerAnswer = false;
     for (const edge of incoming) {
       const src = byId.get(edge.from);
-      if (spec && spec.ports.length > 0 && !spec.ports.some((p) => p.name === edge.toPort)) {
+      const pSpec = spec?.ports.find((p) => p.name === edge.toPort);
+      if (spec && spec.ports.length > 0 && !pSpec) {
         issues.push({
           code: "unknown_port",
           nodeId: `${prefix}${node.id}`,
           edge,
           message: `Port '${edge.toPort}' is not declared on op '${node.op}'.`,
         });
+      } else if (pSpec && src) {
+        const srcSchema = producerSchemaOf(src, opts.registry);
+        if (
+          srcSchema &&
+          srcSchema !== "Any@1" &&
+          pSpec.schemaId !== "Any@1" &&
+          srcSchema !== pSpec.schemaId
+        ) {
+          issues.push({
+            code: "port_schema_mismatch",
+            nodeId: `${prefix}${node.id}`,
+            edge,
+            message: `Edge '${edge.from}' (${srcSchema}) cannot feed port '${edge.toPort}' expecting '${pSpec.schemaId}'.`,
+          });
+        }
       }
       if (ownerPorts.has(edge.toPort)) {
         if (!src || src.type !== "await") {

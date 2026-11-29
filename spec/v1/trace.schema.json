@@ -2,72 +2,121 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://viaal.ink/schemas/reflow/v1/trace.schema.json",
   "title": "Reflow Deterministic Trace & Accounting v1",
+  "description": "Path-ordered cryptographic execution ledger with Accounting conservation, outputsDigest for replay proof, and lock concurrency metrics.",
   "type": "object",
-  "required": ["flowId", "version", "documentDigest", "events", "accounting"],
+  "required": ["flowId", "version", "documentDigest", "outputsDigest", "events", "accounting", "locks"],
+  "additionalProperties": false,
   "properties": {
-    "flowId": { "type": "string" },
-    "version": { "type": "integer" },
-    "documentDigest": { "type": "string" },
+    "flowId": { "type": "string", "minLength": 1 },
+    "version": { "type": "integer", "minimum": 1 },
+    "documentDigest": { "$ref": "#/$defs/Digest" },
+    "outputsDigest": {
+      "$ref": "#/$defs/Digest",
+      "description": "RFC 8785 JCS + SHA-256 digest of the final outputs map; proves deterministic replay equivalence directly in the trace."
+    },
     "events": {
       "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["path", "nodeId", "outcome"],
-        "properties": {
-          "path": { "type": "array", "items": { "type": "integer" } },
-          "nodeId": { "type": "string" },
-          "outcome": {
-            "oneOf": [
-              {
-                "type": "object",
-                "required": ["kind", "value", "digest"],
-                "properties": {
-                  "kind": { "const": "Produced" },
-                  "value": {},
-                  "digest": { "type": "string" }
-                }
-              },
-              {
-                "type": "object",
-                "required": ["kind", "reason"],
-                "properties": {
-                  "kind": { "const": "Skipped" },
-                  "reason": {
-                    "enum": [
-                      "Awaiting",
-                      "UnboundRequiredPort",
-                      "UpstreamSkipped",
-                      "UpstreamFailed",
-                      "PredicateFalse",
-                      "UnboundParam"
-                    ]
-                  },
-                  "detail": { "type": "string" }
-                }
-              },
-              {
-                "type": "object",
-                "required": ["kind", "code", "message"],
-                "properties": {
-                  "kind": { "const": "Failed" },
-                  "code": { "type": "string" },
-                  "message": { "type": "string" }
-                }
-              }
-            ]
-          }
-        }
-      }
+      "items": { "$ref": "#/$defs/TraceEvent" }
     },
     "accounting": {
       "type": "object",
-      "required": ["entered", "left", "dropped", "balanced"],
+      "required": ["entered", "left", "dropped", "balanced", "reasons"],
+      "additionalProperties": false,
       "properties": {
         "entered": { "type": "integer", "minimum": 0 },
         "left": { "type": "integer", "minimum": 0 },
         "dropped": { "type": "integer", "minimum": 0 },
         "balanced": { "type": "boolean" },
-        "reasons": { "type": "object", "additionalProperties": { "type": "integer" } }
+        "reasons": {
+          "type": "object",
+          "description": "Strict canonical histogram of every non-Produced top-level node outcome.",
+          "additionalProperties": false,
+          "properties": {
+            "Skipped:Awaiting": { "type": "integer", "minimum": 0 },
+            "Skipped:UnboundRequiredPort": { "type": "integer", "minimum": 0 },
+            "Skipped:UpstreamSkipped": { "type": "integer", "minimum": 0 },
+            "Skipped:UpstreamFailed": { "type": "integer", "minimum": 0 },
+            "Skipped:PredicateFalse": { "type": "integer", "minimum": 0 },
+            "Skipped:UnboundParam": { "type": "integer", "minimum": 0 },
+            "Failed:host_error": { "type": "integer", "minimum": 0 },
+            "Failed:repeat_exhausted": { "type": "integer", "minimum": 0 },
+            "Failed:foreach_not_array": { "type": "integer", "minimum": 0 },
+            "Failed:missing_executor": { "type": "integer", "minimum": 0 },
+            "Failed:unknown_subflow": { "type": "integer", "minimum": 0 },
+            "Failed:subflow_suspended": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "locks": {
+      "type": "object",
+      "description": "Observed per-lock serialization metrics proving mutual exclusion (maxConcurrent <= 1) directly in the trace.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["acquisitions", "maxConcurrent"],
+        "additionalProperties": false,
+        "properties": {
+          "acquisitions": { "type": "integer", "minimum": 1 },
+          "maxConcurrent": { "type": "integer", "minimum": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "TraceEvent": {
+      "type": "object",
+      "required": ["path", "nodeId", "outcome"],
+      "additionalProperties": false,
+      "properties": {
+        "path": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0 } },
+        "nodeId": { "type": "string", "minLength": 1 },
+        "outcome": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["kind", "value", "digest"],
+              "additionalProperties": false,
+              "properties": {
+                "kind": { "const": "Produced" },
+                "value": {},
+                "digest": { "$ref": "#/$defs/Digest" }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["kind", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "kind": { "const": "Skipped" },
+                "reason": {
+                  "enum": [
+                    "Awaiting",
+                    "UnboundRequiredPort",
+                    "UpstreamSkipped",
+                    "UpstreamFailed",
+                    "PredicateFalse",
+                    "UnboundParam"
+                  ]
+                },
+                "detail": { "type": "string" }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["kind", "code", "message"],
+              "additionalProperties": false,
+              "properties": {
+                "kind": { "const": "Failed" },
+                "code": { "type": "string", "minLength": 1 },
+                "message": { "type": "string" }
+              }
+            }
+          ]
+        }
       }
     }
   }

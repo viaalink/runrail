@@ -6,6 +6,7 @@ import type {
   HostNodeDef,
   ItemResult,
   JsonValue,
+  LockMetrics,
   NodeDef,
   NodeOutcome,
   RunOptions,
@@ -19,6 +20,8 @@ import { validateAndPlan } from "./validate.ts";
 
 class ResourceLockPool {
   private queues = new Map<string, Promise<void>>();
+  private active = new Map<string, number>();
+  private metrics = new Map<string, LockMetrics>();
 
   async withLock<T>(lockName: string | undefined, fn: () => Promise<T>): Promise<T> {
     if (!lockName) return fn();
@@ -29,11 +32,26 @@ class ResourceLockPool {
     });
     this.queues.set(lockName, prev.then(() => next));
     await prev;
+    const curActive = (this.active.get(lockName) ?? 0) + 1;
+    this.active.set(lockName, curActive);
+    const m = this.metrics.get(lockName) ?? { acquisitions: 0, maxConcurrent: 0 };
+    m.acquisitions += 1;
+    if (curActive > m.maxConcurrent) m.maxConcurrent = curActive;
+    this.metrics.set(lockName, m);
     try {
       return await fn();
     } finally {
+      this.active.set(lockName, (this.active.get(lockName) ?? 1) - 1);
       release();
     }
+  }
+
+  snapshot(): Record<string, LockMetrics> {
+    const out: Record<string, LockMetrics> = {};
+    for (const [k, v] of this.metrics.entries()) {
+      out[k] = { ...v };
+    }
+    return out;
   }
 }
 
@@ -82,13 +100,42 @@ function computeAccounting(entered: number, events: TraceEvent[]): AccountingSum
       reasons[key] = (reasons[key] ?? 0) + 1;
     }
   }
+  const reasonsSum = Object.values(reasons).reduce((s, n) => s + n, 0);
   return {
     entered,
     left,
     dropped,
-    balanced: entered === left + dropped,
+    balanced: entered === left + dropped && reasonsSum === dropped,
     reasons,
   };
+}
+
+/**
+ * Independent trace auditor verifying Accounting conservation (`entered == left + dropped`)
+ * and checking that `accounting.reasons` sums exactly to `dropped` and matches top-level events.
+ */
+export function verifyAccounting(trace: TraceRecord): { ok: boolean; reason?: string } {
+  const { entered, left, dropped, balanced, reasons } = trace.accounting;
+  if (!balanced) {
+    return { ok: false, reason: `Accounting marked unbalanced (${entered} != ${left} + ${dropped})` };
+  }
+  if (entered !== left + dropped) {
+    return { ok: false, reason: `Conservation violated: entered=${entered} != left(${left}) + dropped(${dropped})` };
+  }
+  const reasonsSum = Object.values(reasons).reduce((s, n) => s + n, 0);
+  if (reasonsSum !== dropped) {
+    return { ok: false, reason: `Reasons sum (${reasonsSum}) does not equal dropped (${dropped})` };
+  }
+  const topEvents = trace.events.filter((e) => e.path.length === 1);
+  const actualLeft = topEvents.filter((e) => e.outcome.kind === "Produced").length;
+  const actualDropped = topEvents.length - actualLeft;
+  if (actualLeft !== left || actualDropped !== dropped) {
+    return {
+      ok: false,
+      reason: `Event ledger mismatch: ledger has left=${actualLeft}, dropped=${actualDropped} vs summary left=${left}, dropped=${dropped}`,
+    };
+  }
+  return { ok: true };
 }
 
 function makeTrace(
@@ -97,6 +144,8 @@ function makeTrace(
   events: TraceEvent[],
   enteredCount: number,
   secretValues: Set<string>,
+  outputs: Record<string, JsonValue>,
+  locks: Record<string, LockMetrics>,
 ): TraceRecord {
   const sorted = [...events]
     .sort((a, b) => comparePaths(a.path, b.path))
@@ -118,8 +167,10 @@ function makeTrace(
     flowId: flow.id,
     version: flow.version,
     documentDigest,
+    outputsDigest: sha256Digest(outputs),
     events: sorted,
     accounting: computeAccounting(enteredCount, sorted),
+    locks,
   };
 }
 
@@ -287,6 +338,16 @@ export async function runFlow(
           }
         }
 
+        // Check declared required ports that have no incoming edge at all
+        if (!skipDueToUpstream && opSpec) {
+          for (const pSpec of opSpec.ports) {
+            if (pSpec.required !== false && bound[pSpec.name] === undefined) {
+              skipDueToUpstream = "UnboundRequiredPort";
+              break;
+            }
+          }
+        }
+
         // Also respect `after` dependencies when an `after` dep skipped/failed
         for (const depId of node.after ?? []) {
           const up = outcomes.get(depId);
@@ -353,17 +414,22 @@ export async function runFlow(
           completed.delete(nodeId);
           const remaining = new Set(plan.orderedNodeIds.filter((id) => !completed.has(id)));
           const pins = computeMinimalPins(flow, completed, remaining, values);
+          const redactedPins: Record<string, JsonValue> = {};
+          for (const [k, v] of Object.entries(pins)) {
+            redactedPins[k] = redactValue(v, secretValues);
+          }
           const context: Record<string, JsonValue> = {};
           for (const key of node.context ?? Object.keys(bound)) {
-            if (bound[key] !== undefined) context[key] = bound[key]!;
+            if (bound[key] !== undefined) context[key] = redactValue(bound[key]!, secretValues);
           }
           levelState.suspendedHere = {
             flowId: flow.id,
             version: flow.version,
             documentDigest: plan.documentDigest,
             resumeAt: nodeId,
+            suspendedAt: new Date().toISOString(),
             awaiting: node.awaiting ?? "approval",
-            pins,
+            pins: redactedPins,
             context,
             priorEvents: [...events],
           };
@@ -643,12 +709,28 @@ export async function runFlow(
     );
 
     if (levelState.fatalError) {
-      const trace = makeTrace(flow, plan.documentDigest, events, plan.orderedNodeIds.length, secretValues);
+      const trace = makeTrace(
+        flow,
+        plan.documentDigest,
+        events,
+        plan.orderedNodeIds.length,
+        secretValues,
+        {},
+        lockPool.snapshot(),
+      );
       return { status: "Failed", code: levelState.fatalError.code, message: levelState.fatalError.message, trace };
     }
 
     if (levelState.suspendedHere) {
-      const trace = makeTrace(flow, plan.documentDigest, events, plan.orderedNodeIds.length, secretValues);
+      const trace = makeTrace(
+        flow,
+        plan.documentDigest,
+        events,
+        plan.orderedNodeIds.length,
+        secretValues,
+        {},
+        lockPool.snapshot(),
+      );
       return { status: "Suspended", suspension: levelState.suspendedHere, trace };
     }
   }
@@ -676,7 +758,15 @@ export async function runFlow(
     }
   }
 
-  const trace = makeTrace(flow, plan.documentDigest, events, plan.orderedNodeIds.length, secretValues);
+  const trace = makeTrace(
+    flow,
+    plan.documentDigest,
+    events,
+    plan.orderedNodeIds.length,
+    secretValues,
+    outputs,
+    lockPool.snapshot(),
+  );
   if (shortfalls.length > 0) {
     return { status: "Partial", outputs, shortfalls, trace };
   }

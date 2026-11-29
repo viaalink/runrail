@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://viaal.ink/schemas/reflow/v1/flow.schema.json",
   "title": "Reflow FlowDefinition v1",
-  "description": "Canonical serialisable flow document shared across reflow-ts, reflow-kt, reflow-go, and reflow-py.",
+  "description": "Canonical serialisable flow document shared across reflow-ts, reflow-kt, reflow-go, and reflow-py. See SEMANTICS.md for JSONLogic var-root rules and CANONICALIZATION.md for RFC 8785 JCS digest computation.",
   "type": "object",
   "required": ["id", "version", "nodes", "edges", "targets"],
   "additionalProperties": false,
@@ -25,6 +25,7 @@
     },
     "env": {
       "type": "array",
+      "description": "Static declaration of required/optional environment parameters. Runtime values are supplied by the host/harness, never embedded in the flow document.",
       "items": {
         "type": "object",
         "required": ["name", "type"],
@@ -51,30 +52,35 @@
     "targets": {
       "type": "array",
       "minItems": 1,
-      "items": { "type": "string" }
+      "items": { "$ref": "#/$defs/NodeId" }
     },
     "outputs": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": { "$ref": "#/$defs/NodeId" }
     },
     "deliver": {
       "type": "array",
+      "description": "Outcome contracts verified in Phase 6. See SEMANTICS.md: `expect` JSONLogic binds directly to the target node's produced object (or `{ value }` for non-objects).",
       "items": {
         "type": "object",
         "required": ["node", "expect", "because"],
         "additionalProperties": false,
         "properties": {
-          "node": { "type": "string" },
-          "expect": {},
+          "node": { "$ref": "#/$defs/NodeId" },
+          "expect": {
+            "$comment": "JSONLogic predicate evaluated in Phase 6; static JSON Schema cannot verify arbitrary runtime field paths inside open JSONLogic trees in v1."
+          },
           "because": { "type": "string", "minLength": 3 }
         }
       }
     },
     "layout": {
       "type": "object",
+      "description": "Purely visual canvas coordinates excluded from Shapes.document digest.",
       "additionalProperties": {
         "type": "object",
         "required": ["x", "y"],
+        "additionalProperties": false,
         "properties": {
           "x": { "type": "number" },
           "y": { "type": "number" }
@@ -83,14 +89,18 @@
     }
   },
   "$defs": {
+    "NodeId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
+    },
     "Edge": {
       "type": "object",
       "required": ["from", "to", "toPort"],
       "additionalProperties": false,
       "properties": {
-        "from": { "type": "string" },
-        "to": { "type": "string" },
-        "toPort": { "type": "string" }
+        "from": { "$ref": "#/$defs/NodeId" },
+        "to": { "$ref": "#/$defs/NodeId" },
+        "toPort": { "type": "string", "minLength": 1 }
       }
     },
     "FlowBody": {
@@ -98,9 +108,9 @@
       "required": ["nodes", "edges", "targets"],
       "additionalProperties": false,
       "properties": {
-        "nodes": { "type": "array", "items": { "$ref": "#/$defs/NodeDef" } },
+        "nodes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/NodeDef" } },
         "edges": { "type": "array", "items": { "$ref": "#/$defs/Edge" } },
-        "targets": { "type": "array", "items": { "type": "string" } }
+        "targets": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/NodeId" } }
       }
     },
     "NodeDef": {
@@ -120,20 +130,26 @@
       "additionalProperties": false,
       "properties": {
         "type": { "const": "host" },
-        "id": { "type": "string" },
-        "op": { "type": "string" },
+        "id": { "$ref": "#/$defs/NodeId" },
+        "op": { "type": "string", "minLength": 1 },
         "config": { "type": "object" },
         "configExpr": { "type": "object" },
-        "lock": { "type": "string" },
-        "needs": { "type": "array", "items": { "type": "string" } },
-        "target": { "type": "string" },
+        "lock": { "type": "string", "minLength": 1 },
+        "needs": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional mesh/device routing target passed verbatim to the registered HostExecutor (defaults to 'self'). Verified by conformance case 21."
+        },
         "trust": { "enum": ["T0", "T1", "T2", "T3"], "default": "T0" },
         "retries": { "type": "integer", "minimum": 0, "default": 0 },
         "retryDelayMs": { "type": "integer", "minimum": 0, "default": 250 },
         "timeoutMs": { "type": "integer", "minimum": 1 },
         "onError": { "enum": ["Fail", "Skip"], "default": "Fail" },
-        "ready": {},
-        "after": { "type": "array", "items": { "type": "string" } }
+        "ready": {
+          "$comment": "JSONLogic predicate bound to `{ <toPort>: value, ..., $: { bound, outcome } }`."
+        },
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
       }
     },
     "ParamNode": {
@@ -142,11 +158,11 @@
       "additionalProperties": false,
       "properties": {
         "type": { "const": "param" },
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "schemaId": { "type": "string" },
+        "id": { "$ref": "#/$defs/NodeId" },
+        "name": { "type": "string", "minLength": 1 },
+        "schemaId": { "type": "string", "minLength": 1 },
         "cardinality": { "enum": ["One", "Many"], "default": "One" },
-        "after": { "type": "array", "items": { "type": "string" } }
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
       }
     },
     "ExprNode": {
@@ -155,13 +171,19 @@
       "additionalProperties": false,
       "properties": {
         "type": { "const": "expr" },
-        "id": { "type": "string" },
-        "inputs": { "type": "array", "items": { "type": "string" } },
+        "id": { "$ref": "#/$defs/NodeId" },
+        "inputs": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "schemaId": { "type": "string", "default": "Any@1" },
-        "cardinality": { "enum": ["One", "Many"], "default": "One" },
-        "expr": {},
+        "cardinality": {
+          "enum": ["One", "Many"],
+          "default": "One",
+          "$comment": "Declared output cardinality for downstream planning; runtime checks array shape when cardinality is Many."
+        },
+        "expr": {
+          "$comment": "Pure JSONLogic expression or template object bound to `{ <toPort>: value, ... }` (see SEMANTICS.md)."
+        },
         "ready": {},
-        "after": { "type": "array", "items": { "type": "string" } }
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
       }
     },
     "AwaitNode": {
@@ -170,12 +192,12 @@
       "additionalProperties": false,
       "properties": {
         "type": { "const": "await" },
-        "id": { "type": "string" },
-        "schemaId": { "type": "string" },
-        "context": { "type": "array", "items": { "type": "string" } },
+        "id": { "$ref": "#/$defs/NodeId" },
+        "schemaId": { "type": "string", "minLength": 1 },
+        "context": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "awaiting": { "enum": ["approval", "form", "webhook"], "default": "approval" },
         "ready": {},
-        "after": { "type": "array", "items": { "type": "string" } }
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
       }
     },
     "ForEachNode": {
@@ -184,13 +206,13 @@
       "additionalProperties": false,
       "properties": {
         "type": { "const": "forEach" },
-        "id": { "type": "string" },
+        "id": { "$ref": "#/$defs/NodeId" },
         "over": { "type": "string", "default": "items" },
-        "scope": { "type": "array", "items": { "type": "string" } },
+        "scope": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "collect": { "enum": ["Keyed", "List"], "default": "Keyed" },
         "body": { "$ref": "#/$defs/FlowBody" },
         "ready": {},
-        "after": { "type": "array", "items": { "type": "string" } }
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
       }
     },
     "RepeatNode": {
@@ -199,14 +221,16 @@
       "additionalProperties": false,
       "properties": {
         "type": { "const": "repeat" },
-        "id": { "type": "string" },
+        "id": { "$ref": "#/$defs/NodeId" },
         "seed": { "type": "string", "default": "seed" },
         "maxTurns": { "type": "integer", "minimum": 1 },
-        "whileTrue": {},
+        "whileTrue": {
+          "$comment": "JSONLogic predicate bound to `{ state, turn, ...outerBoundPorts }`."
+        },
         "onExhausted": { "enum": ["Fail", "Stop"], "default": "Fail" },
         "body": { "$ref": "#/$defs/FlowBody" },
         "ready": {},
-        "after": { "type": "array", "items": { "type": "string" } }
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
       }
     },
     "CallNode": {
@@ -215,11 +239,11 @@
       "additionalProperties": false,
       "properties": {
         "type": { "const": "call" },
-        "id": { "type": "string" },
-        "flowId": { "type": "string" },
+        "id": { "$ref": "#/$defs/NodeId" },
+        "flowId": { "type": "string", "minLength": 1 },
         "version": { "type": "integer", "minimum": 1 },
         "ready": {},
-        "after": { "type": "array", "items": { "type": "string" } }
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
       }
     }
   }

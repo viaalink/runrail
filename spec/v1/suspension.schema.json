@@ -2,25 +2,42 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://viaal.ink/schemas/reflow/v1/suspension.schema.json",
   "title": "Reflow Zero-Database Suspension Snapshot v1",
+  "description": "Minimal serialisable snapshot persisted when a run pauses at a NodeDef.Await. Any ParamType.Secret values MUST be redacted before writing `pins` or `context`.",
   "type": "object",
-  "required": ["flowId", "version", "documentDigest", "resumeAt", "awaiting", "pins", "context"],
+  "required": ["flowId", "version", "documentDigest", "resumeAt", "suspendedAt", "awaiting", "pins", "context", "priorEvents"],
+  "additionalProperties": false,
   "properties": {
-    "flowId": { "type": "string" },
+    "flowId": { "type": "string", "minLength": 1 },
     "version": { "type": "integer", "minimum": 1 },
-    "documentDigest": { "type": "string" },
-    "resumeAt": { "type": "string" },
+    "documentDigest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "resumeAt": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$",
+      "description": "NodeId of the NodeDef.Await where execution paused and will resume."
+    },
+    "suspendedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 UTC timestamp recorded when the Suspension snapshot was created."
+    },
     "awaiting": { "enum": ["approval", "form", "webhook"] },
     "pins": {
       "type": "object",
-      "description": "Minimal upstream outputs strictly required by not-yet-run downstream nodes."
+      "description": "Minimal upstream outputs strictly required by not-yet-run downstream nodes. Secret values must never appear unredacted.",
+      "additionalProperties": true
     },
     "context": {
       "type": "object",
-      "description": "Human-readable context forwarded to Viaalink Mobile / SPATIA UI / webhook prompt."
+      "description": "Human-readable prompt context forwarded to Viaalink Mobile / SPATIA UI / webhook.",
+      "additionalProperties": true
     },
     "priorEvents": {
       "type": "array",
-      "description": "Prior TraceEvents preserved for unbroken deterministic audit continuity."
+      "description": "Prior TraceEvents preserved for unbroken deterministic audit continuity across suspension.",
+      "items": { "$ref": "trace.schema.json#/$defs/TraceEvent" }
     }
   }
 }

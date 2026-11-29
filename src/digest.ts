@@ -2,12 +2,18 @@ import { createHash } from "node:crypto";
 import type { FlowDefinition, JsonValue } from "./types.ts";
 
 /**
- * Deterministic canonical JSON serialization: object keys sorted recursively
- * so identical documents and values always produce byte-identical SHA-256 digests
- * across TypeScript, Kotlin, Go, and Python runtimes.
+ * Deterministic RFC 8785 (JCS) canonical JSON serialization:
+ * - No insignificant whitespace
+ * - Object keys sorted by UTF-16 code unit order
+ * - `-0` normalized to `0`
+ * Identical across TypeScript, Kotlin, Go, and Python runtimes.
  */
 export function canonicalJson(value: unknown): string {
-  if (value === null || typeof value !== "object") {
+  if (value === null) return "null";
+  if (typeof value === "number") {
+    return Object.is(value, -0) ? "0" : String(value);
+  }
+  if (typeof value !== "object") {
     return JSON.stringify(value);
   }
   if (Array.isArray(value)) {

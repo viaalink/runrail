@@ -195,12 +195,19 @@ export interface AccountingSummary {
   reasons: Record<string, number>;
 }
 
+export interface LockMetrics {
+  acquisitions: number;
+  maxConcurrent: number;
+}
+
 export interface TraceRecord {
   flowId: string;
   version: number;
   documentDigest: string;
+  outputsDigest: string;
   events: TraceEvent[];
   accounting: AccountingSummary;
+  locks: Record<string, LockMetrics>;
 }
 
 export interface Suspension {
@@ -208,6 +215,7 @@ export interface Suspension {
   version: number;
   documentDigest: string;
   resumeAt: string;
+  suspendedAt: string;
   awaiting: AwaitingKind;
   pins: Record<string, JsonValue>;
   context: Record<string, JsonValue>;
@@ -217,10 +225,12 @@ export interface Suspension {
 export interface ValidationIssue {
   code:
     | "duplicate_node_id"
+    | "invalid_node_id"
     | "unknown_node"
     | "unknown_target"
     | "unknown_op"
     | "unknown_port"
+    | "port_schema_mismatch"
     | "cycle_detected"
     | "decision_not_an_answer"
     | "missing_owner_answer"

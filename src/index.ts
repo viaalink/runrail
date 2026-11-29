@@ -3,5 +3,5 @@ export { canonicalJson, computeDocumentDigest, redactValue, sha256Digest } from 
 export { evalJsonLogic, evalPredicate } from "./jsonlogic.ts";
 export { validateAndPlan } from "./validate.ts";
 export type { ValidateOptions } from "./validate.ts";
-export { replayFlow, runFlow } from "./engine.ts";
+export { replayFlow, runFlow, verifyAccounting } from "./engine.ts";
 export { flowToMermaid } from "./mermaid.ts";

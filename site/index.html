@@ -455,7 +455,9 @@ footer {
     <span>
       <a href="./reflow-mechanics.pdf" target="_blank">5-Page PDF</a> &middot;
       <a href="/spec/v1/flow.schema.json" target="_blank">flow.schema.json</a> &middot;
-      <a href="/spec/v1/conformance/suite.json" target="_blank">conformance/suite.json</a>
+      <a href="/spec/v1/CANONICALIZATION.md" target="_blank">RFC 8785 JCS</a> &middot;
+      <a href="/spec/v1/SEMANTICS.md" target="_blank">SEMANTICS.md</a> &middot;
+      <a href="/spec/v1/conformance/suite.json" target="_blank">suite.json (24+3)</a>
     </span>
   </div>
 </div>
@@ -495,8 +497,8 @@ footer {
         Reflow is a lightweight, embeddable workflow engine and canonical JSON contract (<code>reflow-spec/v1</code>). It validates ports, cycles, hardware locks, and human approval gates <em>before</em> running &mdash; producing a SHA-256 <code>Trace</code> you can replay offline in 20 ms. <strong>Shipped today:</strong> <code>spec/v1/</code> (16 conformance fixtures), <code>@viaalink/reflow</code> (<code>/</code>, <code>/mcp</code>, <code>/triggers</code>), and production <code>reflow-kt</code> inside Viaalink Mobile. <em>Reflow Studio and <code>@viaalink/sdk</code> are explicitly marked as Roadmap / Vision below.</em>
       </p>
       <div class="hero-pills">
-        <span class="pill ok">16 / 16 Conformance Fixtures Passing (CI)</span>
-        <span class="pill ok">Accounting Conservation: entered == left + dropped</span>
+        <span class="pill ok">24 Conformance Cases + 3 RFC 8785 JCS Vectors Passing (CI)</span>
+        <span class="pill ok">Accounting Conservation: entered == left + dropped (verified)</span>
         <span class="pill danger">Unforgeable ownerAnswer (decision_not_an_answer)</span>
         <span class="pill">Zero-DB Minimal Suspension + 20 ms Replay</span>
         <span class="pill">MCP Protocol-Compatible (mcp.call + Auto T2 Policy)</span>
@@ -997,8 +999,8 @@ const result = await runFlow(crossAppFlow, {
     <div class="card" style="margin-top:20px;">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
         <div>
-          <div class="eyebrow">Weak Spot #2 Eliminated &middot; CI Gate for TS, Kotlin, Python &amp; Go</div>
-          <h3>16 Executable Conformance Fixtures (<code>spec/v1/conformance/suite.json</code>)</h3>
+          <div class="eyebrow">Cross-Language CI Gate &middot; RFC 8785 JCS + Self-Contained Registry</div>
+          <h3>24 Executable Conformance Cases + 3 JCS Vectors (<code>spec/v1/conformance/suite.json</code>)</h3>
         </div>
         <a class="btn" href="/spec/v1/conformance/suite.json" target="_blank">Inspect Raw suite.json</a>
       </div>
@@ -1423,13 +1425,16 @@ const PRIMITIVES = [
 ];
 
 const CONFORMANCE_NAMES = [
+  "jcs:sorted-keys-and-nested", "jcs:unicode-and-numbers", "jcs:minimal-flow-shape",
   "01-happy-linear", "02-demand-driven-pruning", "03-cycle-rejected-statically",
   "04-forged-owner-answer-rejected", "05-t2-without-owner-answer-rejected", "06-missing-required-env-rejected",
   "07-ready-predicate-skip-and-propagation", "08-on-error-skip-propagates-upstream-failed",
   "09-await-suspend-minimal-pins-and-resume", "10-resume-rejects-mutated-document-digest",
-  "11-forEach-keyed-item-result", "12-repeat-bounded-stop-and-fail",
+  "11-forEach-keyed-item-result", "12a-repeat-early-exit", "12b-repeat-exhausted-fail", "12c-repeat-exhausted-stop",
   "13-deliver-ok-vs-partial-shortfalls", "14-secret-redaction-in-trace",
-  "15-resource-lock-serializes-and-call-only-timeout", "16-deterministic-replay-matches-digests"
+  "15-resource-lock-serializes-and-recorded-in-trace", "16-deterministic-replay-matches-outputs-digest",
+  "17-unbound-param-skip", "18-unbound-required-port-skip", "19-unknown-op-rejected",
+  "20-port-schema-mismatch-rejected", "21-host-target-mesh-routing", "22-accounting-imbalance-detected"
 ];
 
 let currentScenarioKey = "dkz";

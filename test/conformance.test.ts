@@ -1,38 +1,20 @@
 import { describe, expect, test } from "bun:test";
 import suite from "../spec/v1/conformance/suite.json";
 import {
+  canonicalJson,
   type FlowDefinition,
   type HostExecutor,
   type JsonValue,
   type OpSpec,
   replayFlow,
   runFlow,
+  sha256Digest,
   validateAndPlan,
+  verifyAccounting,
 } from "../src/index.ts";
 
-let currentGpu = 0;
-let peakGpu = 0;
-
-const MOCK_REGISTRY: Record<string, OpSpec> = {
-  "mock.const": { op: "mock.const", trust: "T0", ports: [], outputSchemaId: "Any@1" },
-  "mock.fail": { op: "mock.fail", trust: "T0", ports: [], outputSchemaId: "Any@1" },
-  "mock.t2_action": {
-    op: "mock.t2_action",
-    trust: "T2",
-    ports: [
-      { name: "approval", schemaId: "Approval@1", required: true, ownerAnswer: true },
-      { name: "summary", schemaId: "Any@1", required: false },
-    ],
-    outputSchemaId: "ActionResult@1",
-  },
-  "mock.ping_host": {
-    op: "mock.ping_host",
-    trust: "T0",
-    ports: [{ name: "host", schemaId: "Text@1", required: true }],
-    outputSchemaId: "Ping@1",
-  },
-  "mock.slow_gpu": { op: "mock.slow_gpu", trust: "T0", ports: [], outputSchemaId: "Gpu@1" },
-};
+// Loaded directly from suite.json so every fixture is 100% self-contained
+const FIXTURE_REGISTRY = suite.fixtureRegistry.ops as unknown as Record<string, OpSpec>;
 
 const MOCK_EXECUTORS: Record<string, HostExecutor> = {
   "mock.const": ({ config }) => (config.value ?? null) as JsonValue,
@@ -47,21 +29,29 @@ const MOCK_EXECUTORS: Record<string, HostExecutor> = {
     if (inputs.host === "bad-host") throw new Error("unreachable");
     return { host: inputs.host ?? "unknown", ok: true };
   },
+  "mock.typed_int": ({ inputs }) => Number(inputs.count ?? 0),
   "mock.slow_gpu": async ({ config }) => {
-    currentGpu++;
-    if (currentGpu > peakGpu) peakGpu = currentGpu;
     await new Promise((r) => setTimeout(r, Number(config.ms ?? 30)));
-    currentGpu--;
     return { ok: true };
   },
+  "mock.echo_target": ({ target }) => ({ target: target ?? "self" }),
 };
 
-describe("Reflow v1 Cross-Language Conformance Suite (16 fixtures)", () => {
+describe("RFC 8785 (JCS) Cross-Language Digest Vectors", () => {
+  for (const vec of suite.jcsVectors) {
+    test(`jcs:${vec.name}`, () => {
+      expect(canonicalJson(vec.input)).toBe(vec.canonical);
+      expect(sha256Digest(vec.input)).toBe(vec.digest);
+    });
+  }
+});
+
+describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} cases)`, () => {
   for (const tc of suite.cases) {
-    test(tc.id + " — " + tc.description, async () => {
+    test(`${tc.id} — ${tc.description}`, async () => {
       const flow = tc.flow as unknown as FlowDefinition;
       const env = ("env" in tc ? tc.env : {}) as Record<string, JsonValue>;
-      const validation = validateAndPlan(flow, { registry: MOCK_REGISTRY, env });
+      const validation = validateAndPlan(flow, { registry: FIXTURE_REGISTRY, env });
 
       if (!tc.expect.valid) {
         expect(validation.valid).toBe(false);
@@ -72,20 +62,16 @@ describe("Reflow v1 Cross-Language Conformance Suite (16 fixtures)", () => {
       expect(validation.valid).toBe(true);
 
       if (tc.id === "10-resume-rejects-mutated-document-digest") {
-        const first = await runFlow(flow, { registry: MOCK_REGISTRY, executors: MOCK_EXECUTORS, env });
+        const first = await runFlow(flow, { registry: FIXTURE_REGISTRY, executors: MOCK_EXECUTORS, env });
         expect(first.status).toBe("Suspended");
         if (first.status !== "Suspended") return;
 
-        // Mutate the flow definition after suspension
         const mutated: FlowDefinition = {
           ...flow,
-          nodes: [
-            ...flow.nodes,
-            { type: "expr", id: "injected", expr: { sneaky: true } },
-          ],
+          nodes: [...flow.nodes, { type: "expr", id: "injected", expr: { sneaky: true } }],
         };
         const resumed = await runFlow(mutated, {
-          registry: MOCK_REGISTRY,
+          registry: FIXTURE_REGISTRY,
           executors: MOCK_EXECUTORS,
           env,
           resume: { suspension: first.suspension, answer: { ok: true } },
@@ -97,16 +83,30 @@ describe("Reflow v1 Cross-Language Conformance Suite (16 fixtures)", () => {
         return;
       }
 
-      if (tc.id === "15-resource-lock-serializes-and-call-only-timeout") {
-        currentGpu = 0;
-        peakGpu = 0;
-      }
+      const res = await runFlow(flow, { registry: FIXTURE_REGISTRY, executors: MOCK_EXECUTORS, env });
 
-      const res = await runFlow(flow, { registry: MOCK_REGISTRY, executors: MOCK_EXECUTORS, env });
+      if ("testTamperedAccounting" in tc.expect && tc.expect.testTamperedAccounting) {
+        expect(res.status).toBe("Ok");
+        if (res.status !== "Ok") return;
+        expect(verifyAccounting(res.trace).ok).toBe(true);
+        // Tamper with trace accounting (entered=5 vs left=1, dropped=0) and verify detection!
+        const tampered = structuredClone(res.trace);
+        tampered.accounting.entered = 5;
+        const check = verifyAccounting(tampered);
+        expect(check.ok).toBe(false);
+        return;
+      }
 
       if ("initialStatus" in tc.expect && tc.expect.initialStatus === "Suspended") {
         expect(res.status).toBe("Suspended");
         if (res.status !== "Suspended") return;
+        expect(typeof res.suspension.suspendedAt).toBe("string");
+        if ("initialAwaitOutcome" in tc.expect) {
+          const ev = res.trace.events.find((e) => e.nodeId === res.suspension.resumeAt);
+          expect(ev?.outcome.kind === "Skipped" ? `Skipped:${ev.outcome.reason}` : "").toBe(
+            String(tc.expect.initialAwaitOutcome),
+          );
+        }
         for (const key of tc.expect.pinnedKeys ?? []) {
           expect(Object.keys(res.suspension.pins)).toContain(key);
         }
@@ -114,7 +114,7 @@ describe("Reflow v1 Cross-Language Conformance Suite (16 fixtures)", () => {
           expect(Object.keys(res.suspension.pins)).not.toContain(key);
         }
         const resumed = await runFlow(flow, {
-          registry: MOCK_REGISTRY,
+          registry: FIXTURE_REGISTRY,
           executors: MOCK_EXECUTORS,
           env,
           resume: {
@@ -124,7 +124,7 @@ describe("Reflow v1 Cross-Language Conformance Suite (16 fixtures)", () => {
         });
         expect(String(resumed.status)).toBe(String(tc.expect.resumedStatus));
         if (resumed.status === "Ok") {
-          expect(resumed.trace.accounting.balanced).toBe(true);
+          expect(verifyAccounting(resumed.trace).ok).toBe(true);
         }
         return;
       }
@@ -132,14 +132,25 @@ describe("Reflow v1 Cross-Language Conformance Suite (16 fixtures)", () => {
       if ("replayIdentical" in tc.expect && tc.expect.replayIdentical) {
         expect(res.status).toBe("Ok");
         if (res.status !== "Ok") return;
-        const replayed = await replayFlow(flow, res.trace, { registry: MOCK_REGISTRY, env });
+        const replayed = await replayFlow(flow, res.trace, { registry: FIXTURE_REGISTRY, env });
         expect(replayed.digestMatch).toBe(true);
         expect(replayed.mismatches).toEqual([]);
+        if (replayed.result.status === "Ok") {
+          expect(replayed.result.trace.outputsDigest).toBe(res.trace.outputsDigest);
+        }
         return;
       }
 
       expect(String(res.status)).toBe(String(tc.expect.status));
+      if (res.status === "Failed") {
+        if ("failCode" in tc.expect) {
+          expect(res.code).toBe(String(tc.expect.failCode));
+        }
+        return;
+      }
       if (res.status !== "Ok" && res.status !== "Partial") return;
+
+      expect(verifyAccounting(res.trace).ok).toBe(true);
 
       if ("outputs" in tc.expect && tc.expect.outputs) {
         expect(res.outputs).toEqual(tc.expect.outputs as unknown as Record<string, JsonValue>);
@@ -150,6 +161,11 @@ describe("Reflow v1 Cross-Language Conformance Suite (16 fixtures)", () => {
       if ("accountingBalanced" in tc.expect && tc.expect.accountingBalanced) {
         expect(res.trace.accounting.balanced).toBe(true);
       }
+      if ("accountingReasons" in tc.expect && tc.expect.accountingReasons) {
+        expect(res.trace.accounting.reasons).toEqual(
+          tc.expect.accountingReasons as unknown as Record<string, number>,
+        );
+      }
       if ("executedNodeIds" in tc.expect && tc.expect.executedNodeIds) {
         expect(res.trace.events.map((e) => e.nodeId)).toEqual(tc.expect.executedNodeIds);
       }
@@ -158,9 +174,7 @@ describe("Reflow v1 Cross-Language Conformance Suite (16 fixtures)", () => {
           const ev = res.trace.events.find((e) => e.nodeId === nodeId);
           expect(ev).toBeDefined();
           const actual =
-            ev!.outcome.kind === "Skipped"
-              ? `Skipped:${ev!.outcome.reason}`
-              : ev!.outcome.kind;
+            ev!.outcome.kind === "Skipped" ? `Skipped:${ev!.outcome.reason}` : ev!.outcome.kind;
           expect(actual).toBe(expected);
         }
       }
@@ -178,8 +192,8 @@ describe("Reflow v1 Cross-Language Conformance Suite (16 fixtures)", () => {
         expect(serialized).not.toContain("sk-super-secret-value");
         expect(serialized).toContain("[REDACTED:Secret]");
       }
-      if ("maxConcurrentOnGpu" in tc.expect) {
-        expect(peakGpu).toBeLessThanOrEqual(tc.expect.maxConcurrentOnGpu!);
+      if ("lockMetrics" in tc.expect && tc.expect.lockMetrics) {
+        expect(res.trace.locks).toEqual(tc.expect.lockMetrics as unknown as typeof res.trace.locks);
       }
     });
   }

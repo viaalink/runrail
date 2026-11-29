@@ -21,6 +21,9 @@ check: typecheck test validate-examples
 spec-serve port="7390":
   PORT={{port}} bun run site/serve.ts
 
+spec-bundle:
+  bun run scripts/bundle-spec.ts
+
 spec-pdf:
   google-chrome --headless=new --disable-gpu --no-sandbox --no-pdf-header-footer \
     --print-to-pdf="site/reflow-mechanics.pdf" \

@@ -2,34 +2,52 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://viaal.ink/schemas/reflow/v1/protocols.schema.json",
   "title": "Reflow OpSpec & PortSpec Registry v1",
+  "description": "Authoritative registry of host operations: declares input ports (including `ownerAnswer: true` gates), trust tier, and single typed output (`outputSchemaId`, `cardinality`).",
   "type": "object",
   "required": ["ops"],
+  "additionalProperties": false,
   "properties": {
     "ops": {
       "type": "object",
-      "additionalProperties": {
-        "type": "object",
-        "required": ["op", "ports", "outputSchemaId"],
-        "properties": {
-          "op": { "type": "string" },
-          "description": { "type": "string" },
-          "trust": { "enum": ["T0", "T1", "T2", "T3"], "default": "T0" },
-          "ports": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": ["name", "schemaId"],
-              "properties": {
-                "name": { "type": "string" },
-                "schemaId": { "type": "string" },
-                "required": { "type": "boolean", "default": true },
-                "ownerAnswer": { "type": "boolean", "default": false }
-              }
-            }
-          },
-          "outputSchemaId": { "type": "string" },
-          "cardinality": { "enum": ["One", "Many"], "default": "One" }
+      "additionalProperties": { "$ref": "#/$defs/OpSpec" }
+    }
+  },
+  "$defs": {
+    "PortSpec": {
+      "type": "object",
+      "description": "Input port accepted by an OpSpec.",
+      "required": ["name", "schemaId"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "schemaId": { "type": "string", "minLength": 1 },
+        "required": { "type": "boolean", "default": true },
+        "ownerAnswer": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, Phase 1 Static Validation enforces that any edge targeting this port MUST originate from a NodeDef.Await (else `decision_not_an_answer`)."
         }
+      }
+    },
+    "OpSpec": {
+      "type": "object",
+      "required": ["op", "ports", "outputSchemaId"],
+      "additionalProperties": false,
+      "properties": {
+        "op": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "trust": { "enum": ["T0", "T1", "T2", "T3"], "default": "T0" },
+        "ports": {
+          "type": "array",
+          "description": "Input ports accepted by this operation.",
+          "items": { "$ref": "#/$defs/PortSpec" }
+        },
+        "outputSchemaId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Output schema identifier produced by this operation."
+        },
+        "cardinality": { "enum": ["One", "Many"], "default": "One" }
       }
     }
   }

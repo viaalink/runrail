@@ -1,10 +1,59 @@
 {
   "specVersion": "reflow-spec/v1",
-  "description": "Cross-language conformance suite. Every Reflow runtime (reflow-ts, reflow-kt, reflow-py, reflow-go) must pass all cases identically.",
+  "description": "Self-contained cross-language conformance suite (22 flow cases + 3 RFC 8785 JCS digest vectors). Case-level `env`, `params`, and `resumeAnswer` are test-harness runtime inputs, not FlowDefinition fields (see SEMANTICS.md).",
+  "fixtureRegistry": {
+    "ops": {
+      "mock.const": { "op": "mock.const", "trust": "T0", "ports": [], "outputSchemaId": "Any@1" },
+      "mock.fail": { "op": "mock.fail", "trust": "T0", "ports": [], "outputSchemaId": "Any@1" },
+      "mock.t2_action": {
+        "op": "mock.t2_action",
+        "trust": "T2",
+        "ports": [
+          { "name": "approval", "schemaId": "Approval@1", "required": true, "ownerAnswer": true },
+          { "name": "summary", "schemaId": "Any@1", "required": false }
+        ],
+        "outputSchemaId": "ActionResult@1"
+      },
+      "mock.ping_host": {
+        "op": "mock.ping_host",
+        "trust": "T0",
+        "ports": [{ "name": "host", "schemaId": "Text@1", "required": true }],
+        "outputSchemaId": "Ping@1"
+      },
+      "mock.typed_int": {
+        "op": "mock.typed_int",
+        "trust": "T0",
+        "ports": [{ "name": "count", "schemaId": "Int@1", "required": true }],
+        "outputSchemaId": "Int@1"
+      },
+      "mock.slow_gpu": { "op": "mock.slow_gpu", "trust": "T0", "ports": [], "outputSchemaId": "Gpu@1" },
+      "mock.echo_target": { "op": "mock.echo_target", "trust": "T0", "ports": [], "outputSchemaId": "TargetEcho@1" }
+    }
+  },
+  "jcsVectors": [
+    {
+      "name": "sorted-keys-and-nested",
+      "input": { "z": 1, "a": { "c": true, "b": [3, 2, 1] } },
+      "canonical": "{\"a\":{\"b\":[3,2,1],\"c\":true},\"z\":1}",
+      "digest": "sha256:3d165b75399283934814f255c9b085d1ac1fad8417a33a0dfe213037cb8c8973"
+    },
+    {
+      "name": "unicode-and-numbers",
+      "input": { "euro": "€", "zero": 0, "pi": 3.14, "empty": "" },
+      "canonical": "{\"empty\":\"\",\"euro\":\"€\",\"pi\":3.14,\"zero\":0}",
+      "digest": "sha256:8557f7cd27d25d1847377b843dc37f8354fe6f8cea4551e190412789e5dc9db2"
+    },
+    {
+      "name": "minimal-flow-shape",
+      "input": { "id": "conf.jcs", "version": 1, "nodes": [{ "type": "expr", "id": "ok", "expr": true }], "edges": [], "targets": ["ok"] },
+      "canonical": "{\"edges\":[],\"id\":\"conf.jcs\",\"nodes\":[{\"expr\":true,\"id\":\"ok\",\"type\":\"expr\"}],\"targets\":[\"ok\"],\"version\":1}",
+      "digest": "sha256:cb3be3b28c5d7416bcee7acc891d3843494aefdb3a0dc0d63e877e353441b3e8"
+    }
+  ],
   "cases": [
     {
       "id": "01-happy-linear",
-      "description": "Linear host -> expr -> target produces deterministic path-ordered trace and balanced accounting.",
+      "description": "Linear host -> expr -> target produces deterministic path-ordered trace, outputsDigest, and balanced accounting.",
       "flow": {
         "id": "conf.happy-linear",
         "version": 1,
@@ -66,12 +115,12 @@
     },
     {
       "id": "04-forged-owner-answer-rejected",
-      "description": "An expr node feeding an ownerAnswer=true port is statically rejected with decision_not_an_answer.",
+      "description": "An expr node feeding an ownerAnswer=true port (defined in fixtureRegistry.ops['mock.t2_action']) is statically rejected with decision_not_an_answer (takes precedence over missing_owner_answer).",
       "flow": {
         "id": "conf.forged-approval",
         "version": 1,
         "nodes": [
-          { "type": "expr", "id": "spoof", "inputs": [], "expr": { "ok": true } },
+          { "type": "expr", "id": "spoof", "inputs": [], "schemaId": "Approval@1", "expr": { "ok": true } },
           { "type": "host", "id": "mutate", "op": "mock.t2_action", "trust": "T2" }
         ],
         "edges": [{ "from": "spoof", "to": "mutate", "toPort": "approval" }],
@@ -84,7 +133,7 @@
     },
     {
       "id": "05-t2-without-owner-answer-rejected",
-      "description": "A T2 host node without an ownerAnswer await port is rejected unless standing grant exists.",
+      "description": "A T2 host node without an ownerAnswer await edge (and without standing grant) fails with missing_owner_answer.",
       "flow": {
         "id": "conf.t2-ungated",
         "version": 1,
@@ -120,7 +169,7 @@
     },
     {
       "id": "07-ready-predicate-skip-and-propagation",
-      "description": "ready=false emits Skipped(PredicateFalse) and downstream required consumer emits Skipped(UpstreamSkipped), never null.",
+      "description": "ready=false emits Skipped:PredicateFalse and downstream required consumer emits Skipped:UpstreamSkipped, with exact accounting.reasons counts.",
       "flow": {
         "id": "conf.ready-skip",
         "version": 1,
@@ -153,6 +202,10 @@
           "probe": "Produced",
           "restart": "Skipped:PredicateFalse",
           "after_restart": "Skipped:UpstreamSkipped"
+        },
+        "accountingReasons": {
+          "Skipped:PredicateFalse": 1,
+          "Skipped:UpstreamSkipped": 1
         }
       }
     },
@@ -175,12 +228,16 @@
         "nodeOutcomes": {
           "flaky": "Failed",
           "consumer": "Skipped:UpstreamFailed"
+        },
+        "accountingReasons": {
+          "Failed:host_error": 1,
+          "Skipped:UpstreamFailed": 1
         }
       }
     },
     {
       "id": "09-await-suspend-minimal-pins-and-resume",
-      "description": "Await suspends with minimal pins (dropping values unneeded downstream), verifies documentDigest, and resumes cleanly.",
+      "description": "Await emits Skipped:Awaiting, suspends with minimal pins (dropping raw_logs) + suspendedAt timestamp + documentDigest, and resumes cleanly.",
       "flow": {
         "id": "conf.suspend-resume",
         "version": 1,
@@ -208,6 +265,7 @@
       "expect": {
         "valid": true,
         "initialStatus": "Suspended",
+        "initialAwaitOutcome": "Skipped:Awaiting",
         "pinnedKeys": ["summary"],
         "droppedFromPins": ["raw_logs"],
         "resumedStatus": "Ok"
@@ -264,10 +322,10 @@
       }
     },
     {
-      "id": "12-repeat-bounded-stop-and-fail",
-      "description": "Bounded repeat exits early when whileTrue becomes false, and honors onExhausted=Stop or Fail when maxTurns reached.",
+      "id": "12a-repeat-early-exit",
+      "description": "Bounded repeat exits early when whileTrue turns false before maxTurns.",
       "flow": {
-        "id": "conf.repeat-bounded",
+        "id": "conf.repeat-early",
         "version": 1,
         "nodes": [
           { "type": "host", "id": "init", "op": "mock.const", "config": { "value": { "count": 0 } } },
@@ -298,8 +356,76 @@
       }
     },
     {
+      "id": "12b-repeat-exhausted-fail",
+      "description": "Bounded repeat with always-true predicate and onExhausted=Fail terminates cleanly at maxTurns with repeat_exhausted.",
+      "flow": {
+        "id": "conf.repeat-fail",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "init", "op": "mock.const", "config": { "value": { "count": 0 } } },
+          {
+            "type": "repeat",
+            "id": "never_done",
+            "seed": "seed",
+            "maxTurns": 2,
+            "whileTrue": true,
+            "onExhausted": "Fail",
+            "body": {
+              "nodes": [
+                { "type": "param", "id": "st", "name": "state", "schemaId": "Counter@1" },
+                { "type": "expr", "id": "next", "inputs": ["st"], "expr": { "count": { "+": [{ "var": "st.count" }, 1] } } }
+              ],
+              "edges": [{ "from": "st", "to": "next", "toPort": "st" }],
+              "targets": ["next"]
+            }
+          }
+        ],
+        "edges": [{ "from": "init", "to": "never_done", "toPort": "seed" }],
+        "targets": ["never_done"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "failCode": "repeat_exhausted"
+      }
+    },
+    {
+      "id": "12c-repeat-exhausted-stop",
+      "description": "Bounded repeat with always-true predicate and onExhausted=Stop stops cleanly at maxTurns and emits the final turn state.",
+      "flow": {
+        "id": "conf.repeat-stop",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "init", "op": "mock.const", "config": { "value": { "count": 0 } } },
+          {
+            "type": "repeat",
+            "id": "capped_loop",
+            "seed": "seed",
+            "maxTurns": 2,
+            "whileTrue": true,
+            "onExhausted": "Stop",
+            "body": {
+              "nodes": [
+                { "type": "param", "id": "st", "name": "state", "schemaId": "Counter@1" },
+                { "type": "expr", "id": "next", "inputs": ["st"], "expr": { "count": { "+": [{ "var": "st.count" }, 1] } } }
+              ],
+              "edges": [{ "from": "st", "to": "next", "toPort": "st" }],
+              "targets": ["next"]
+            }
+          }
+        ],
+        "edges": [{ "from": "init", "to": "capped_loop", "toPort": "seed" }],
+        "targets": ["capped_loop"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "outputs": { "capped_loop": { "count": 2 } }
+      }
+    },
+    {
       "id": "13-deliver-ok-vs-partial-shortfalls",
-      "description": "Unmet deliver contract returns RunResult.Partial with human-readable shortfalls.",
+      "description": "Unmet deliver contract (bound directly to target node output per SEMANTICS.md) returns RunResult.Partial with human-readable shortfalls.",
       "flow": {
         "id": "conf.deliver-partial",
         "version": 1,
@@ -343,14 +469,14 @@
       }
     },
     {
-      "id": "15-resource-lock-serializes-and-call-only-timeout",
-      "description": "Two parallel nodes sharing lock='gpu' run serially without overlapping, and timeoutMs measures only call duration.",
+      "id": "15-resource-lock-serializes-and-recorded-in-trace",
+      "description": "Two parallel nodes sharing lock='gpu' serialize (maxConcurrent <= 1), call-only timeoutMs holds, and TraceRecord.locks proves mutual exclusion.",
       "flow": {
         "id": "conf.gpu-lock",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "brain2", "op": "mock.slow_gpu", "lock": "gpu", "timeoutMs": 120, "config": { "ms": 45 } },
-          { "type": "host", "id": "brain3", "op": "mock.slow_gpu", "lock": "gpu", "timeoutMs": 120, "config": { "ms": 45 } }
+          { "type": "host", "id": "brain2", "op": "mock.slow_gpu", "lock": "gpu", "timeoutMs": 120, "config": { "ms": 40 } },
+          { "type": "host", "id": "brain3", "op": "mock.slow_gpu", "lock": "gpu", "timeoutMs": 120, "config": { "ms": 40 } }
         ],
         "edges": [],
         "targets": ["brain2", "brain3"]
@@ -358,12 +484,12 @@
       "expect": {
         "valid": true,
         "status": "Ok",
-        "maxConcurrentOnGpu": 1
+        "lockMetrics": { "gpu": { "acquisitions": 2, "maxConcurrent": 1 } }
       }
     },
     {
-      "id": "16-deterministic-replay-matches-digests",
-      "description": "Replaying a saved Trace re-evaluates pure expr/deliver logic without invoking host ops and yields byte-identical output digests.",
+      "id": "16-deterministic-replay-matches-outputs-digest",
+      "description": "Replaying a saved Trace re-evaluates pure expr/deliver logic without invoking host ops and produces an identical TraceRecord.outputsDigest.",
       "flow": {
         "id": "conf.replay",
         "version": 1,
@@ -377,6 +503,116 @@
       "expect": {
         "valid": true,
         "replayIdentical": true
+      }
+    },
+    {
+      "id": "17-unbound-param-skip",
+      "description": "An optional param not supplied at runtime emits Skipped:UnboundParam (never null) and updates accounting.reasons.",
+      "flow": {
+        "id": "conf.unbound-param",
+        "version": 1,
+        "env": [{ "name": "OPT_NOTE", "type": "Text", "required": false }],
+        "nodes": [
+          { "type": "param", "id": "note", "name": "OPT_NOTE", "schemaId": "Text@1" }
+        ],
+        "edges": [],
+        "targets": ["note"]
+      },
+      "env": {},
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "nodeOutcomes": { "note": "Skipped:UnboundParam" },
+        "accountingReasons": { "Skipped:UnboundParam": 1 }
+      }
+    },
+    {
+      "id": "18-unbound-required-port-skip",
+      "description": "A host op whose required port has no incoming edge emits Skipped:UnboundRequiredPort rather than passing undefined.",
+      "flow": {
+        "id": "conf.unbound-port",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "ping", "op": "mock.ping_host" }
+        ],
+        "edges": [],
+        "targets": ["ping"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "nodeOutcomes": { "ping": "Skipped:UnboundRequiredPort" },
+        "accountingReasons": { "Skipped:UnboundRequiredPort": 1 }
+      }
+    },
+    {
+      "id": "19-unknown-op-rejected",
+      "description": "Referencing an unregistered op fails statically in Phase 1 with unknown_op.",
+      "flow": {
+        "id": "conf.unknown-op",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "ghost", "op": "does.not.exist" }
+        ],
+        "edges": [],
+        "targets": ["ghost"]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "unknown_op"
+      }
+    },
+    {
+      "id": "20-port-schema-mismatch-rejected",
+      "description": "Wiring a Text@1 producer into an Int@1 required port fails statically in Phase 1 with port_schema_mismatch.",
+      "flow": {
+        "id": "conf.schema-mismatch",
+        "version": 1,
+        "nodes": [
+          { "type": "expr", "id": "str_val", "schemaId": "Text@1", "expr": "not-an-int" },
+          { "type": "host", "id": "need_int", "op": "mock.typed_int" }
+        ],
+        "edges": [{ "from": "str_val", "to": "need_int", "toPort": "count" }],
+        "targets": ["need_int"]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "port_schema_mismatch"
+      }
+    },
+    {
+      "id": "21-host-target-mesh-routing",
+      "description": "HostNode.target is forwarded verbatim to the HostExecutor for mesh routing (defaults to 'self' when omitted).",
+      "flow": {
+        "id": "conf.host-target",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "remote_probe", "op": "mock.echo_target", "target": "office:9003" }
+        ],
+        "edges": [],
+        "targets": ["remote_probe"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "outputs": { "remote_probe": { "target": "office:9003" } }
+      }
+    },
+    {
+      "id": "22-accounting-imbalance-detected",
+      "description": "verifyAccounting(trace) proves balanced traces pass and rejects a tampered/imbalanced trace where entered != left + dropped.",
+      "flow": {
+        "id": "conf.accounting-tamper",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "a", "op": "mock.const", "config": { "value": 1 } }
+        ],
+        "edges": [],
+        "targets": ["a"]
+      },
+      "expect": {
+        "valid": true,
+        "testTamperedAccounting": true
       }
     }
   ]
