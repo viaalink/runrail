@@ -1,0 +1,57 @@
+{
+  "id": "mcp.github-pr-review-approve",
+  "version": 1,
+  "description": "Reads PR diff via GitHub MCP (T0), summarizes risk with local AI on GPU lock, suspends for ownerAnswer on Viaalink Mobile, and merges via GitHub MCP (T2) only on explicit approval.",
+  "trigger": {
+    "on": "github.pull_request.opened",
+    "match": { "repo": "viaalink/reflow" }
+  },
+  "env": [
+    { "name": "GITHUB_TOKEN", "type": "Secret", "required": true }
+  ],
+  "nodes": [
+    {
+      "type": "host",
+      "id": "fetch_pr",
+      "op": "mcp.call",
+      "trust": "T0",
+      "config": { "server": "github", "tool": "get_pull_request" }
+    },
+    {
+      "type": "host",
+      "id": "ai_review",
+      "op": "spatia.brain",
+      "trust": "T0",
+      "lock": "gpu",
+      "needs": ["gpu"]
+    },
+    {
+      "type": "await",
+      "id": "owner_approve",
+      "schemaId": "Approval@1",
+      "awaiting": "approval",
+      "context": ["review"]
+    },
+    {
+      "type": "host",
+      "id": "merge_pr",
+      "op": "mcp.call",
+      "trust": "T2",
+      "ready": { "==": [{ "var": "approval.ok" }, true] },
+      "config": { "server": "github", "tool": "merge_pull_request" }
+    }
+  ],
+  "edges": [
+    { "from": "fetch_pr", "to": "ai_review", "toPort": "pr" },
+    { "from": "ai_review", "to": "owner_approve", "toPort": "review" },
+    { "from": "owner_approve", "to": "merge_pr", "toPort": "approval" }
+  ],
+  "targets": ["merge_pr"],
+  "deliver": [
+    {
+      "node": "merge_pr",
+      "expect": { "==": [{ "var": "ok" }, true] },
+      "because": "Pull request merge must succeed cleanly via GitHub MCP"
+    }
+  ]
+}

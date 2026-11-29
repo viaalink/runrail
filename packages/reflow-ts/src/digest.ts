@@ -1,0 +1,62 @@
+import { createHash } from "node:crypto";
+import type { FlowDefinition, JsonValue } from "./types.ts";
+
+/**
+ * Deterministic canonical JSON serialization: object keys sorted recursively
+ * so identical documents and values always produce byte-identical SHA-256 digests
+ * across TypeScript, Kotlin, Go, and Python runtimes.
+ */
+export function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== "object") {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((v) => canonicalJson(v)).join(",")}]`;
+  }
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj)
+    .filter((k) => obj[k] !== undefined)
+    .sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(",")}}`;
+}
+
+export function sha256Digest(value: unknown): string {
+  const hash = createHash("sha256").update(canonicalJson(value)).digest("hex");
+  return `sha256:${hash}`;
+}
+
+/**
+ * Computes Shapes.document digest ignoring purely visual fields (layout, description).
+ */
+export function computeDocumentDigest(flow: FlowDefinition): string {
+  const semanticShape = {
+    id: flow.id,
+    version: flow.version,
+    trigger: flow.trigger,
+    env: flow.env,
+    nodes: flow.nodes,
+    edges: flow.edges,
+    targets: flow.targets,
+    outputs: flow.outputs,
+    deliver: flow.deliver,
+  };
+  return sha256Digest(semanticShape);
+}
+
+export function redactValue(value: JsonValue, secretValues: Set<string>): JsonValue {
+  if (secretValues.size === 0) return value;
+  if (typeof value === "string") {
+    return secretValues.has(value) ? "[REDACTED:Secret]" : value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => redactValue(item, secretValues));
+  }
+  if (value && typeof value === "object") {
+    const out: Record<string, JsonValue> = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = redactValue(v, secretValues);
+    }
+    return out;
+  }
+  return value;
+}

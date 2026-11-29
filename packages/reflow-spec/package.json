@@ -1,0 +1,13 @@
+{
+  "name": "@viaalink/reflow-spec",
+  "version": "1.0.0-alpha.1",
+  "description": "Canonical JSON Schemas and cross-language conformance suite for Reflow v1.",
+  "license": "MIT",
+  "exports": {
+    "./v1/flow.schema.json": "./v1/flow.schema.json",
+    "./v1/protocols.schema.json": "./v1/protocols.schema.json",
+    "./v1/trace.schema.json": "./v1/trace.schema.json",
+    "./v1/suspension.schema.json": "./v1/suspension.schema.json",
+    "./v1/conformance/suite.json": "./v1/conformance/suite.json"
+  }
+}

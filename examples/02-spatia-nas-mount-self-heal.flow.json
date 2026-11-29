@@ -1,0 +1,71 @@
+{
+  "id": "spatia.nas-mount-self-heal",
+  "version": 1,
+  "description": "Diagnoses a down rclone NAS mount, checks for stale local mountpoint files blocking FUSE, requests ownerAnswer approval, restarts rclone-root.service, and verifies mountpoint health.",
+  "trigger": {
+    "on": "service.down",
+    "match": { "id": "nas-mount" }
+  },
+  "nodes": [
+    {
+      "type": "host",
+      "id": "check_mount",
+      "op": "spatia.readonly_cli",
+      "trust": "T0",
+      "config": { "cmd": "mountpoint -q /home/kelvin-wuite/nas/root" }
+    },
+    {
+      "type": "host",
+      "id": "check_journal",
+      "op": "spatia.readonly_cli",
+      "trust": "T0",
+      "config": { "cmd": "journalctl --user -u rclone-root.service -n 20" }
+    },
+    {
+      "type": "expr",
+      "id": "diagnose",
+      "inputs": ["mount", "logs"],
+      "expr": {
+        "needsRestart": { "==": [{ "var": "mount.ok" }, false] },
+        "nonEmptyDir": { "in": ["Directory not empty", { "var": "logs.stdout" }] }
+      }
+    },
+    {
+      "type": "await",
+      "id": "ask_owner",
+      "schemaId": "Approval@1",
+      "awaiting": "approval",
+      "context": ["diag"]
+    },
+    {
+      "type": "host",
+      "id": "restart_rclone",
+      "op": "via.task",
+      "trust": "T2",
+      "ready": { "==": [{ "var": "approval.ok" }, true] },
+      "config": { "task": "nas-mount-restart" }
+    },
+    {
+      "type": "host",
+      "id": "verify_mount",
+      "op": "spatia.readonly_cli",
+      "trust": "T0",
+      "after": ["restart_rclone"],
+      "config": { "cmd": "mountpoint -q /home/kelvin-wuite/nas/root" }
+    }
+  ],
+  "edges": [
+    { "from": "check_mount", "to": "diagnose", "toPort": "mount" },
+    { "from": "check_journal", "to": "diagnose", "toPort": "logs" },
+    { "from": "diagnose", "to": "ask_owner", "toPort": "diag" },
+    { "from": "ask_owner", "to": "restart_rclone", "toPort": "approval" }
+  ],
+  "targets": ["verify_mount"],
+  "deliver": [
+    {
+      "node": "verify_mount",
+      "expect": { "==": [{ "var": "ok" }, true] },
+      "because": "NAS FUSE mountpoint must be mounted and readable"
+    }
+  ]
+}

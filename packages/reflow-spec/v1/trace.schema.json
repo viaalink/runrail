@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viaal.ink/schemas/reflow/v1/trace.schema.json",
+  "title": "Reflow Deterministic Trace & Accounting v1",
+  "type": "object",
+  "required": ["flowId", "version", "documentDigest", "events", "accounting"],
+  "properties": {
+    "flowId": { "type": "string" },
+    "version": { "type": "integer" },
+    "documentDigest": { "type": "string" },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "nodeId", "outcome"],
+        "properties": {
+          "path": { "type": "array", "items": { "type": "integer" } },
+          "nodeId": { "type": "string" },
+          "outcome": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["kind", "value", "digest"],
+                "properties": {
+                  "kind": { "const": "Produced" },
+                  "value": {},
+                  "digest": { "type": "string" }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["kind", "reason"],
+                "properties": {
+                  "kind": { "const": "Skipped" },
+                  "reason": {
+                    "enum": [
+                      "Awaiting",
+                      "UnboundRequiredPort",
+                      "UpstreamSkipped",
+                      "UpstreamFailed",
+                      "PredicateFalse",
+                      "UnboundParam"
+                    ]
+                  },
+                  "detail": { "type": "string" }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["kind", "code", "message"],
+                "properties": {
+                  "kind": { "const": "Failed" },
+                  "code": { "type": "string" },
+                  "message": { "type": "string" }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "accounting": {
+      "type": "object",
+      "required": ["entered", "left", "dropped", "balanced"],
+      "properties": {
+        "entered": { "type": "integer", "minimum": 0 },
+        "left": { "type": "integer", "minimum": 0 },
+        "dropped": { "type": "integer", "minimum": 0 },
+        "balanced": { "type": "boolean" },
+        "reasons": { "type": "object", "additionalProperties": { "type": "integer" } }
+      }
+    }
+  }
+}

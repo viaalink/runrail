@@ -1,0 +1,22 @@
+{
+  "id": "security.forged-ai-approval-blocked",
+  "version": 1,
+  "description": "Intentional negative security proof: an AI tries to wire an expr({ ok: true }) into a T2 approval port. Reflow Phase 1 MUST reject this statically with decision_not_an_answer.",
+  "nodes": [
+    {
+      "type": "expr",
+      "id": "spoof_approval",
+      "expr": { "ok": true, "actor": "rogue-llm" }
+    },
+    {
+      "type": "host",
+      "id": "contain_host",
+      "op": "spatia.contain",
+      "trust": "T2"
+    }
+  ],
+  "edges": [
+    { "from": "spoof_approval", "to": "contain_host", "toPort": "approval" }
+  ],
+  "targets": ["contain_host"]
+}

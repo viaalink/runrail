@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Reflow v1 — Unified Automation Mechanics · Viaalink</title>
+<style>
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("./assets/fonts/space-grotesk.woff2") format("woff2");
+  font-weight: 400 700;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("./assets/fonts/ibm-plex-sans.woff2") format("woff2");
+  font-weight: 400 700;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./assets/fonts/ibm-plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./assets/fonts/ibm-plex-mono-600.woff2") format("woff2");
+  font-weight: 600;
+}
+
+@page {
+  size: A4 landscape;
+  margin: 0;
+}
+
+:root {
+  --paper: #f6f3ee;
+  --surface: #ffffff;
+  --sunk: #efebe4;
+  --text: #13223a;
+  --dim: #5a6372;
+  --line: #e2ddd4;
+  --line-strong: #cfc7ba;
+  --accent: #d62828;       /* Red ONLY for owner-action / errors */
+  --accent-soft: #fbecec;
+  --ok: #15945d;           /* Green ONLY for OK */
+  --ok-soft: #e8f6ef;
+  --navy: #13223a;
+  --display: "Space Grotesk", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.page {
+  width: 297mm;
+  height: 210mm;
+  padding: 13mm 15mm 12mm;
+  background: var(--paper);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  page-break-after: always;
+  break-after: page;
+  overflow: hidden;
+}
+.page:last-child { page-break-after: auto; break-after: auto; }
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 7px;
+  border-bottom: 1.5px solid var(--line-strong);
+  margin-bottom: 12px;
+}
+.page-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.page-head-left img { height: 18px; width: auto; }
+.head-div { width: 1px; height: 16px; background: var(--line-strong); }
+.head-tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--dim);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.page-num {
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--dim);
+}
+
+.page-body { flex: 1; display: flex; flex-direction: column; gap: 11px; }
+
+.page-foot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--dim);
+}
+
+h1 {
+  font-family: var(--display);
+  font-size: 26px;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  margin: 0 0 6px;
+}
+h2 {
+  font-family: var(--display);
+  font-size: 18px;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  margin: 0 0 4px;
+}
+h3 {
+  font-family: var(--display);
+  font-size: 13px;
+  line-height: 1.2;
+  margin: 0 0 3px;
+}
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--dim);
+  margin-bottom: 3px;
+}
+.lead { font-size: 12.2px; color: var(--dim); margin: 0; max-width: 92%; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.card.ok-border { border-left: 3.5px solid var(--ok); }
+.card.err-border { border-left: 3.5px solid var(--accent); }
+.card.navy-border { border-left: 3.5px solid var(--navy); }
+
+/* W-184 Viaalink 2.5D icons: no box/tile behind object, ground shadow only */
+.ic25 {
+  object-fit: contain;
+  filter: drop-shadow(0 5px 6px rgba(12, 43, 69, 0.22));
+}
+
+.pill {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--sunk);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.pill.ok { background: var(--ok-soft); color: var(--ok); border-color: #b7e3ce; }
+.pill.err { background: var(--accent-soft); color: var(--accent); border-color: #f3bcbc; }
+
+pre.code {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--navy);
+  color: #f6f3ee;
+  font-family: var(--mono);
+  font-size: 9.2px;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+code {
+  font-family: var(--mono);
+  font-size: 10px;
+  background: var(--sunk);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+/* ─── PAGE 1: 4-Layer Architecture & 6-Phase IconFlow ─── */
+.arch-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.arch-col {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.arch-col-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.arch-col-head img { width: 38px; height: 38px; }
+.arch-item {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.arch-item b { display: block; font-size: 10.8px; font-family: var(--display); }
+.arch-item span { font-size: 9.8px; color: var(--dim); }
+
+.phase-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  padding: 10px 8px 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.phase-row::before {
+  content: "";
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 39px;
+  height: 2.5px;
+  background: repeating-linear-gradient(90deg, var(--line-strong) 0 8px, transparent 8px 16px);
+}
+.phase-step {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+.phase-step img { width: 52px; height: 52px; margin-bottom: 4px; }
+.phase-step .num { font-family: var(--mono); font-size: 9px; font-weight: 600; color: var(--accent); text-transform: uppercase; }
+.phase-step b { display: block; font-family: var(--display); font-size: 11.5px; }
+.phase-step span { display: block; font-size: 9.5px; color: var(--dim); line-height: 1.3; margin-top: 2px; }
+
+/* ─── PAGE 2: Multi-Machine Live Walkthrough ─── */
+.flow-diagram {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.walk-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+.walk-node {
+  border: 1.5px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.walk-node.ok { border-color: var(--ok); background: var(--ok-soft); }
+.walk-node.await { border-color: var(--accent); background: var(--accent-soft); }
+.walk-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.walk-top img { width: 34px; height: 34px; }
+.walk-kind { font-family: var(--mono); font-size: 8.8px; font-weight: 600; text-transform: uppercase; color: var(--dim); }
+.walk-name { font-family: var(--display); font-size: 12px; font-weight: 700; }
+.walk-detail { font-size: 9.8px; color: var(--text); }
+.walk-meta { font-family: var(--mono); font-size: 8.8px; color: var(--dim); margin-top: auto; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+.three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+/* ─── PAGE 3 & 4: 7 Primitives (Code = Docs) ─── */
+.prim-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.prim-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.prim-box-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.prim-box-head img { width: 42px; height: 42px; }
+
+/* ─── PAGE 5: Comparison & Rollout ─── */
+table.cmp {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 10.2px;
+}
+table.cmp th, table.cmp td {
+  padding: 6.5px 9px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+table.cmp th {
+  font-family: var(--display);
+  font-size: 10.5px;
+  background: var(--sunk);
+}
+table.cmp td.reflow { background: var(--ok-soft); font-weight: 500; }
+.yes { color: var(--ok); font-weight: 700; }
+.no { color: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ PAGE 1: OVERVIEW & 4-LAYER ARCHITECTURE ═══════════════════ -->
+<section class="page">
+  <div>
+    <div class="page-head">
+      <div class="page-head-left">
+        <img src="./assets/brand/logo-wordmark.svg" alt="Viaalink" />
+        <span class="head-div"></span>
+        <span class="head-tag">Reflow v1 &middot; Unified Automation &amp; Active-Response Mechanics</span>
+      </div>
+      <span class="page-num">PAGE 01 / 05</span>
+    </div>
+
+    <div class="page-body">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;">
+        <div>
+          <div class="eyebrow">Single Source of Automation Truth Across the Entire Viaalink Suite</div>
+          <h1>One static JSON spec. Four runtimes. Zero n8n blind spots.</h1>
+          <p class="lead">
+            Grounded 1:1 in your real Kotlin Reflow engine (<code>Flow.kt</code>, <code>Trace.kt</code>, <code>Suspension.kt</code>, <code>Protocols.kt</code>) with only <strong>+2 optional fields</strong> (<code>target</code> &amp; <code>trust</code>) so SPATIA, Viaalink Desktop, Viaalink Mobile, <code>via.yaml</code>, and your Proxmox/NAS fleet all speak the exact same contract.
+          </p>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;min-width:255px;">
+          <span class="pill ok">reflow-spec/v1</span>
+          <span class="pill err">Unforgeable ownerAnswer</span>
+          <span class="pill">Zero-DB Suspension</span>
+          <span class="pill">Bounded DAG</span>
+        </div>
+      </div>
+
+      <!-- 6-Phase IconFlow -->
+      <div>
+        <div class="eyebrow">The 6-Phase Deterministic Execution Lifecycle</div>
+        <div class="phase-row">
+          <div class="phase-step">
+            <img class="ic25" src="./assets/icons/light/shield.webp" alt="Validate" />
+            <div class="num">Phase 1</div>
+            <b>Static Validate</b>
+            <span>Reject bad ports, cycles, missing env &amp; forged approvals before running</span>
+          </div>
+          <div class="phase-step">
+            <img class="ic25" src="./assets/icons/light/config.webp" alt="Plan" />
+            <div class="num">Phase 2</div>
+            <b>Demand Plan</b>
+            <span>Walk backwards from targets; assign seq &amp; Shapes.document digest</span>
+          </div>
+          <div class="phase-step">
+            <img class="ic25" src="./assets/icons/light/lock.webp" alt="Needs" />
+            <div class="num">Phase 3</div>
+            <b>Acquire Needs</b>
+            <span>Reserve gpu, asr, mesh or tunnel locks without starving timeouts</span>
+          </div>
+          <div class="phase-step">
+            <img class="ic25" src="./assets/icons/light/cicd.webp" alt="Execute" />
+            <div class="num">Phase 4</div>
+            <b>DAG Execute</b>
+            <span>Parallel T0 probes, ready JSONLogic gates, bounded repeat &amp; forEach</span>
+          </div>
+          <div class="phase-step">
+            <img class="ic25" src="./assets/icons/light/phone.webp" alt="Suspend" />
+            <div class="num">Phase 5</div>
+            <b>Suspend / Resume</b>
+            <span>Freeze minimal pins + digest; wait hours for Viaalink Mobile approval</span>
+          </div>
+          <div class="phase-step">
+            <img class="ic25" src="./assets/icons/light/report.webp" alt="Deliver" />
+            <div class="num">Phase 6</div>
+            <b>Deliver &amp; Trace</b>
+            <span>Check deliver contracts; write path-ordered SHA-256 TraceEvents</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-Layer Architecture -->
+      <div>
+        <div class="eyebrow">4-Layer Viaalink Automation Architecture</div>
+        <div class="arch-grid">
+          <div class="arch-col">
+            <div class="arch-col-head">
+              <img class="ic25" src="./assets/icons/light/globe.webp" alt="Sense" />
+              <div><div class="eyebrow" style="margin:0">Layer 1</div><h3>Sense (Triggers)</h3></div>
+            </div>
+            <div class="arch-item"><b>SPATIA Daemon</b><span>service.down, finding.high, containment.quorum</span></div>
+            <div class="arch-item"><b>Viaalink Mobile &amp; Desktop</b><span>meeting.ended, voice capture, file drop</span></div>
+            <div class="arch-item"><b>NATS Mesh &amp; Webhooks</b><span>node.online, tunnel.flap, cron schedule</span></div>
+          </div>
+
+          <div class="arch-col">
+            <div class="arch-col-head">
+              <img class="ic25" src="./assets/icons/light/key.webp" alt="Spec" />
+              <div><div class="eyebrow" style="margin:0">Layer 2</div><h3>Single Truth (Spec)</h3></div>
+            </div>
+            <div class="arch-item"><b>flow.schema.json + Protocols</b><span>Canonical JSON Schema v1 &amp; typed ports</span></div>
+            <div class="arch-item"><b>50-Fixture Conformance Suite</b><span>Every runtime must pass byte-identical traces</span></div>
+            <div class="arch-item"><b>Reflow Studio (Browser)</b><span>Visual canvas + live dry-run in TypeScript</span></div>
+          </div>
+
+          <div class="arch-col">
+            <div class="arch-col-head">
+              <img class="ic25" src="./assets/icons/light/desktop.webp" alt="Runtimes" />
+              <div><div class="eyebrow" style="margin:0">Layer 3</div><h3>Identical Runtimes</h3></div>
+            </div>
+            <div class="arch-item"><b>reflow-ts (~150 KB)</b><span>SPATIA, via CLI, Studio UI, asd-manager</span></div>
+            <div class="arch-item"><b>reflow-kt (Existing)</b><span>Viaalink Android &amp; Kotlin Desktop</span></div>
+            <div class="arch-item"><b>reflow-go / reflow-py</b><span>15 MB edge/NAS sensor &amp; Python ML community</span></div>
+          </div>
+
+          <div class="arch-col">
+            <div class="arch-col-head">
+              <img class="ic25" src="./assets/icons/light/relay.webp" alt="Executors" />
+              <div><div class="eyebrow" style="margin:0">Layer 4</div><h3>Safe Leaf Executors</h3></div>
+            </div>
+            <div class="arch-item"><b>via.yaml Tasks</b><span>via net apply, via studio-up (stays simple!)</span></div>
+            <div class="arch-item"><b>SPATIA &amp; Tri-Brain</b><span>Read-only CLI, SIGSTOP, Brain 2/3 on GPU lock</span></div>
+            <div class="arch-item"><b>Phone Approval + MCP</b><span>ownerAnswer gate + Redmine / Gitea / Zammad</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-foot">
+    <span>Viaalink Suite &middot; Reflow v1 Mechanics Reference</span>
+    <span>Code Is The Documentation &middot; ext/viaalink/.../reflow/model/Flow.kt</span>
+  </div>
+</section>
+
+<!-- ═══════════════════ PAGE 2: LIVE WALKTHROUGH (dkz-studio 502) & SUSPENSION ═══════════════════ -->
+<section class="page">
+  <div>
+    <div class="page-head">
+      <div class="page-head-left">
+        <img src="./assets/brand/logo-wordmark.svg" alt="Viaalink" />
+        <span class="head-div"></span>
+        <span class="head-tag">Real-World Multi-Machine Walkthrough &middot; Today&rsquo;s dkz-studio 502 Self-Heal</span>
+      </div>
+      <span class="page-num">PAGE 02 / 05</span>
+    </div>
+
+    <div class="page-body">
+      <div>
+        <h2>How one Reflow flow heals <code>dkz-studio</code> across 3 machines + your phone</h2>
+        <p class="lead">
+          Trigger: <code>service.down { id: "dkz-studio", status: 502 }</code> &rarr; Senses on <code>office:9003</code> &amp; <code>dev2</code>, verifies on Desktop RTX 5070 Ti (<code>lock="gpu"</code>), suspends to Viaalink Mobile (<code>ownerAnswer</code>), then releases the hijacked tunnel &amp; re-applies CT 9003 via <code>via.task</code>.
+        </p>
+      </div>
+
+      <!-- 8-Step Visual DAG Flow -->
+      <div class="flow-diagram">
+        <div class="walk-grid">
+          <div class="walk-node ok">
+            <div class="walk-top">
+              <img class="ic25" src="./assets/icons/light/server.webp" alt="CT 9003" />
+              <div><div class="walk-kind">seq 0 &middot; host &middot; T0</div><div class="walk-name">1. probe_local</div></div>
+            </div>
+            <div class="walk-detail">Probes <code>127.0.0.1:4300/healthz</code> on <code>office:9003</code> &rarr; <strong>HTTP 200</strong> (app is healthy!).</div>
+            <div class="walk-meta">path [0] &middot; Produced &middot; 14 ms</div>
+          </div>
+
+          <div class="walk-node ok">
+            <div class="walk-top">
+              <img class="ic25" src="./assets/icons/light/relay.webp" alt="Tunnels" />
+              <div><div class="walk-kind">seq 1 &middot; host &middot; T0 (parallel)</div><div class="walk-name">2. probe_tunnels</div></div>
+            </div>
+            <div class="walk-detail">Queries tunnel holders &rarr; discovers <strong>dev2</strong> stole <code>digitale-kraamzorg-studio</code> (PID 18953).</div>
+            <div class="walk-meta">path [1] &middot; Produced &middot; parallel with [0]</div>
+          </div>
+
+          <div class="walk-node ok">
+            <div class="walk-top">
+              <img class="ic25" src="./assets/icons/light/config.webp" alt="Expr" />
+              <div><div class="walk-kind">seq 2 &middot; expr &middot; pure</div><div class="walk-name">3. diagnose</div></div>
+            </div>
+            <div class="walk-detail">Pure JSONLogic: <code>local.status==200 &amp;&amp; holder!="office:9003"</code> &rarr; <strong>hijack=true</strong>.</div>
+            <div class="walk-meta">path [2] &middot; Zero shell / zero side-effects</div>
+          </div>
+
+          <div class="walk-node ok">
+            <div class="walk-top">
+              <img class="ic25" src="./assets/icons/light/ai-a.webp" alt="Brain 3" />
+              <div><div class="walk-kind">seq 3 &middot; host &middot; lock="gpu"</div><div class="walk-name">4. brain3_verify</div></div>
+            </div>
+            <div class="walk-detail">Acquires Desktop RTX 5070 Ti mutex (<code>lock="gpu"</code>); confirms safe plan &amp; plain-English summary.</div>
+            <div class="walk-meta">path [3] &middot; timeoutMs excludes queue wait</div>
+          </div>
+
+          <div class="walk-node await">
+            <div class="walk-top">
+              <img class="ic25" src="./assets/icons/light/phone.webp" alt="Mobile" />
+              <div><div class="walk-kind">seq 4 &middot; await &middot; ownerAnswer</div><div class="walk-name">5. ask_owner</div></div>
+            </div>
+            <div class="walk-detail"><strong>Suspends run to disk</strong> (minimal <code>pins</code> + <code>documentDigest</code>). Pings Viaalink Mobile &amp; SPATIA UI.</div>
+            <div class="walk-meta">path [4] &middot; Survives hours / process restart</div>
+          </div>
+
+          <div class="walk-node ok">
+            <div class="walk-top">
+              <img class="ic25" src="./assets/icons/light/router.webp" alt="Release" />
+              <div><div class="walk-kind">seq 5 &middot; host &middot; T2</div><div class="walk-name">6. release_dev2</div></div>
+            </div>
+            <div class="walk-detail">Resumes after owner taps <strong>Approve</strong> (digest verified). Releases stale tunnel on <code>dev2</code>.</div>
+            <div class="walk-meta">path [5] &middot; Gated by ownerAnswer=true</div>
+          </div>
+
+          <div class="walk-node ok">
+            <div class="walk-top">
+              <img class="ic25" src="./assets/icons/light/cli.webp" alt="via.task" />
+              <div><div class="walk-kind">seq 6 &middot; host &middot; T2</div><div class="walk-name">7. reapply_ct9003</div></div>
+            </div>
+            <div class="walk-detail">Runs <code>via.task</code> (<code>digitale-kraamzorg-door</code>) on <code>office:9003</code> over NATS mesh (<code>after=["release_dev2"]</code>).</div>
+            <div class="walk-meta">path [6] &middot; via.yaml stays the leaf executor</div>
+          </div>
+
+          <div class="walk-node ok">
+            <div class="walk-top">
+              <img class="ic25" src="./assets/icons/light/globe.webp" alt="Verify" />
+              <div><div class="walk-kind">seq 7 &middot; deliver contract</div><div class="walk-name">8. verify_public</div></div>
+            </div>
+            <div class="walk-detail">Public HTTPS probe returns <strong>200 OK</strong>. <code>deliver</code> contract satisfied &rarr; <strong>RunResult.Ok</strong>!</div>
+            <div class="walk-meta">path [7] &middot; SHA-256 trace archived</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Split: Suspension Payload vs Unforgeable ownerAnswer Proof -->
+      <div class="two-col">
+        <div class="card navy-border">
+          <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;">
+            <img class="ic25" src="./assets/icons/light/nas.webp" alt="Suspension" style="width:34px;height:34px;" />
+            <div>
+              <h3>Zero-Database Durable <code>Suspension.kt</code> Snapshot</h3>
+              <div style="font-size:10px;color:var(--dim);">Only pins values needed by not-yet-run nodes (<code>probe_local</code> &amp; <code>probe_tunnels</code> are dropped!).</div>
+            </div>
+          </div>
+          <pre class="code">{
+  "flowId": "spatia.dkz-studio-self-heal", "version": 1,
+  "documentDigest": "sha256:9f4c2a18e7b0d53a...c84e",
+  "resumeAt": "ask_owner", "awaiting": "approval",
+  "pins": {
+    "diagnose": { "hijack": true, "culprit": "dev2" },
+    "brain3_verify": { "summary": "dev2 stole subdomain; safe to release &amp; reapply" }
+  }
+}</pre>
+        </div>
+
+        <div class="card err-border">
+          <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;">
+            <img class="ic25" src="./assets/icons/light/lock.webp" alt="Security" style="width:34px;height:34px;" />
+            <div>
+              <h3 style="color:var(--accent)">Security Proof: <code>decision_not_an_answer</code></h3>
+              <div style="font-size:10px;color:var(--dim);">What happens if an LLM generates a flow trying to auto-approve a T2/T3 mutation?</div>
+            </div>
+          </div>
+          <pre class="code">// Rogue flow wires NodeDef.Expr({ ok: true }) -> release_dev2:approval
+// Phase 1 Static Validator checks PortSpec.ownerAnswer == true:
+
+ERROR [decision_not_an_answer] at edge spoof_approval -> release_dev2:approval
+  Port 'approval' requires ownerAnswer=true (must originate from NodeDef.Await).
+  Found upstream node type: NodeDef.Expr.
+  &gt;&gt; Run REFUSED before Phase 2. Zero commands executed.</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-foot">
+    <span>Viaalink Suite &middot; Reflow v1 Mechanics Reference</span>
+    <span>Multi-Machine Walkthrough &middot; NATS Mesh + Suspension.kt + ownerAnswer</span>
+  </div>
+</section>
+
+<!-- ═══════════════════ PAGE 3: CODE IS THE DOCUMENTATION (PRIMITIVES 1–4) ═══════════════════ -->
+<section class="page">
+  <div>
+    <div class="page-head">
+      <div class="page-head-left">
+        <img src="./assets/brand/logo-wordmark.svg" alt="Viaalink" />
+        <span class="head-div"></span>
+        <span class="head-tag">Code Is The Documentation &middot; Primitives 1&ndash;4 (Flow.kt &harr; flow.schema.json)</span>
+      </div>
+      <span class="page-num">PAGE 03 / 05</span>
+    </div>
+
+    <div class="page-body">
+      <div>
+        <h2>The 7 Reflow Node Primitives &mdash; Part 1 (Host, Param, Expr, Await)</h2>
+        <p class="lead">Every Reflow workflow across Kotlin, TypeScript, Go, and Python uses these exact sealed types. No arbitrary JS blocks, no hidden side-effects.</p>
+      </div>
+
+      <div class="prim-grid-4">
+        <div class="prim-box">
+          <div class="prim-box-head">
+            <img class="ic25" src="./assets/icons/light/server.webp" alt="Host" />
+            <div><span class="pill">type: "host"</span><h3>1. NodeDef.Host (Capability Call)</h3></div>
+          </div>
+          <p style="margin:0;font-size:10.5px;color:var(--dim);">Calls a host-registered op (<code>http.probe</code>, <code>via.task</code>, <code>spatia.brain</code>, <code>mcp.call</code>). Includes hardware <code>lock</code>, <code>needs</code>, exponential <code>retries</code>, call-only <code>timeoutMs</code>, plus v1 mesh <code>target</code> &amp; <code>trust</code>.</p>
+          <pre class="code">data class Host(
+  val id: String, val op: String,
+  val config: Map&lt;String, Any?&gt; = emptyMap(),
+  val configExpr: Map&lt;String, JsonLogic&gt; = emptyMap(),
+  val lock: String? = null, val needs: List&lt;String&gt; = emptyList(),
+  val target: String? = null, val trust: Trust = Trust.T0,
+  val retries: Int = 0, val retryDelayMs: Long = 1_000,
+  val timeoutMs: Long? = null, val onError: OnError = OnError.Fail,
+  val ready: JsonLogic? = null, val after: List&lt;String&gt; = emptyList()
+) : NodeDef</pre>
+        </div>
+
+        <div class="prim-box">
+          <div class="prim-box-head">
+            <img class="ic25" src="./assets/icons/light/key.webp" alt="Param" />
+            <div><span class="pill">type: "param"</span><h3>2. NodeDef.Param (Typed Input &amp; Secret)</h3></div>
+          </div>
+          <p style="margin:0;font-size:10.5px;color:var(--dim);">Binds strongly typed runtime inputs or flow <code>env</code> parameters (<code>Text | Int | Bool | Choice | Logic | Secret</code>). Missing required env is rejected in Phase 1; <code>Secret</code> values are auto-redacted from traces.</p>
+          <pre class="code">data class Param(
+  val id: String,
+  val name: String,
+  val schemaId: String,
+  val cardinality: Cardinality = Cardinality.One,
+  val after: List&lt;String&gt; = emptyList()
+) : NodeDef
+
+// FlowDefinition.env entry:
+data class ParamSpec(val name: String, val type: ParamType, val required: Boolean)</pre>
+        </div>
+
+        <div class="prim-box">
+          <div class="prim-box-head">
+            <img class="ic25" src="./assets/icons/light/config.webp" alt="Expr" />
+            <div><span class="pill">type: "expr"</span><h3>3. NodeDef.Expr (Pure JSONLogic)</h3></div>
+          </div>
+          <p style="margin:0;font-size:10.5px;color:var(--dim);">Pure deterministic computation over bound ports. Replaces n8n&rsquo;s dangerous arbitrary JS Function nodes so AI-authored flows are provably sandboxed and identical across all 4 languages.</p>
+          <pre class="code">data class Expr(
+  val id: String,
+  val inputs: List&lt;String&gt;,
+  val schemaId: String = "Any@1",
+  val cardinality: Cardinality = Cardinality.One,
+  val expr: JsonLogic,
+  val ready: JsonLogic? = null
+) : NodeDef</pre>
+        </div>
+
+        <div class="prim-box">
+          <div class="prim-box-head">
+            <img class="ic25" src="./assets/icons/light/phone.webp" alt="Await" />
+            <div><span class="pill err">type: "await"</span><h3>4. NodeDef.Await (Human / Webhook Gate)</h3></div>
+          </div>
+          <p style="margin:0;font-size:10.5px;color:var(--dim);">Suspends the flow into a minimal JSON <code>Suspension</code> until the owner answers on Viaalink Mobile / SPATIA UI or a webhook arrives. The <strong>only</strong> node type permitted to feed an <code>ownerAnswer = true</code> port.</p>
+          <pre class="code">data class Await(
+  val id: String,
+  val schemaId: String,
+  val awaiting: Awaiting = Awaiting.Approval, // Approval | Form | Webhook
+  val context: List&lt;String&gt; = emptyList(),
+  val ready: JsonLogic? = null
+) : NodeDef</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-foot">
+    <span>Viaalink Suite &middot; Reflow v1 Mechanics Reference</span>
+    <span>Flow.kt Sealed Hierarchy &middot; Primitives 1&ndash;4</span>
+  </div>
+</section>
+
+<!-- ═══════════════════ PAGE 4: PRIMITIVES 5–7 + TRACE & OUTCOMES ═══════════════════ -->
+<section class="page">
+  <div>
+    <div class="page-head">
+      <div class="page-head-left">
+        <img src="./assets/brand/logo-wordmark.svg" alt="Viaalink" />
+        <span class="head-div"></span>
+        <span class="head-tag">Code Is The Documentation &middot; Primitives 5&ndash;7 + Deterministic Trace.kt</span>
+      </div>
+      <span class="page-num">PAGE 04 / 05</span>
+    </div>
+
+    <div class="page-body">
+      <div>
+        <h2>Primitives 5&ndash;7 (ForEach, Repeat, Call) &amp; Deterministic Trace Anatomy</h2>
+        <p class="lead">Bounded cycles stay inside <code>Repeat</code>, fleet fan-out uses typed <code>ItemResult@1</code>, and every hop records an exact <code>NodeOutcome</code> + <code>SkipReason</code>.</p>
+      </div>
+
+      <div class="three-col">
+        <div class="prim-box">
+          <div class="prim-box-head">
+            <img class="ic25" src="./assets/icons/light/container.webp" alt="ForEach" />
+            <div><span class="pill">type: "forEach"</span><h3>5. NodeDef.ForEach</h3></div>
+          </div>
+          <p style="margin:0;font-size:10px;color:var(--dim);">Maps a sub-body over a <code>Many</code> list. <code>Collect.Keyed</code> wraps each host in <code>ItemResult@1</code> so one offline server never aborts or nulls the sweep.</p>
+          <pre class="code">data class ForEach(
+  val id: String,
+  val over: String = "items",
+  val scope: List&lt;String&gt; = emptyList(),
+  val collect: Collect = Collect.Keyed,
+  val body: FlowBody
+) : NodeDef</pre>
+        </div>
+
+        <div class="prim-box">
+          <div class="prim-box-head">
+            <img class="ic25" src="./assets/icons/light/cicd.webp" alt="Repeat" />
+            <div><span class="pill">type: "repeat"</span><h3>6. NodeDef.Repeat</h3></div>
+          </div>
+          <p style="margin:0;font-size:10px;color:var(--dim);">Bounded cycle inside 1 node (<code>maxTurns</code> + <code>whileTrue</code> JSONLogic). Outer graph remains a provable DAG &mdash; infinite loops are structurally impossible.</p>
+          <pre class="code">data class Repeat(
+  val id: String,
+  val maxTurns: Int,
+  val whileTrue: JsonLogic,
+  val onExhausted: OnExhausted = Fail,
+  val body: FlowBody
+) : NodeDef</pre>
+        </div>
+
+        <div class="prim-box">
+          <div class="prim-box-head">
+            <img class="ic25" src="./assets/icons/light/mcp-a.webp" alt="Call" />
+            <div><span class="pill">type: "call"</span><h3>7. NodeDef.Call</h3></div>
+          </div>
+          <p style="margin:0;font-size:10px;color:var(--dim);">Composes reusable sub-flows by <code>flowId</code> + pinned <code>version</code>. Inherits static port checking, nested trace paths, and <code>deliver</code> checks.</p>
+          <pre class="code">data class Call(
+  val id: String,
+  val flowId: String,
+  val version: Int? = null,
+  val ready: JsonLogic? = null,
+  val after: List&lt;String&gt; = emptyList()
+) : NodeDef</pre>
+        </div>
+      </div>
+
+      <!-- Trace.kt + Deliver Contract + SkipReason -->
+      <div class="two-col">
+        <div class="card ok-border">
+          <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;">
+            <img class="ic25" src="./assets/icons/light/report.webp" alt="Trace" style="width:36px;height:36px;" />
+            <div>
+              <h3>Deterministic <code>TraceEvent</code> &amp; <code>NodeOutcome</code> (Trace.kt)</h3>
+              <div style="font-size:9.8px;color:var(--dim);">Ordered by structural <code>path</code>, never timestamps. Every failure/skip has a typed reason &mdash; zero silent nulls!</div>
+            </div>
+          </div>
+          <pre class="code">data class TraceEvent(
+  val path: List&lt;Int&gt;,       // [outerSeq, itemIdx, innerSeq, seq]
+  val nodeId: String,
+  val outcome: NodeOutcome   // Produced(value, sha256) | Skipped(reason) | Failed(code, msg)
+)
+
+enum class SkipReason {
+  Awaiting, UnboundRequiredPort, UpstreamSkipped,
+  UpstreamFailed, PredicateFalse, UnboundParam
+}</pre>
+        </div>
+
+        <div class="card navy-border">
+          <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;">
+            <img class="ic25" src="./assets/icons/light/shield.webp" alt="Deliver" style="width:36px;height:36px;" />
+            <div>
+              <h3><code>deliver</code> Outcome Contracts (RunResult.Ok vs Partial)</h3>
+              <div style="font-size:9.8px;color:var(--dim);">Every flow declares what &ldquo;done&rdquo; actually means. Unmet clauses explain themselves in 1 sentence.</div>
+            </div>
+          </div>
+          <pre class="code">"deliver": [
+  {
+    "node": "verify_public",
+    "expect": { "==": [{ "var": "status" }, 200] },
+    "because": "dkz-studio public HTTPS must return HTTP 200"
+  }
+]
+// All met  -> RunResult.Ok(outputs, trace)
+// Any gap  -> RunResult.Partial(outputs, shortfalls = ["dkz-studio ..."])</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-foot">
+    <span>Viaalink Suite &middot; Reflow v1 Mechanics Reference</span>
+    <span>Flow.kt Primitives 5&ndash;7 &middot; Trace.kt &middot; Deliver Contracts</span>
+  </div>
+</section>
+
+<!-- ═══════════════════ PAGE 5: COMPARISON MATRIX & ROLLOUT STRATEGY ═══════════════════ -->
+<section class="page">
+  <div>
+    <div class="page-head">
+      <div class="page-head-left">
+        <img src="./assets/brand/logo-wordmark.svg" alt="Viaalink" />
+        <span class="head-div"></span>
+        <span class="head-tag">Comparison Matrix, Trade-Offs &amp; Phased Rollout Strategy</span>
+      </div>
+      <span class="page-num">PAGE 05 / 05</span>
+    </div>
+
+    <div class="page-body">
+      <div>
+        <h2>Why Reflow Wins for Viaalink &mdash; And Honest Weaknesses to Address</h2>
+      </div>
+
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th style="width:23%">Capability</th>
+            <th style="width:25%">Reflow v1 (Viaalink)</th>
+            <th style="width:14%">n8n</th>
+            <th style="width:13%">Temporal</th>
+            <th style="width:13%">Windmill</th>
+            <th style="width:12%">Raw <code>via.yaml</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Mobile + Desktop + Server + Browser</strong></td>
+            <td class="reflow"><span class="yes">Yes</span> &mdash; 1 JSON spec, 4 runtimes (ts/kt/go/py)</td>
+            <td><span class="no">No</span> (Node server)</td>
+            <td><span class="no">No</span> (Cluster)</td>
+            <td><span class="no">No</span> (Server)</td>
+            <td>CLI hosts only</td>
+          </tr>
+          <tr>
+            <td><strong>Static validation before running</strong></td>
+            <td class="reflow"><span class="yes">Yes</span> &mdash; ports, cycles, field paths, env</td>
+            <td><span class="no">No</span> (runtime fail)</td>
+            <td>Code compiler</td>
+            <td>Partial</td>
+            <td>Schema only</td>
+          </tr>
+          <tr>
+            <td><strong>Unforgeable human approval gate</strong></td>
+            <td class="reflow"><span class="yes">Yes</span> &mdash; static <code>ownerAnswer</code></td>
+            <td><span class="no">No</span> (bypassable)</td>
+            <td>Manual signal</td>
+            <td>Partial</td>
+            <td><span class="no">No</span></td>
+          </tr>
+          <tr>
+            <td><strong>Local GPU / ASR serialization</strong></td>
+            <td class="reflow"><span class="yes">Yes</span> &mdash; built-in <code>lock</code> + <code>needs</code></td>
+            <td><span class="no">No</span></td>
+            <td>Task queues</td>
+            <td>Worker tags</td>
+            <td><span class="no">No</span></td>
+          </tr>
+          <tr>
+            <td><strong>Zero-DB durable suspend</strong></td>
+            <td class="reflow"><span class="yes">Yes</span> &mdash; single JSON file (<code>Suspension</code>)</td>
+            <td>Postgres / SQLite</td>
+            <td>Postgres / Cass.</td>
+            <td>Postgres</td>
+            <td><span class="no">No</span></td>
+          </tr>
+          <tr>
+            <td><strong>AI-safe flow authoring</strong></td>
+            <td class="reflow"><span class="yes">Yes</span> &mdash; bounded <code>repeat</code>, JSONLogic</td>
+            <td>Raw JS nodes</td>
+            <td>Full code</td>
+            <td>Full scripts</td>
+            <td>Shell scripts</td>
+          </tr>
+          <tr>
+            <td><strong>Connector ecosystem</strong></td>
+            <td class="reflow">Native <code>mcp.call</code> + <code>via.task</code> + HTTP (instant 100+ tools)</td>
+            <td>400+ built-in</td>
+            <td>SDK code</td>
+            <td>Hub scripts</td>
+            <td>CLI tasks</td>
+          </tr>
+          <tr>
+            <td><strong>Edge / Sensor memory footprint</strong></td>
+            <td class="reflow"><span class="yes">~15 MB</span> (Go) / ~150 KB lib (TS)</td>
+            <td>300&ndash;500 MB</td>
+            <td>1+ GB</td>
+            <td>500+ MB</td>
+            <td>Tiny (leaf)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="two-col">
+        <div class="card err-border">
+          <h3>Honest Gaps (And How We Close Them Fast)</h3>
+          <ul style="margin:4px 0 0;padding-left:16px;font-size:10.5px;color:var(--dim);display:flex;flex-direction:column;gap:4px;">
+            <li><strong>Connector count vs n8n:</strong> Don&rsquo;t hand-build 400 connectors &mdash; ship <code>mcp.call</code> + <code>http.request</code> + <code>via.task</code> and instantly bridge every MCP server (Redmine, Zammad, Gitea, GitHub, Slack).</li>
+            <li><strong>Visual editor (Reflow Studio):</strong> Build once in Svelte/TS backed directly by <code>reflow-ts</code> so live validation + dry-run runs right inside the browser &amp; <code>asd-manager</code>.</li>
+            <li><strong>Multi-runtime drift:</strong> Gate all 4 runtimes (<code>ts</code>, <code>kt</code>, <code>go</code>, <code>py</code>) in CI against one shared 50-fixture <code>reflow-spec/v1</code> conformance suite.</li>
+          </ul>
+        </div>
+
+        <div class="card ok-border">
+          <h3>Recommended 3-Step Rollout (Zero Rewrite)</h3>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:5px;">
+            <div style="display:flex;align-items:center;gap:9px;">
+              <img class="ic25" src="./assets/icons/light/config.webp" alt="Step 1" style="width:28px;height:28px;" />
+              <div style="font-size:10.5px;"><strong>Phase A (Now):</strong> Extract <code>packages/reflow-spec</code> (JSON Schema + 50 fixtures) &amp; build <code>packages/reflow-ts</code> (~1,500 LOC) directly inside SPATIA + <code>via</code> CLI.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:9px;">
+              <img class="ic25" src="./assets/icons/light/desktop.webp" alt="Step 2" style="width:28px;height:28px;" />
+              <div style="font-size:10.5px;"><strong>Phase B (Product):</strong> Add <code>target</code> + <code>trust</code> (2 optional fields) to <code>reflow-kt</code> and ship browser <strong>Reflow Studio</strong> inside Viaalink / <code>asd-manager</code>.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:9px;">
+              <img class="ic25" src="./assets/icons/light/raspberrypi.webp" alt="Step 3" style="width:28px;height:28px;" />
+              <div style="font-size:10.5px;"><strong>Phase C (Fleet &amp; Open Source):</strong> Ship 15 MB <code>reflow-go</code> sensor for NAS/relays/edge + promote open-source <code>reflow-spec/v1</code> + <code>reflow-py</code>.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-foot">
+    <span>Viaalink Suite &middot; Reflow v1 Mechanics Reference</span>
+    <span>End of Specification Booklet &middot; Interactive Simulator: reflow-mechanics.html</span>
+  </div>
+</section>
+
+</body>
+</html>

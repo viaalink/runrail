@@ -1,0 +1,107 @@
+{
+  "id": "spatia.dkz-studio-self-heal",
+  "version": 1,
+  "description": "Multi-machine self-heal for Digitale Kraamzorg Studio 502: probes CT 9003 & dev2 tunnels in parallel, verifies on Desktop RTX 5070 Ti (lock=gpu), suspends for ownerAnswer on Viaalink Mobile, releases hijacked tunnel, re-applies CT 9003 via.task, and verifies public HTTPS 200.",
+  "trigger": {
+    "on": "service.down",
+    "match": { "id": "dkz-studio", "status": "502" }
+  },
+  "nodes": [
+    {
+      "type": "host",
+      "id": "probe_local",
+      "op": "http.probe",
+      "target": "office:9003",
+      "trust": "T0",
+      "timeoutMs": 5000,
+      "config": { "url": "http://127.0.0.1:4300/healthz" }
+    },
+    {
+      "type": "host",
+      "id": "probe_tunnels",
+      "op": "mesh.tunnels",
+      "target": "dev2",
+      "trust": "T0",
+      "config": { "subdomain": "digitale-kraamzorg-studio" }
+    },
+    {
+      "type": "expr",
+      "id": "diagnose",
+      "inputs": ["local", "tunnels"],
+      "schemaId": "Diagnosis@1",
+      "expr": {
+        "hijack": {
+          "and": [
+            { "==": [{ "var": "local.status" }, 200] },
+            { "!=": [{ "var": "tunnels.holder" }, "office:9003"] }
+          ]
+        },
+        "culprit": { "var": "tunnels.holder" }
+      }
+    },
+    {
+      "type": "host",
+      "id": "brain3_verify",
+      "op": "spatia.brain",
+      "target": "desktop",
+      "trust": "T0",
+      "lock": "gpu",
+      "needs": ["gpu"],
+      "timeoutMs": 25000,
+      "ready": { "==": [{ "var": "diag.hijack" }, true] },
+      "config": { "role": "forensics", "model": "Foundation-Sec-8B-Reasoning" }
+    },
+    {
+      "type": "await",
+      "id": "ask_owner",
+      "schemaId": "Approval@1",
+      "awaiting": "approval",
+      "context": ["diag", "summary"]
+    },
+    {
+      "type": "host",
+      "id": "release_dev2",
+      "op": "mesh.release_tunnel",
+      "target": "dev2",
+      "trust": "T2",
+      "ready": { "==": [{ "var": "approval.ok" }, true] }
+    },
+    {
+      "type": "host",
+      "id": "reapply_ct9003",
+      "op": "via.task",
+      "target": "office:9003",
+      "trust": "T2",
+      "after": ["release_dev2"],
+      "ready": { "==": [{ "var": "approval.ok" }, true] },
+      "config": { "task": "digitale-kraamzorg-door" }
+    },
+    {
+      "type": "host",
+      "id": "verify_public",
+      "op": "http.probe",
+      "trust": "T0",
+      "after": ["reapply_ct9003"],
+      "retries": 2,
+      "retryDelayMs": 1500,
+      "config": { "url": "https://digitale-kraamzorg-studio.office.viaal.ink/healthz" }
+    }
+  ],
+  "edges": [
+    { "from": "probe_local", "to": "diagnose", "toPort": "local" },
+    { "from": "probe_tunnels", "to": "diagnose", "toPort": "tunnels" },
+    { "from": "diagnose", "to": "brain3_verify", "toPort": "diag" },
+    { "from": "diagnose", "to": "ask_owner", "toPort": "diag" },
+    { "from": "brain3_verify", "to": "ask_owner", "toPort": "summary" },
+    { "from": "ask_owner", "to": "release_dev2", "toPort": "approval" },
+    { "from": "ask_owner", "to": "reapply_ct9003", "toPort": "approval" }
+  ],
+  "targets": ["verify_public"],
+  "deliver": [
+    {
+      "node": "verify_public",
+      "expect": { "==": [{ "var": "status" }, 200] },
+      "because": "dkz-studio public HTTPS endpoint must return HTTP 200 after remediation"
+    }
+  ]
+}

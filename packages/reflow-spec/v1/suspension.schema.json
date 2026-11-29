@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viaal.ink/schemas/reflow/v1/suspension.schema.json",
+  "title": "Reflow Zero-Database Suspension Snapshot v1",
+  "type": "object",
+  "required": ["flowId", "version", "documentDigest", "resumeAt", "awaiting", "pins", "context"],
+  "properties": {
+    "flowId": { "type": "string" },
+    "version": { "type": "integer", "minimum": 1 },
+    "documentDigest": { "type": "string" },
+    "resumeAt": { "type": "string" },
+    "awaiting": { "enum": ["approval", "form", "webhook"] },
+    "pins": {
+      "type": "object",
+      "description": "Minimal upstream outputs strictly required by not-yet-run downstream nodes."
+    },
+    "context": {
+      "type": "object",
+      "description": "Human-readable context forwarded to Viaalink Mobile / SPATIA UI / webhook prompt."
+    },
+    "priorEvents": {
+      "type": "array",
+      "description": "Prior TraceEvents preserved for unbroken deterministic audit continuity."
+    }
+  }
+}

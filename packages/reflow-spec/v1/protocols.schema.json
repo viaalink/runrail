@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viaal.ink/schemas/reflow/v1/protocols.schema.json",
+  "title": "Reflow OpSpec & PortSpec Registry v1",
+  "type": "object",
+  "required": ["ops"],
+  "properties": {
+    "ops": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["op", "ports", "outputSchemaId"],
+        "properties": {
+          "op": { "type": "string" },
+          "description": { "type": "string" },
+          "trust": { "enum": ["T0", "T1", "T2", "T3"], "default": "T0" },
+          "ports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "schemaId"],
+              "properties": {
+                "name": { "type": "string" },
+                "schemaId": { "type": "string" },
+                "required": { "type": "boolean", "default": true },
+                "ownerAnswer": { "type": "boolean", "default": false }
+              }
+            }
+          },
+          "outputSchemaId": { "type": "string" },
+          "cardinality": { "enum": ["One", "Many"], "default": "One" }
+        }
+      }
+    }
+  }
+}

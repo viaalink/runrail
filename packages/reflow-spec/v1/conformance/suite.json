@@ -1,0 +1,383 @@
+{
+  "specVersion": "reflow-spec/v1",
+  "description": "Cross-language conformance suite. Every Reflow runtime (reflow-ts, reflow-kt, reflow-py, reflow-go) must pass all cases identically.",
+  "cases": [
+    {
+      "id": "01-happy-linear",
+      "description": "Linear host -> expr -> target produces deterministic path-ordered trace and balanced accounting.",
+      "flow": {
+        "id": "conf.happy-linear",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "fetch", "op": "mock.const", "config": { "value": { "status": 200, "ms": 12 } } },
+          { "type": "expr", "id": "check", "inputs": ["resp"], "expr": { "==": [{ "var": "resp.status" }, 200] } }
+        ],
+        "edges": [{ "from": "fetch", "to": "check", "toPort": "resp" }],
+        "targets": ["check"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "outputs": { "check": true },
+        "tracePaths": [[0], [1]],
+        "accountingBalanced": true
+      }
+    },
+    {
+      "id": "02-demand-driven-pruning",
+      "description": "Unreachable nodes not needed by targets are excluded from the plan and never run.",
+      "flow": {
+        "id": "conf.demand-prune",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "needed", "op": "mock.const", "config": { "value": "used" } },
+          { "type": "host", "id": "dead_branch", "op": "mock.fail", "config": { "message": "should never execute" } }
+        ],
+        "edges": [],
+        "targets": ["needed"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "outputs": { "needed": "used" },
+        "executedNodeIds": ["needed"]
+      }
+    },
+    {
+      "id": "03-cycle-rejected-statically",
+      "description": "Outer graph cycles are rejected in Phase 1 before any execution.",
+      "flow": {
+        "id": "conf.cycle",
+        "version": 1,
+        "nodes": [
+          { "type": "expr", "id": "a", "inputs": ["x"], "expr": { "var": "x" } },
+          { "type": "expr", "id": "b", "inputs": ["y"], "expr": { "var": "y" } }
+        ],
+        "edges": [
+          { "from": "a", "to": "b", "toPort": "y" },
+          { "from": "b", "to": "a", "toPort": "x" }
+        ],
+        "targets": ["b"]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "cycle_detected"
+      }
+    },
+    {
+      "id": "04-forged-owner-answer-rejected",
+      "description": "An expr node feeding an ownerAnswer=true port is statically rejected with decision_not_an_answer.",
+      "flow": {
+        "id": "conf.forged-approval",
+        "version": 1,
+        "nodes": [
+          { "type": "expr", "id": "spoof", "inputs": [], "expr": { "ok": true } },
+          { "type": "host", "id": "mutate", "op": "mock.t2_action", "trust": "T2" }
+        ],
+        "edges": [{ "from": "spoof", "to": "mutate", "toPort": "approval" }],
+        "targets": ["mutate"]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "decision_not_an_answer"
+      }
+    },
+    {
+      "id": "05-t2-without-owner-answer-rejected",
+      "description": "A T2 host node without an ownerAnswer await port is rejected unless standing grant exists.",
+      "flow": {
+        "id": "conf.t2-ungated",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "mutate", "op": "mock.t2_action", "trust": "T2" }
+        ],
+        "edges": [],
+        "targets": ["mutate"]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "missing_owner_answer"
+      }
+    },
+    {
+      "id": "06-missing-required-env-rejected",
+      "description": "Missing required env variable fails statically in Phase 1.",
+      "flow": {
+        "id": "conf.missing-env",
+        "version": 1,
+        "env": [{ "name": "API_TOKEN", "type": "Secret", "required": true }],
+        "nodes": [
+          { "type": "param", "id": "tok", "name": "API_TOKEN", "schemaId": "Secret@1" }
+        ],
+        "edges": [],
+        "targets": ["tok"]
+      },
+      "env": {},
+      "expect": {
+        "valid": false,
+        "errorCode": "missing_required_env"
+      }
+    },
+    {
+      "id": "07-ready-predicate-skip-and-propagation",
+      "description": "ready=false emits Skipped(PredicateFalse) and downstream required consumer emits Skipped(UpstreamSkipped), never null.",
+      "flow": {
+        "id": "conf.ready-skip",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "probe", "op": "mock.const", "config": { "value": { "healthy": true } } },
+          {
+            "type": "host",
+            "id": "restart",
+            "op": "mock.const",
+            "config": { "value": "restarted" },
+            "ready": { "==": [{ "var": "probe.healthy" }, false] }
+          },
+          {
+            "type": "expr",
+            "id": "after_restart",
+            "inputs": ["r"],
+            "expr": { "var": "r" }
+          }
+        ],
+        "edges": [
+          { "from": "probe", "to": "restart", "toPort": "probe" },
+          { "from": "restart", "to": "after_restart", "toPort": "r" }
+        ],
+        "targets": ["after_restart"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "nodeOutcomes": {
+          "probe": "Produced",
+          "restart": "Skipped:PredicateFalse",
+          "after_restart": "Skipped:UpstreamSkipped"
+        }
+      }
+    },
+    {
+      "id": "08-on-error-skip-propagates-upstream-failed",
+      "description": "onError=Skip records Failed on the node and UpstreamFailed on downstream consumers without crashing the run.",
+      "flow": {
+        "id": "conf.onerror-skip",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "flaky", "op": "mock.fail", "config": { "message": "boom" }, "onError": "Skip" },
+          { "type": "expr", "id": "consumer", "inputs": ["x"], "expr": { "var": "x" } }
+        ],
+        "edges": [{ "from": "flaky", "to": "consumer", "toPort": "x" }],
+        "targets": ["consumer"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "nodeOutcomes": {
+          "flaky": "Failed",
+          "consumer": "Skipped:UpstreamFailed"
+        }
+      }
+    },
+    {
+      "id": "09-await-suspend-minimal-pins-and-resume",
+      "description": "Await suspends with minimal pins (dropping values unneeded downstream), verifies documentDigest, and resumes cleanly.",
+      "flow": {
+        "id": "conf.suspend-resume",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "raw_logs", "op": "mock.const", "config": { "value": { "big": "dropped-from-pins" } } },
+          { "type": "expr", "id": "summary", "inputs": ["logs"], "expr": { "note": "safe to fix" } },
+          { "type": "await", "id": "ask", "schemaId": "Approval@1", "awaiting": "approval", "context": ["summary"] },
+          {
+            "type": "host",
+            "id": "apply",
+            "op": "mock.t2_action",
+            "trust": "T2",
+            "ready": { "==": [{ "var": "approval.ok" }, true] }
+          }
+        ],
+        "edges": [
+          { "from": "raw_logs", "to": "summary", "toPort": "logs" },
+          { "from": "summary", "to": "ask", "toPort": "summary" },
+          { "from": "summary", "to": "apply", "toPort": "summary" },
+          { "from": "ask", "to": "apply", "toPort": "approval" }
+        ],
+        "targets": ["apply"]
+      },
+      "resumeAnswer": { "ok": true, "actor": "owner@mobile" },
+      "expect": {
+        "valid": true,
+        "initialStatus": "Suspended",
+        "pinnedKeys": ["summary"],
+        "droppedFromPins": ["raw_logs"],
+        "resumedStatus": "Ok"
+      }
+    },
+    {
+      "id": "10-resume-rejects-mutated-document-digest",
+      "description": "Resuming a Suspension against a modified FlowDefinition fails with document_digest_mismatch.",
+      "flow": {
+        "id": "conf.digest-guard",
+        "version": 1,
+        "nodes": [
+          { "type": "await", "id": "ask", "schemaId": "Approval@1", "awaiting": "approval" },
+          { "type": "host", "id": "apply", "op": "mock.t2_action", "trust": "T2" }
+        ],
+        "edges": [{ "from": "ask", "to": "apply", "toPort": "approval" }],
+        "targets": ["apply"]
+      },
+      "expect": {
+        "valid": true,
+        "mismatchErrorCode": "document_digest_mismatch"
+      }
+    },
+    {
+      "id": "11-forEach-keyed-item-result",
+      "description": "forEach(Collect.Keyed) wraps each item in ItemResult@1 so one failing item never crashes healthy siblings.",
+      "flow": {
+        "id": "conf.foreach-keyed",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "hosts", "op": "mock.const", "config": { "value": ["dev2", "bad-host", "nas"] } },
+          {
+            "type": "forEach",
+            "id": "sweep",
+            "over": "items",
+            "collect": "Keyed",
+            "body": {
+              "nodes": [
+                { "type": "param", "id": "h", "name": "item", "schemaId": "Text@1" },
+                { "type": "host", "id": "ping", "op": "mock.ping_host", "onError": "Skip" }
+              ],
+              "edges": [{ "from": "h", "to": "ping", "toPort": "host" }],
+              "targets": ["ping"]
+            }
+          }
+        ],
+        "edges": [{ "from": "hosts", "to": "sweep", "toPort": "items" }],
+        "targets": ["sweep"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "keyedStatuses": { "dev2": "ok", "bad-host": "failed", "nas": "ok" }
+      }
+    },
+    {
+      "id": "12-repeat-bounded-stop-and-fail",
+      "description": "Bounded repeat exits early when whileTrue becomes false, and honors onExhausted=Stop or Fail when maxTurns reached.",
+      "flow": {
+        "id": "conf.repeat-bounded",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "init", "op": "mock.const", "config": { "value": { "count": 0 } } },
+          {
+            "type": "repeat",
+            "id": "inc_loop",
+            "seed": "seed",
+            "maxTurns": 5,
+            "whileTrue": { "<": [{ "var": "state.count" }, 3] },
+            "onExhausted": "Fail",
+            "body": {
+              "nodes": [
+                { "type": "param", "id": "st", "name": "state", "schemaId": "Counter@1" },
+                { "type": "expr", "id": "next", "inputs": ["st"], "expr": { "count": { "+": [{ "var": "st.count" }, 1] } } }
+              ],
+              "edges": [{ "from": "st", "to": "next", "toPort": "st" }],
+              "targets": ["next"]
+            }
+          }
+        ],
+        "edges": [{ "from": "init", "to": "inc_loop", "toPort": "seed" }],
+        "targets": ["inc_loop"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "outputs": { "inc_loop": { "count": 3 } }
+      }
+    },
+    {
+      "id": "13-deliver-ok-vs-partial-shortfalls",
+      "description": "Unmet deliver contract returns RunResult.Partial with human-readable shortfalls.",
+      "flow": {
+        "id": "conf.deliver-partial",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "verify", "op": "mock.const", "config": { "value": { "status": 502 } } }
+        ],
+        "edges": [],
+        "targets": ["verify"],
+        "deliver": [
+          {
+            "node": "verify",
+            "expect": { "==": [{ "var": "status" }, 200] },
+            "because": "Public endpoint must return HTTP 200 after remediation"
+          }
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Partial",
+        "shortfalls": ["Public endpoint must return HTTP 200 after remediation"]
+      }
+    },
+    {
+      "id": "14-secret-redaction-in-trace",
+      "description": "ParamType.Secret values are redacted from TraceEvent outputs while still passed to host ops.",
+      "flow": {
+        "id": "conf.secret-redact",
+        "version": 1,
+        "env": [{ "name": "API_KEY", "type": "Secret", "required": true }],
+        "nodes": [
+          { "type": "param", "id": "k", "name": "API_KEY", "schemaId": "Secret@1" }
+        ],
+        "edges": [],
+        "targets": ["k"]
+      },
+      "env": { "API_KEY": "sk-super-secret-value" },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "traceRedacted": true
+      }
+    },
+    {
+      "id": "15-resource-lock-serializes-and-call-only-timeout",
+      "description": "Two parallel nodes sharing lock='gpu' run serially without overlapping, and timeoutMs measures only call duration.",
+      "flow": {
+        "id": "conf.gpu-lock",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "brain2", "op": "mock.slow_gpu", "lock": "gpu", "timeoutMs": 120, "config": { "ms": 45 } },
+          { "type": "host", "id": "brain3", "op": "mock.slow_gpu", "lock": "gpu", "timeoutMs": 120, "config": { "ms": 45 } }
+        ],
+        "edges": [],
+        "targets": ["brain2", "brain3"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "maxConcurrentOnGpu": 1
+      }
+    },
+    {
+      "id": "16-deterministic-replay-matches-digests",
+      "description": "Replaying a saved Trace re-evaluates pure expr/deliver logic without invoking host ops and yields byte-identical output digests.",
+      "flow": {
+        "id": "conf.replay",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "probe", "op": "mock.const", "config": { "value": { "code": 200 } } },
+          { "type": "expr", "id": "ok", "inputs": ["p"], "expr": { "==": [{ "var": "p.code" }, 200] } }
+        ],
+        "edges": [{ "from": "probe", "to": "ok", "toPort": "p" }],
+        "targets": ["ok"]
+      },
+      "expect": {
+        "valid": true,
+        "replayIdentical": true
+      }
+    }
+  ]
+}

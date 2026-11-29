@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reflow v1 — Private Spec, Philosophy &amp; Interactive Mechanics · Viaalink</title>
+<style>
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("./assets/fonts/space-grotesk.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("./assets/fonts/ibm-plex-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./assets/fonts/ibm-plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./assets/fonts/ibm-plex-mono-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* ─── Viaalink Brand Tokens (Zero Amber Anywhere) ─── */
+:root {
+  --paper: #f6f3ee;
+  --surface: #ffffff;
+  --sunk: #efebe4;
+  --text: #13223a;
+  --dim: #5a6372;
+  --line: #e2ddd4;
+  --line-strong: #cfc7ba;
+  --accent: #d62828;
+  --accent-soft: rgba(214, 40, 40, 0.08);
+  --ok: #15945d;
+  --ok-soft: rgba(21, 148, 93, 0.09);
+  --navy: #13223a;
+  --navy-soft: rgba(19, 34, 58, 0.06);
+  --code-bg: #13223a;
+  --code-fg: #f6f3ee;
+  --shadow-card: 0 1px 2px rgba(19, 34, 58, 0.04), 0 8px 24px rgba(19, 34, 58, 0.05);
+  --ic-shadow: drop-shadow(0 8px 10px rgba(12, 43, 69, 0.22));
+  --display: "Space Grotesk", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+html[data-theme="dark"] {
+  --paper: #0e1626;
+  --surface: #17243a;
+  --sunk: #13203a;
+  --text: #f6f3ee;
+  --dim: #9ba8bd;
+  --line: #253654;
+  --line-strong: #354b73;
+  --accent: #ff6b6b;
+  --accent-soft: rgba(255, 107, 107, 0.14);
+  --ok: #2fbf7f;
+  --ok-soft: rgba(47, 191, 127, 0.14);
+  --navy: #f6f3ee;
+  --navy-soft: rgba(246, 243, 238, 0.08);
+  --code-bg: #0a101d;
+  --code-fg: #f6f3ee;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 28px rgba(0, 8, 24, 0.45);
+  --ic-shadow: drop-shadow(0 10px 14px rgba(0, 8, 24, 0.65));
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 15px;
+  line-height: 1.58;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ic25 {
+  display: inline-block;
+  object-fit: contain;
+  filter: var(--ic-shadow);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+  user-select: none;
+  pointer-events: none;
+}
+html[data-theme="light"] .only-dark { display: none !important; }
+html[data-theme="dark"] .only-light { display: none !important; }
+
+/* ─── Private Status Ribbon ─── */
+.private-ribbon {
+  background: var(--navy);
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 7px 24px;
+}
+html[data-theme="dark"] .private-ribbon {
+  background: #0a101d;
+  color: #f6f3ee;
+  border-bottom: 1px solid var(--line);
+}
+.private-ribbon-inner {
+  max-width: 1380px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.private-ribbon a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ─── Top Bar ─── */
+header.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 11px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.brand-group { display: flex; align-items: center; gap: 12px; }
+.brand-wordmark { height: 23px; width: auto; display: block; }
+.brand-divider { width: 1px; height: 22px; background: var(--line-strong); }
+.brand-title { font-family: var(--display); font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+.brand-badge {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: var(--ok);
+  border: 1px solid color-mix(in srgb, var(--ok) 35%, transparent);
+}
+.nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.nav-links a {
+  text-decoration: none;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 9px;
+  border-radius: 8px;
+  transition: background 0.15s, color 0.15s;
+}
+.nav-links a:hover { background: var(--sunk); color: var(--text); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.12s ease, border-color 0.15s, background 0.15s;
+}
+.btn:hover { border-color: var(--text); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--navy); color: var(--paper); border-color: var(--navy); }
+.btn.ok { background: var(--ok); color: #ffffff; border-color: var(--ok); }
+.btn.danger { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ─── Layout ─── */
+main { max-width: 1380px; margin: 0 auto; padding: 30px 24px 80px; }
+section { margin-bottom: 58px; scroll-margin-top: 76px; }
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+h1 { font-family: var(--display); font-size: clamp(28px, 3.4vw, 42px); line-height: 1.12; letter-spacing: -0.03em; margin: 0 0 12px; }
+h2 { font-family: var(--display); font-size: 25px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 8px; }
+h3 { font-family: var(--display); font-size: 17px; line-height: 1.25; margin: 0 0 6px; }
+.lead { font-size: 15.5px; color: var(--dim); max-width: 880px; margin: 0; }
+code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--sunk);
+}
+
+/* ─── Cards & Grids ─── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: var(--shadow-card);
+}
+.card.ok-left { border-left: 4px solid var(--ok); }
+.card.err-left { border-left: 4px solid var(--accent); }
+.card.navy-left { border-left: 4px solid var(--text); }
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
+@media (max-width: 1020px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sunk);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.pill.ok { background: var(--ok-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); color: var(--ok); }
+.pill.danger { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--accent); }
+.hero-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+/* ─── Hero IconFlow ─── */
+.iconflow { position: relative; padding: 18px 0 6px; margin-top: 18px; border-top: 1px solid var(--line); }
+.iconflow::before {
+  content: "";
+  position: absolute;
+  left: 7%; right: 7%; top: 62px; height: 3px; border-radius: 3px;
+  background: repeating-linear-gradient(90deg, var(--line-strong) 0 10px, transparent 10px 20px);
+}
+.iconflow-packet {
+  position: absolute; top: 57px; left: 8%; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent);
+  animation: packetTravel 7.5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+.iconflow-packet.p2 { animation-delay: -3.75s; }
+@keyframes packetTravel {
+  0% { left: 8%; opacity: 0; }
+  8%, 90% { opacity: 1; }
+  100% { left: 90%; opacity: 0; }
+}
+.iconflow-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.iconflow-step { text-align: center; padding: 0 6px; }
+.iconflow-art { width: 82px; height: 82px; margin: 0 auto 10px; display: grid; place-items: center; }
+.iconflow-art img { width: 78px; height: 78px; }
+.iconflow-step:hover .iconflow-art img { transform: translateY(-6px) scale(1.07); }
+.iconflow-step .step-num { font-family: var(--mono); font-size: 10.5px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+.iconflow-step b { display: block; font-family: var(--display); font-size: 14.5px; margin: 2px 0 3px; }
+.iconflow-step span { display: block; font-size: 12px; color: var(--dim); line-height: 1.35; }
+@media (max-width: 1060px) {
+  .iconflow-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .iconflow::before, .iconflow-packet { display: none; }
+}
+
+/* ─── Simulator ─── */
+.sim-shell { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-card); }
+.sim-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 13px 18px; background: var(--sunk); border-bottom: 1px solid var(--line); }
+.scenario-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab-btn {
+  font-family: var(--body); font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 9px;
+  border: 1px solid transparent; background: transparent; color: var(--dim); cursor: pointer;
+}
+.tab-btn:hover { color: var(--text); background: var(--surface); }
+.tab-btn.active { background: var(--surface); color: var(--text); border-color: var(--line-strong); }
+.sim-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.step-counter { font-family: var(--mono); font-size: 12px; color: var(--dim); padding: 4px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
+
+.sim-body { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(350px, 0.95fr); min-height: 600px; }
+@media (max-width: 1060px) { .sim-body { grid-template-columns: 1fr; } }
+
+.canvas-pane {
+  padding: 18px; border-right: 1px solid var(--line);
+  background: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--line-strong) 45%, transparent) 1px, transparent 0);
+  background-size: 22px 22px; display: flex; flex-direction: column; gap: 12px;
+}
+.phase-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.phase-chip { font-family: var(--mono); font-size: 11px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--dim); text-align: center; }
+.phase-chip.done { border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+.phase-chip.active { border-color: var(--text); background: var(--navy); color: var(--paper); font-weight: 600; }
+.phase-chip.error { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+.narration-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.narration-bar.state-ok { border-left: 4px solid var(--ok); }
+.narration-bar.state-await { border-left: 4px solid var(--accent); }
+.narration-bar.state-err { border-left: 4px solid var(--accent); background: var(--accent-soft); }
+.narration-bar.state-run { border-left: 4px solid var(--text); }
+.narration-title { font-family: var(--display); font-weight: 700; font-size: 14.5px; }
+.narration-desc { font-size: 13px; color: var(--dim); margin-top: 2px; }
+
+.owner-prompt {
+  display: none; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 13px 16px; border-radius: 13px; background: var(--surface); border: 1.5px solid var(--accent);
+}
+.owner-prompt.visible { display: flex; }
+.owner-prompt-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 240px; }
+.owner-prompt-left img { width: 44px; height: 44px; }
+
+.dag-stage { position: relative; width: 100%; height: 425px; overflow: auto; border-radius: 14px; background: color-mix(in srgb, var(--surface) 84%, transparent); border: 1px solid var(--line); }
+.dag-inner { position: relative; width: 780px; height: 416px; margin: 0 auto; }
+svg.dag-edges { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.edge-path { fill: none; stroke: var(--line-strong); stroke-width: 2; stroke-dasharray: 6 5; }
+.edge-path.active { stroke: var(--text); stroke-width: 2.6; stroke-dasharray: 8 5; animation: dashMove 1.1s linear infinite; }
+.edge-path.ok { stroke: var(--ok); stroke-width: 2.3; stroke-dasharray: none; }
+.edge-path.err { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 6 4; animation: dashMove 0.7s linear infinite; }
+.edge-path.skip { stroke: var(--line-strong); stroke-width: 1.6; stroke-dasharray: 3 6; opacity: 0.6; }
+@keyframes dashMove { from { stroke-dashoffset: 26; } to { stroke-dashoffset: 0; } }
+.edge-label { font-family: var(--mono); font-size: 10px; fill: var(--dim); text-anchor: middle; }
+.edge-label.err { fill: var(--accent); font-weight: 600; }
+
+.dag-node {
+  position: absolute; width: 172px; padding: 10px 11px; border-radius: 13px;
+  background: var(--surface); border: 1.5px solid var(--line-strong);
+  box-shadow: 0 3px 10px rgba(19, 34, 58, 0.06); cursor: pointer; text-align: left;
+  transition: transform 0.2s ease, border-color 0.2s, box-shadow 0.2s;
+}
+.dag-node:hover { transform: translateY(-2px); border-color: var(--text); }
+.dag-node.selected { border-color: var(--text); box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 16%, transparent); }
+.dag-node.st-ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 4%, var(--surface)); }
+.dag-node.st-await { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, var(--surface)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
+.dag-node.st-error { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+.dag-node.st-skipped { opacity: 0.62; border-style: dashed; }
+.node-top { display: flex; align-items: center; gap: 9px; }
+.node-icon { width: 38px; height: 38px; flex-shrink: 0; display: grid; place-items: center; }
+.node-icon img { width: 36px; height: 36px; }
+.node-meta { min-width: 0; flex: 1; }
+.node-kind { font-family: var(--mono); font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+.node-id { font-family: var(--display); font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node-sub { font-family: var(--mono); font-size: 10.5px; color: var(--dim); margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.status-dot { font-family: var(--mono); font-size: 9.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--sunk); color: var(--dim); }
+.status-dot.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.status-dot.err { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.status-dot.run { background: var(--navy); color: var(--paper); border-color: transparent; }
+
+/* ─── Inspector ─── */
+.inspector-pane { display: flex; flex-direction: column; background: var(--surface); min-height: 0; }
+.inspector-tabs { display: flex; border-bottom: 1px solid var(--line); background: var(--sunk); padding: 0 10px; gap: 2px; }
+.itab { font-family: var(--mono); font-size: 11.5px; font-weight: 600; padding: 11px 11px; border: none; border-bottom: 2px solid transparent; background: transparent; color: var(--dim); cursor: pointer; }
+.itab:hover { color: var(--text); }
+.itab.active { color: var(--text); border-bottom-color: var(--accent); }
+.inspector-content { padding: 16px; overflow-y: auto; flex: 1; max-height: 590px; }
+
+.trace-list { display: flex; flex-direction: column; gap: 8px; }
+.trace-item { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--paper); }
+.trace-item.ok { border-left: 3px solid var(--ok); }
+.trace-item.err { border-left: 3px solid var(--accent); }
+.trace-item.skip { border-left: 3px solid var(--line-strong); opacity: 0.78; }
+.trace-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11.5px; }
+.trace-path { font-weight: 600; }
+.trace-body { font-size: 12.5px; color: var(--dim); margin-top: 4px; }
+
+pre.code-block {
+  margin: 0; padding: 13px 14px; border-radius: 11px; background: var(--code-bg); color: var(--code-fg);
+  font-family: var(--mono); font-size: 11.8px; line-height: 1.5; overflow-x: auto;
+  border: 1px solid color-mix(in srgb, var(--line-strong) 40%, transparent);
+}
+.code-label { font-family: var(--mono); font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); margin: 12px 0 6px; }
+.code-label:first-child { margin-top: 0; }
+
+/* ─── Timeline / Lineage ─── */
+.timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 16px; }
+.tl-item { background: var(--surface); border: 1px solid var(--line); border-radius: 13px; padding: 14px 16px; }
+.tl-ver { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--accent); }
+.tl-item b { display: block; font-family: var(--display); font-size: 15px; margin: 3px 0 4px; }
+.tl-item p { margin: 0; font-size: 12.8px; color: var(--dim); }
+
+/* ─── Tables ─── */
+.table-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 15px; overflow: auto; box-shadow: var(--shadow-card); margin-top: 16px; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.cmp th, table.cmp td { padding: 11px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.cmp th { font-family: var(--display); font-size: 13px; background: var(--sunk); }
+table.cmp tr:last-child td { border-bottom: none; }
+table.cmp td.col-reflow { background: var(--ok-soft); font-weight: 500; }
+.yes { color: var(--ok); font-weight: 700; }
+.no { color: var(--accent); font-weight: 700; }
+
+/* ─── Primitives ─── */
+.prim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; margin-top: 18px; }
+.prim-card { background: var(--surface); border: 1px solid var(--line); border-radius: 15px; padding: 18px; box-shadow: var(--shadow-card); display: flex; flex-direction: column; gap: 11px; }
+.prim-head { display: flex; align-items: center; gap: 14px; }
+.prim-head img { width: 54px; height: 54px; flex-shrink: 0; }
+.prim-card:hover .prim-head img { transform: translateY(-4px) scale(1.06); }
+.prim-tag { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--accent); }
+.prim-desc { font-size: 13.5px; color: var(--dim); margin: 0; }
+
+/* ─── Icon feature card ─── */
+.feat-card { background: var(--surface); border: 1px solid var(--line); border-radius: 15px; padding: 18px 20px; box-shadow: var(--shadow-card); }
+.feat-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.feat-head img { width: 46px; height: 46px; flex-shrink: 0; }
+.feat-card p, .feat-card li { font-size: 13.5px; color: var(--dim); }
+.feat-card ul { margin: 8px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+
+footer {
+  margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  font-size: 12.5px; color: var(--dim);
+}
+</style>
+</head>
+<body>
+
+<div class="private-ribbon">
+  <div class="private-ribbon-inner">
+    <span>PRIVATE PRE-RELEASE SPEC PORTAL &middot; <strong>viaalink/reflow</strong> (GitHub Private) &middot; 16/16 Conformance Fixtures Passing</span>
+    <span>
+      <a href="./reflow-mechanics.pdf" target="_blank">Download 5-Page PDF</a> &middot;
+      <a href="/spec/v1/flow.schema.json" target="_blank">flow.schema.json</a> &middot;
+      <a href="/spec/v1/conformance/suite.json" target="_blank">conformance/suite.json</a>
+    </span>
+  </div>
+</div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <img class="brand-wordmark only-light" src="./assets/brand/logo-wordmark.svg" alt="Viaalink" />
+      <img class="brand-wordmark only-dark" src="./assets/brand/logo-wordmark-dark.svg" alt="Viaalink" />
+      <span class="brand-divider"></span>
+      <span class="brand-title">Reflow</span>
+      <span class="brand-badge">reflow-spec/v1 · PRIVATE</span>
+    </div>
+    <nav class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#simulator">Live Simulator</a>
+      <a href="#philosophy">Philosophy &amp; Lineage</a>
+      <a href="#primitives">7 Primitives</a>
+      <a href="#mcp">100+ MCPs</a>
+      <a href="#developers">Developers</a>
+      <a href="#roadmap">Compare &amp; Studio</a>
+      <a class="btn" href="./reflow-mechanics.pdf" target="_blank">PDF Booklet</a>
+      <button class="btn" id="themeToggle" type="button">Dark mode</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ═══════════════════ 1. OVERVIEW & 6-PHASE LIFECYCLE ═══════════════════ -->
+  <section id="overview">
+    <div class="card">
+      <div class="eyebrow">Pure, Replayable, Auditable Document Logic &middot; Zero Weak Spots in v1</div>
+      <h1>One static JSON contract. Four runtimes. Built to power Reflow Studio.</h1>
+      <p class="lead">
+        This private spec portal transfers <strong>all</strong> Reflow knowledge &mdash; the canonical <code>reflow-spec/v1</code> schemas, 16-fixture cross-language conformance suite, <code>@viaalink/reflow</code> TypeScript engine, <code>@viaalink/reflow-mcp</code> auto-safety bridge, <code>@viaalink/reflow-triggers</code>, full developer philosophy, and lineage &mdash; so we can review it cleanly before adapting SPATIA and the rest of the Viaalink Suite.
+      </p>
+      <div class="hero-pills">
+        <span class="pill ok">16 / 16 Cross-Language Conformance Cases Passing</span>
+        <span class="pill ok">Accounting Conservation: entered == left + dropped</span>
+        <span class="pill danger">Unforgeable ownerAnswer (decision_not_an_answer)</span>
+        <span class="pill">Zero-DB Suspension + Deterministic Replay</span>
+        <span class="pill">Drop-In mcp.json (1,000+ MCPs + 85 Viaalink Tools)</span>
+      </div>
+
+      <div class="iconflow" aria-label="Reflow 6-Phase Execution Lifecycle">
+        <span class="iconflow-packet" aria-hidden="true"></span>
+        <span class="iconflow-packet p2" aria-hidden="true"></span>
+        <div class="iconflow-grid">
+          <div class="iconflow-step">
+            <div class="iconflow-art">
+              <img class="ic25 only-light" src="./assets/icons/light/shield.webp" alt="Validate" />
+              <img class="ic25 only-dark" src="./assets/icons/dark/shield.webp" alt="Validate" />
+            </div>
+            <div class="step-num">Phase 1</div>
+            <b>Static Validate</b>
+            <span>Reject bad ports, cycles, missing env &amp; forged approvals before run</span>
+          </div>
+          <div class="iconflow-step">
+            <div class="iconflow-art">
+              <img class="ic25 only-light" src="./assets/icons/light/config.webp" alt="Plan" />
+              <img class="ic25 only-dark" src="./assets/icons/dark/config.webp" alt="Plan" />
+            </div>
+            <div class="step-num">Phase 2</div>
+            <b>Demand Plan</b>
+            <span>Prune unreachable nodes; assign seq &amp; Shapes.document digest</span>
+          </div>
+          <div class="iconflow-step">
+            <div class="iconflow-art">
+              <img class="ic25 only-light" src="./assets/icons/light/lock.webp" alt="Needs" />
+              <img class="ic25 only-dark" src="./assets/icons/dark/lock.webp" alt="Needs" />
+            </div>
+            <div class="step-num">Phase 3</div>
+            <b>Acquire Needs</b>
+            <span>Reserve gpu, asr, mesh or tunnel locks without starving timeouts</span>
+          </div>
+          <div class="iconflow-step">
+            <div class="iconflow-art">
+              <img class="ic25 only-light" src="./assets/icons/light/cicd.webp" alt="Execute" />
+              <img class="ic25 only-dark" src="./assets/icons/dark/cicd.webp" alt="Execute" />
+            </div>
+            <div class="step-num">Phase 4</div>
+            <b>DAG Execute</b>
+            <span>Parallel T0 probes, ready gates, bounded repeat &amp; keyed forEach</span>
+          </div>
+          <div class="iconflow-step">
+            <div class="iconflow-art">
+              <img class="ic25 only-light" src="./assets/icons/light/phone.webp" alt="Suspend" />
+              <img class="ic25 only-dark" src="./assets/icons/dark/phone.webp" alt="Suspend" />
+            </div>
+            <div class="step-num">Phase 5</div>
+            <b>Suspend / Resume</b>
+            <span>Freeze minimal pins + digest; wait hours for Viaalink Mobile</span>
+          </div>
+          <div class="iconflow-step">
+            <div class="iconflow-art">
+              <img class="ic25 only-light" src="./assets/icons/light/report.webp" alt="Deliver" />
+              <img class="ic25 only-dark" src="./assets/icons/dark/report.webp" alt="Deliver" />
+            </div>
+            <div class="step-num">Phase 6</div>
+            <b>Account &amp; Deliver</b>
+            <span>Check entered==left+dropped, deliver contracts &amp; SHA-256 Trace</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- All 4 Weak Spots Closed in Release 1 -->
+      <div class="grid-4" style="margin-top:22px;">
+        <div class="feat-card" style="box-shadow:none;background:var(--paper);">
+          <div class="feat-head">
+            <img class="ic25 only-light" src="./assets/icons/light/key.webp" alt="Spec" />
+            <img class="ic25 only-dark" src="./assets/icons/dark/key.webp" alt="Spec" />
+            <div><span class="pill ok">@viaalink/reflow-spec</span><h3 style="margin-top:4px;">Contract + Suite</h3></div>
+          </div>
+          <p style="margin:0;">4 canonical JSON Schemas + 16 executable conformance fixtures so TS, Kotlin, Python &amp; Go never drift.</p>
+        </div>
+        <div class="feat-card" style="box-shadow:none;background:var(--paper);">
+          <div class="feat-head">
+            <img class="ic25 only-light" src="./assets/icons/light/desktop.webp" alt="TS Engine" />
+            <img class="ic25 only-dark" src="./assets/icons/dark/desktop.webp" alt="TS Engine" />
+            <div><span class="pill ok">@viaalink/reflow</span><h3 style="margin-top:4px;">Zero-Dep Engine</h3></div>
+          </div>
+          <p style="margin:0;">Installable Bun/TS library + CLI with Replay mode, Accounting conservation, minimal Suspension &amp; Mermaid export.</p>
+        </div>
+        <div class="feat-card" style="box-shadow:none;background:var(--paper);">
+          <div class="feat-head">
+            <img class="ic25 only-light" src="./assets/icons/light/mcp-a.webp" alt="MCP" />
+            <img class="ic25 only-dark" src="./assets/icons/dark/mcp-a.webp" alt="MCP" />
+            <div><span class="pill ok">@viaalink/reflow-mcp</span><h3 style="margin-top:4px;">Drop-In mcp.json</h3></div>
+          </div>
+          <p style="margin:0;">Auto-syncs <code>tools/list</code> into static <code>PortSpec</code>s and enforces <code>T2 + ownerAnswer</code> on destructive tools.</p>
+        </div>
+        <div class="feat-card" style="box-shadow:none;background:var(--paper);">
+          <div class="feat-head">
+            <img class="ic25 only-light" src="./assets/icons/light/relay.webp" alt="Triggers" />
+            <img class="ic25 only-dark" src="./assets/icons/dark/relay.webp" alt="Triggers" />
+            <div><span class="pill ok">@viaalink/reflow-triggers</span><h3 style="margin-top:4px;">Events &amp; via.task</h3></div>
+          </div>
+          <p style="margin:0;">Declarative <code>trigger: { on, match }</code> router, cron matcher, webhook bridge &amp; allowlisted <code>via.yaml</code> executor.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 2. INTERACTIVE ENGINE SIMULATOR ═══════════════════ -->
+  <section id="simulator">
+    <div class="eyebrow">Reflow Studio Preview &middot; Interactive Mechanics Sandbox</div>
+    <h2>Step through the live Reflow engine</h2>
+    <p class="lead" style="margin-bottom:18px;">
+      Pick a scenario, press <strong>Step &rarr;</strong> or <strong>Auto-Play</strong>, and click any node to inspect its real Kotlin <code>Flow.kt</code> definition alongside <code>reflow-spec/v1</code> JSON, live <code>TraceEvent.path</code>, and <code>Suspension</code> state.
+    </p>
+
+    <div class="sim-shell">
+      <div class="sim-toolbar">
+        <div class="scenario-tabs" role="tablist">
+          <button class="tab-btn active" data-scenario="dkz" type="button">1. dkz-studio 502 Self-Heal (Suspend &amp; Resume)</button>
+          <button class="tab-btn" data-scenario="forge" type="button">2. Forged Approval Blocked (decision_not_an_answer)</button>
+          <button class="tab-btn" data-scenario="repeat" type="button">3. Bounded repeat + forEach + ready Skip</button>
+        </div>
+        <div class="sim-controls">
+          <span class="step-counter" id="accountingBadge">entered == left + dropped</span>
+          <span class="step-counter" id="stepCounter">Step 1 / 9</span>
+          <button class="btn primary" id="btnStep" type="button">Step &rarr;</button>
+          <button class="btn" id="btnPlay" type="button">Auto-Play</button>
+          <button class="btn" id="btnReset" type="button">Reset</button>
+        </div>
+      </div>
+
+      <div class="sim-body">
+        <div class="canvas-pane">
+          <div class="phase-strip" id="phaseStrip"></div>
+          <div class="narration-bar state-run" id="narrationBar">
+            <div>
+              <div class="narration-title" id="narrationTitle">Ready</div>
+              <div class="narration-desc" id="narrationDesc">Press Step or Auto-Play.</div>
+            </div>
+          </div>
+          <div class="owner-prompt" id="ownerPrompt">
+            <div class="owner-prompt-left">
+              <img class="ic25 only-light" src="./assets/icons/light/phone.webp" alt="Viaalink Mobile" />
+              <img class="ic25 only-dark" src="./assets/icons/dark/phone.webp" alt="Viaalink Mobile" />
+              <div>
+                <div style="font-family:var(--display);font-weight:700;font-size:14.5px;color:var(--accent)">
+                  Paused at await(ownerAnswer) &middot; Waiting on Viaalink Mobile / SPATIA UI
+                </div>
+                <div style="font-size:12.5px;color:var(--dim);margin-top:2px;">
+                  Minimal <code>pins</code> + <code>documentDigest</code> persisted. Process can sleep or restart safely. Choose how to resume:
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn ok" id="btnApprove" type="button">Approve on Phone</button>
+              <button class="btn danger" id="btnDeny" type="button">Deny</button>
+            </div>
+          </div>
+
+          <div class="dag-stage">
+            <div class="dag-inner" id="dagInner">
+              <svg class="dag-edges" id="dagEdges" viewBox="0 0 780 416"></svg>
+              <div id="dagNodes"></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="inspector-pane">
+          <div class="inspector-tabs">
+            <button class="itab active" data-itab="trace" type="button">Live Trace</button>
+            <button class="itab" data-itab="suspension" type="button">Suspension</button>
+            <button class="itab" data-itab="code" type="button">Code = Docs</button>
+            <button class="itab" data-itab="json" type="button">Flow JSON</button>
+          </div>
+          <div class="inspector-content" id="inspectorContent"></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 3. PHILOSOPHY, LINEAGE & DEVELOPERS ═══════════════════ -->
+  <section id="philosophy">
+    <div class="eyebrow">Full Knowledge Transfer &middot; Pure, Replayable, Auditable Document Logic</div>
+    <h2>Philosophy, Building Blocks &amp; The Lineage Behind Reflow</h2>
+    <p class="lead">
+      Why Reflow exists, where its boundary is, why developers adopt it without fighting overhead, and the real multi-year engineering history across <code>v0</code>&ndash;<code>v4</code>, <code>reflow-py</code>, <code>reflow-kt</code>, and <code>reflow-ts</code>.
+    </p>
+
+    <div class="grid-3">
+      <div class="feat-card">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/shield.webp" alt="Six Promises" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/shield.webp" alt="Six Promises" />
+          <h3>6 Promises Every Engine Owes</h3>
+        </div>
+        <ul>
+          <li><strong>Plan once before running</strong> &mdash; never rediscovered mid-flight.</li>
+          <li><strong>Validation is its own phase</strong> &mdash; errors before step 0, not stack traces at step 7.</li>
+          <li><strong>Outcomes, never nulls</strong> &mdash; every skip names its <code>SkipReason</code>.</li>
+          <li><strong>Conservation (<code>Accounting</code>)</strong> &mdash; <code>entered == left + dropped</code> built into the engine.</li>
+          <li><strong>Demand-driven pruning</strong> &mdash; unreachable nodes never execute.</li>
+          <li><strong>Replayable Trace</strong> &mdash; structural <code>path</code> + SHA-256 <code>Digest</code> per output.</li>
+        </ul>
+      </div>
+
+      <div class="feat-card">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/container.webp" alt="Building Blocks" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/container.webp" alt="Building Blocks" />
+          <h3>The Overhead Boundary &amp; Building Blocks</h3>
+        </div>
+        <p><strong>Honest rule:</strong> Never put a 15-line pure function inside Reflow. Put Reflow strictly at the <em>orchestration boundary</em> (APIs, MCP, GPUs, retries, human approvals, compliance audit).</p>
+        <ul>
+          <li><strong>Leaf Host Ops (code):</strong> dumb 40-line functions &mdash; zero retry/lock/approval boilerplate.</li>
+          <li><strong>Flow JSON (wiring):</strong> engine owns locks, timeouts, gates, suspend/resume, and audit.</li>
+          <li><strong><code>NodeDef.Call</code>:</strong> every verified flow becomes a reusable block in <strong>Reflow Studio</strong>.</li>
+        </ul>
+      </div>
+
+      <div class="feat-card">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/ai-a.webp" alt="AI Safe IR" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/ai-a.webp" alt="AI Safe IR" />
+          <h3>Built for the AI-Agent Era</h3>
+        </div>
+        <p>Letting an LLM author raw n8n JS nodes or arbitrary shell scripts is unsafe. Reflow is a <strong>safe Intermediate Representation (IR)</strong>:</p>
+        <ul>
+          <li><strong>No <code>eval()</code>:</strong> <code>expr</code> is pure sandboxed JSONLogic.</li>
+          <li><strong>No infinite loops:</strong> outer cycles rejected; <code>repeat</code> requires <code>maxTurns</code>.</li>
+          <li><strong>No forged approvals:</strong> <code>decision_not_an_answer</code> catches AI spoofing statically.</li>
+          <li><strong>Self-correcting feedback:</strong> Phase 1 error codes let LLMs fix flows before execution.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Lineage Timeline -->
+    <div style="margin-top:26px;">
+      <div class="eyebrow">Real Engineering Lineage &amp; Credits</div>
+      <h3>Five Generations of Production Lessons (v0 &rarr; v4 &rarr; reflow-spec/v1)</h3>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-ver">v0 &middot; Retired 2026-09-12</div>
+          <b>Annotation-Derived Prototype</b>
+          <p>Derived graph from Python annotations. Preserved in <code>reflow-py/museum/</code> with the two one-line bugs that proved why static validation &amp; explicit outcomes are mandatory.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-ver">v1 &middot; WeMeet Production</div>
+          <b>Hand-Declared Relations</b>
+          <p>Original production engine. <strong>Designed by Kelvin R. Wuite</strong>, <strong>programmed by Max Sukhorukov</strong>.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-ver">v1.1 &ndash; v3 &middot; Joint Design</div>
+          <b>Derived Tree &amp; Unified Vision</b>
+          <p><strong>Alex Brechko</strong> carried v1.1 &amp; v2 in production; <strong>Kelvin R. Wuite, Max Sukhorukov &amp; Alex Brechko</strong> jointly designed v3.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-ver">v1 Kotlin &middot; reflow-kt</div>
+          <b>Document-as-Source-of-Truth</b>
+          <p>Built by <strong>Kelvin R. Wuite</strong> inside Viaalink Android: serialisable JSON flows, <code>ownerAnswer</code>, <code>Accounting</code>, minimal <code>Suspension</code>, bounded <code>Repeat</code>, <code>Deliver</code>.</p>
+        </div>
+        <div class="tl-item">
+          <div class="tl-ver">v4 Python &middot; reflow-py</div>
+          <b>Code-First Returns Harder</b>
+          <p>Carried Kotlin&rsquo;s lessons back to Python: outcomes instead of nulls, static validation, stable level planning, re-entrant components.</p>
+        </div>
+        <div class="tl-item" style="border-color:var(--ok);background:var(--ok-soft);">
+          <div class="tl-ver" style="color:var(--ok);">NOW &middot; viaalink/reflow v1</div>
+          <b>The Canonical Contract + Studio Core</b>
+          <p>The missing asset both READMEs named: canonical JSON schemas, 16-case conformance suite, <code>reflow-ts</code>, <code>reflow-mcp</code>, <code>reflow-triggers</code>, and this private spec portal.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Family Table: Code-First vs Document-First -->
+    <div class="table-wrap" style="margin-top:20px;">
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th>Authoring Model</th>
+            <th><code>reflow-py</code> (Code-First)</th>
+            <th><code>reflow-kt</code> / <code>reflow-ts</code> / <code>reflow-go</code> (Document-First)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Source of truth</strong></td><td>Python class type annotations</td><td class="col-reflow">Explicit <code>FlowDefinition</code> JSON document</td></tr>
+          <tr><td><strong>Audience</strong></td><td>Backend teams authoring pipelines in Python with mypy</td><td class="col-reflow">Products, visual editors (<strong>Reflow Studio</strong>), SPATIA, multi-device mesh, AI-authored flows</td></tr>
+          <tr><td><strong>Shared contract</strong></td><td>Consumes <code>reflow-spec/v1</code> conformance fixtures</td><td class="col-reflow">Authors, validates, suspends, replays &amp; executes <code>reflow-spec/v1</code> identically</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 4. 7 PRIMITIVES & CONFORMANCE SUITE ═══════════════════ -->
+  <section id="primitives">
+    <div class="eyebrow">Code Is The Documentation &middot; Flow.kt &harr; flow.schema.json &harr; reflow-ts</div>
+    <h2>The 7 Reflow Node Primitives &amp; 16-Fixture Conformance Gate</h2>
+    <p class="lead">
+      Every workflow compiles down to these 7 sealed types (only +2 optional fields <code>target</code> &amp; <code>trust</code> added to <code>NodeDef.Host</code> so existing Android digests stay byte-identical).
+    </p>
+    <div class="prim-grid" id="primGrid"></div>
+
+    <div class="card" style="margin-top:20px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <div>
+          <div class="eyebrow">Weak Spot #2 Eliminated &middot; CI Gate for TS, Kotlin, Python &amp; Go</div>
+          <h3>16 Executable Conformance Fixtures (<code>packages/reflow-spec/v1/conformance/suite.json</code>)</h3>
+        </div>
+        <a class="btn" href="/spec/v1/conformance/suite.json" target="_blank">Inspect Raw suite.json</a>
+      </div>
+      <div class="hero-pills" id="conformancePills"></div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 5. 100+ MCP INTEGRATIONS ═══════════════════ -->
+  <section id="mcp">
+    <div class="eyebrow">Weak Spot #4 &amp; Ecosystem Multiplier &middot; @viaalink/reflow-mcp</div>
+    <h2>Why One Op (<code>mcp.call</code>) Unlocks 100+ / 1,000+ Safe Integrations</h2>
+    <p class="lead">
+      Instead of hand-maintaining 400 bespoke n8n connector packages, Reflow implements one JSON-RPC 2.0 MCP bridge reading standard <code>mcp.json</code> &mdash; and upgrades MCP with static schema checks and automatic <code>ownerAnswer</code> protection.
+    </p>
+
+    <div class="grid-3">
+      <div class="feat-card ok-left">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/server.webp" alt="Viaalink Native" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/server.webp" alt="Viaalink Native" />
+          <div><span class="pill ok">Bucket A &middot; ~100+ Tools Today</span><h3>Already in Your Viaalink Stack</h3></div>
+        </div>
+        <ul>
+          <li><strong>85 native Viaalink Device/Desktop MCP tools</strong> (<code>McpHandler.TOOLS</code>)</li>
+          <li><strong>Office Viaalink MCP Hub</strong> (<code>mcp-server.office.viaal.ink</code> via Authentik OAuth)</li>
+          <li><strong>Hostinger MCPs</strong> (<code>hosting</code>, <code>domains</code>, <code>dns</code>, <code>reach</code>)</li>
+          <li><strong>ASD PMA</strong>, <strong>AFFiNE</strong>, <strong>SPATIA</strong> &amp; allowlisted <code>via.yaml</code> tasks</li>
+        </ul>
+      </div>
+
+      <div class="feat-card navy-left">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/mcp-a.webp" alt="Official MCP" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/mcp-a.webp" alt="Official MCP" />
+          <div><span class="pill">Bucket B &middot; 60+ Tier-1 Vendors</span><h3>Vendor-Maintained Public MCPs</h3></div>
+        </div>
+        <ul>
+          <li><strong>DevOps:</strong> GitHub, GitLab, Gitea, Linear, Jira, Sentry, Grafana, Cloudflare, AWS, Docker, K8s</li>
+          <li><strong>Comms &amp; Docs:</strong> Slack, Discord, Teams, Notion, Google Workspace, Obsidian</li>
+          <li><strong>Data &amp; Biz:</strong> Postgres, SQLite, Supabase, Stripe, HubSpot, Zammad, Playwright, Home Assistant</li>
+        </ul>
+      </div>
+
+      <div class="feat-card err-left">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/lock.webp" alt="Auto Safety" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/lock.webp" alt="Auto Safety" />
+          <div><span class="pill danger">Automatic T2 Safety Policy</span><h3>Safer Than Raw MCP or n8n</h3></div>
+        </div>
+        <ul>
+          <li><code>tools/list</code> auto-imports into static <code>PortSpec</code>s (catches bad args before running).</li>
+          <li><code>destructiveHint=true</code> or mutating verbs (<code>merge</code>, <code>delete</code>, <code>refund</code>, <code>restart</code>) auto-classify as <strong><code>T2</code></strong> &rarr; <strong>requires <code>ownerAnswer</code></strong>!</li>
+          <li><strong>Security note:</strong> Close Door 4 (NATS <code>mcp.request</code> auth from <code>mcp-access-control.md</code>) before multi-user mesh exposure.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 6. DEVELOPER QUICKSTART & HONEST EXPECTATIONS ═══════════════════ -->
+  <section id="developers">
+    <div class="eyebrow">Developer Experience &middot; Zero Infrastructure &middot; Zero Hype</div>
+    <h2>60-Second Quickstart &amp; Honest Expectations for Open Source</h2>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Embed Reflow in Any Bun / Node / Browser Project</h3>
+        <pre class="code-block" style="margin-top:10px;">import { validateAndPlan, runFlow, replayFlow } from "@viaalink/reflow";
+import { mcpToolsToOpSpecs, createMcpExecutor } from "@viaalink/reflow-mcp";
+
+// 1. Auto-import MCP server schemas (destructive tools auto-require ownerAnswer!)
+const registry = mcpToolsToOpSpecs("github", githubToolsList);
+
+// 2. Phase 1 &amp; 2: Static validate + demand plan BEFORE any side-effect
+const check = validateAndPlan(flow, { registry, env });
+if (!check.valid) throw new Error(JSON.stringify(check.issues));
+
+// 3. Phase 3-6: Execute (suspends to tiny JSON file on await, zero DB needed)
+const res = await runFlow(flow, {
+  registry,
+  executors: { "mcp.call": createMcpExecutor(mcpJson) },
+  env,
+});
+
+// 4. Time-travel replay production bugs offline in 20 ms!
+if (res.status === "Ok") {
+  const { digestMatch } = await replayFlow(flow, res.trace, { registry, env });
+}</pre>
+      </div>
+
+      <div class="card">
+        <h3>Honest Expectations (What You &amp; Open-Source Users Get)</h3>
+        <ul style="margin:10px 0 0;padding-left:18px;font-size:13.8px;color:var(--dim);display:flex;flex-direction:column;gap:9px;">
+          <li><strong style="color:var(--text);">Protocol compatibility &ne; zero-click OAuth:</strong> Users still supply API keys / OAuth tokens per MCP server (stored safely as <code>ParamType.Secret</code>, redacted from traces automatically).</li>
+          <li><strong style="color:var(--text);">MCP = Actions &amp; Reads, Triggers = <code>@viaalink/reflow-triggers</code>:</strong> Inbound webhooks, cron schedules, NATS events, and SPATIA monitors live cleanly in the declarative <code>trigger</code> layer.</li>
+          <li><strong style="color:var(--text);">Loose MCP text outputs handled cleanly:</strong> <code>mcp.call</code> wraps every server response in a predictable <code>McpResult@1</code> envelope (<code>{ ok, server, tool, content, json, isError }</code>).</li>
+          <li><strong style="color:var(--text);">5 Golden Flows shipped in <code>examples/</code>:</strong> <code>dkz-studio</code> self-heal, <code>nas-mount</code> self-heal, GitHub PR approve/merge, forged AI approval proof, and bounded fleet sweep &mdash; all CI-validated.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 7. COMPARISON & REFLOW STUDIO ROADMAP ═══════════════════ -->
+  <section id="roadmap">
+    <div class="eyebrow">Strategic Positioning &middot; The Path to Reflow Studio</div>
+    <h2>Reflow vs. n8n, Temporal, Windmill &amp; Our Staged Release Gate</h2>
+
+    <div class="table-wrap">
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>Reflow v1 (Viaalink)</th>
+            <th>n8n</th>
+            <th>Temporal</th>
+            <th>Windmill</th>
+            <th>Raw <code>via.yaml</code></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Mobile + Desktop + Server + Browser</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; 1 JSON spec, 4 runtimes (ts/kt/go/py)</td><td><span class="no">No</span> (Node server)</td><td><span class="no">No</span> (Cluster)</td><td><span class="no">No</span> (Server)</td><td>CLI hosts only</td></tr>
+          <tr><td><strong>Static validation before running</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; ports, cycles, env, trust</td><td><span class="no">No</span> (runtime fail)</td><td>Code compiler</td><td>Partial</td><td>Schema only</td></tr>
+          <tr><td><strong>Unforgeable human approval gate</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; static <code>ownerAnswer</code></td><td><span class="no">No</span> (bypassable)</td><td>Manual signal</td><td>Partial</td><td><span class="no">No</span></td></tr>
+          <tr><td><strong>Local GPU / ASR serialization</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; built-in <code>lock</code> + <code>needs</code></td><td><span class="no">No</span></td><td>Task queues</td><td>Worker tags</td><td><span class="no">No</span></td></tr>
+          <tr><td><strong>Zero-DB durable suspend</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; single JSON file</td><td>Postgres/SQLite</td><td>Postgres/Cass.</td><td>Postgres</td><td><span class="no">No</span></td></tr>
+          <tr><td><strong>Accounting (<code>entered == left + dropped</code>)</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; enforced by engine</td><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="no">No</span></td><td><span class="no">No</span></td></tr>
+          <tr><td><strong>Embeddable in commercial SaaS</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; MIT core (~150 KB)</td><td>Restricted (SUL)</td><td>Heavy server</td><td>Heavy server</td><td>CLI only</td></tr>
+          <tr><td><strong>AI-safe flow authoring</strong></td><td class="col-reflow"><span class="yes">Yes</span> &mdash; bounded <code>repeat</code>, JSONLogic</td><td>Raw JS nodes</td><td>Full code</td><td>Full scripts</td><td>Shell scripts</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-4" style="margin-top:20px;">
+      <div class="card ok-left" style="padding:16px 18px;">
+        <div class="eyebrow" style="color:var(--ok);">Stage 0 &middot; YOU ARE HERE</div>
+        <h3>Private Spec Review</h3>
+        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Review <code>viaalink/reflow</code> (private), this portal, the 5-page PDF, and the 16-case conformance suite.</p>
+      </div>
+      <div class="card navy-left" style="padding:16px 18px;">
+        <div class="eyebrow">Stage 1 &middot; NEXT</div>
+        <h3>Adapt &amp; Validate SPATIA</h3>
+        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Wire <code>@viaalink/reflow</code> into SPATIA for active self-heal (<code>dkz-studio</code>, <code>nas-mount</code>, GPU lock) and measure real improvement.</p>
+      </div>
+      <div class="card" style="padding:16px 18px;">
+        <div class="eyebrow">Stage 2 &middot; CROSS-SUITE</div>
+        <h3>Align Other Projects</h3>
+        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Sync <code>reflow-kt</code> (<code>+target</code>, <code>+trust</code>), close Door 4 NATS MCP auth, wire <code>via</code> CLI &amp; <code>asd-manager</code>.</p>
+      </div>
+      <div class="card" style="padding:16px 18px;">
+        <div class="eyebrow">Stage 3 &middot; LAUNCH</div>
+        <h3>Reflow Studio &amp; Release</h3>
+        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Ship visual <strong>Reflow Studio</strong> (browser canvas + replay debugger + phone approvals) &amp; open-source <code>viaalink/reflow</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span><strong>viaalink/reflow</strong> (Private Pre-Release) &middot; Designed by Kelvin R. Wuite &middot; MIT Core</span>
+    <span>Run locally anytime: <code>just spec-serve</code> &middot; Verify all checks: <code>just check</code></span>
+  </footer>
+</main>
+
+<script>
+const ICON_THEME = () => document.documentElement.getAttribute("data-theme") || "light";
+function iconMarkup(name, alt) {
+  return `<img class="ic25 only-light" src="./assets/icons/light/${name}.webp" alt="${alt}" />` +
+         `<img class="ic25 only-dark" src="./assets/icons/dark/${name}.webp" alt="${alt}" />`;
+}
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+const SCENARIOS = {
+  dkz: {
+    name: "spatia.dkz-studio-self-heal",
+    docDigest: "sha256:9f4c2a18e7b0d53a...c84e",
+    phases: ["1. Validate", "2. Plan seq", "3. Needs", "4. Execute", "5. Suspend", "6. Deliver"],
+    nodes: [
+      { id: "probe_local", kind: "host", icon: "server", label: "probe_local", sub: "office:9003 · T0", x: 18, y: 24,
+        kt: `NodeDef.Host(\n  id = "probe_local", op = "http.probe",\n  target = "office:9003", trust = Trust.T0,\n  timeoutMs = 5_000,\n  config = mapOf("url" to "http://127.0.0.1:4300/healthz")\n)`,
+        json: `{\n  "type": "host", "id": "probe_local",\n  "op": "http.probe", "target": "office:9003",\n  "trust": "T0", "timeoutMs": 5000,\n  "config": { "url": "http://127.0.0.1:4300/healthz" }\n}` },
+      { id: "probe_tunnels", kind: "host", icon: "relay", label: "probe_tunnels", sub: "dev2 · T0", x: 18, y: 156,
+        kt: `NodeDef.Host(\n  id = "probe_tunnels", op = "mesh.tunnels",\n  target = "dev2", trust = Trust.T0,\n  config = mapOf("subdomain" to "digitale-kraamzorg-studio")\n)`,
+        json: `{\n  "type": "host", "id": "probe_tunnels",\n  "op": "mesh.tunnels", "target": "dev2", "trust": "T0",\n  "config": { "subdomain": "digitale-kraamzorg-studio" }\n}` },
+      { id: "diagnose", kind: "expr", icon: "config", label: "diagnose", sub: "JSONLogic · pure", x: 218, y: 90,
+        kt: `NodeDef.Expr(\n  id = "diagnose", inputs = listOf("local", "tunnels"),\n  schemaId = "Diagnosis@1",\n  expr = jsonLogic("local.status == 200 && tunnels.holder != 'office:9003'")\n)`,
+        json: `{\n  "type": "expr", "id": "diagnose",\n  "inputs": ["local", "tunnels"], "schemaId": "Diagnosis@1",\n  "expr": { "and": [\n    { "==": [{ "var": "local.status" }, 200] },\n    { "!=": [{ "var": "tunnels.holder" }, "office:9003"] }\n  ] }\n}` },
+      { id: "brain3_verify", kind: "host", icon: "ai-a", label: "brain3_verify", sub: "lock:gpu · T0", x: 218, y: 262,
+        kt: `NodeDef.Host(\n  id = "brain3_verify", op = "spatia.brain",\n  target = "desktop", lock = "gpu", needs = listOf("gpu"),\n  ready = jsonLogic("diag.hijack == true")\n)`,
+        json: `{\n  "type": "host", "id": "brain3_verify",\n  "op": "spatia.brain", "target": "desktop",\n  "lock": "gpu", "needs": ["gpu"],\n  "ready": { "==": [{ "var": "diag.hijack" }, true] }\n}` },
+      { id: "ask_owner", kind: "await", icon: "phone", label: "ask_owner", sub: "ownerAnswer · Mobile", x: 418, y: 262,
+        kt: `NodeDef.Await(\n  id = "ask_owner", schemaId = "Approval@1",\n  awaiting = Awaiting.Approval,\n  context = listOf("diag", "summary")\n)`,
+        json: `{\n  "type": "await", "id": "ask_owner",\n  "schemaId": "Approval@1", "awaiting": "approval",\n  "context": ["diag", "summary"]\n}` },
+      { id: "release_dev2", kind: "host", icon: "router", label: "release_dev2", sub: "dev2 · T2", x: 418, y: 90,
+        kt: `NodeDef.Host(\n  id = "release_dev2", op = "mesh.release_tunnel",\n  target = "dev2", trust = Trust.T2,\n  ready = jsonLogic("approval.ok == true")\n)`,
+        json: `{\n  "type": "host", "id": "release_dev2",\n  "op": "mesh.release_tunnel", "target": "dev2", "trust": "T2",\n  "ready": { "==": [{ "var": "approval.ok" }, true] }\n}` },
+      { id: "reapply_ct", kind: "host", icon: "cli", label: "reapply_ct9003", sub: "via.task · T2", x: 598, y: 90,
+        kt: `NodeDef.Host(\n  id = "reapply_ct9003", op = "via.task",\n  target = "office:9003", trust = Trust.T2,\n  after = listOf("release_dev2"),\n  config = mapOf("task" to "digitale-kraamzorg-door")\n)`,
+        json: `{\n  "type": "host", "id": "reapply_ct9003", "op": "via.task",\n  "target": "office:9003", "trust": "T2", "after": ["release_dev2"],\n  "config": { "task": "digitale-kraamzorg-door" }\n}` },
+      { id: "verify_pub", kind: "host", icon: "globe", label: "verify_public", sub: "deliver contract", x: 598, y: 262,
+        kt: `Deliver(\n  node = "verify_public",\n  expect = jsonLogic("status == 200"),\n  because = "dkz-studio public HTTPS must return HTTP 200"\n)`,
+        json: `"deliver": [{\n  "node": "verify_public",\n  "expect": { "==": [{ "var": "status" }, 200] },\n  "because": "dkz-studio public HTTPS must return 200"\n}]` }
+    ],
+    edges: [
+      { from: "probe_local", to: "diagnose", label: "local" },
+      { from: "probe_tunnels", to: "diagnose", label: "tunnels" },
+      { from: "diagnose", to: "brain3_verify", label: "diag" },
+      { from: "brain3_verify", to: "ask_owner", label: "summary" },
+      { from: "ask_owner", to: "release_dev2", label: "approval (ownerAnswer)" },
+      { from: "release_dev2", to: "reapply_ct", label: "after" },
+      { from: "reapply_ct", to: "verify_pub", label: "after" }
+    ],
+    steps: [
+      { phase: 0, state: "run", acc: "entered 8 · validating", title: "Phase 1 — Static Validator checks FlowDefinition",
+        desc: "Verifies all 8 node IDs, port schemas, DAG acyclicity, and confirms T2 port release_dev2.approval is fed exclusively by an await node (ownerAnswer = true). Zero side-effects.",
+        nodeStates: {}, edgeStates: {}, trace: [], suspension: null },
+      { phase: 1, state: "run", acc: "planned 8 · pruned 0", title: "Phase 2 — Demand-Driven Plan & Document Digest",
+        desc: "Walks backwards from targets=['verify_public'], assigns deterministic seq 0..7, and computes Shapes.document digest sha256:9f4c2a18e7b0d53a.",
+        nodeStates: {}, edgeStates: {}, trace: [], suspension: null },
+      { phase: 2, state: "run", acc: "needs: [gpu, mesh]", title: "Phase 3 — Acquire Host Needs (mesh, gpu)",
+        desc: "Declares needs=['gpu'] on desktop and NATS mesh connectivity to office:9003 and dev2 before executing a single step.",
+        nodeStates: {}, edgeStates: {}, trace: [], suspension: null },
+      { phase: 3, state: "run", acc: "2 left · 0 dropped", title: "Phase 4a — Parallel T0 Probes (Automatic, Read-Only)",
+        desc: "probe_local (office:9003 :4300/healthz → 200) and probe_tunnels (dev2 holds stolen subdomain PID 18953) run concurrently in Level 0.",
+        nodeStates: { probe_local: "ok", probe_tunnels: "ok" },
+        edgeStates: { "probe_local->diagnose": "active", "probe_tunnels->diagnose": "active" },
+        trace: [
+          { path: "[0]", node: "probe_local", outcome: "Produced", cls: "ok", digest: "sha256:1a8e…40f2", detail: "{ status: 200, host: 'office:9003', ms: 14 }" },
+          { path: "[1]", node: "probe_tunnels", outcome: "Produced", cls: "ok", digest: "sha256:7d3b…91c0", detail: "{ holder: 'dev2', pid: 18953, conflict: true }" }
+        ], suspension: null },
+      { phase: 3, state: "run", acc: "3 left · 0 dropped", title: "Phase 4b — Pure JSONLogic Expression (diagnose)",
+        desc: "No shell, no JS eval, no network. Evaluates local.status == 200 && holder != 'office:9003' → hijack = true.",
+        nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok" },
+        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->brain3_verify": "active" },
+        trace: [
+          { path: "[0]", node: "probe_local", outcome: "Produced", cls: "ok", digest: "sha256:1a8e…40f2", detail: "{ status: 200, host: 'office:9003', ms: 14 }" },
+          { path: "[1]", node: "probe_tunnels", outcome: "Produced", cls: "ok", digest: "sha256:7d3b…91c0", detail: "{ holder: 'dev2', pid: 18953, conflict: true }" },
+          { path: "[2]", node: "diagnose", outcome: "Produced", cls: "ok", digest: "sha256:5c02…a811", detail: "{ hijack: true, culprit: 'dev2' }" }
+        ], suspension: null },
+      { phase: 3, state: "run", acc: "4 left · 0 dropped", title: "Phase 4c — Brain 3 Forensics acquires lock='gpu'",
+        desc: "Runs on Desktop RTX 5070 Ti under mutex lock='gpu' (serializing against Brain 2 & ASR; timeoutMs excludes queue wait). Confirms safe fix plan.",
+        nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", brain3_verify: "ok" },
+        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->brain3_verify": "ok", "brain3_verify->ask_owner": "active" },
+        trace: [
+          { path: "[0]", node: "probe_local", outcome: "Produced", cls: "ok", digest: "sha256:1a8e…40f2", detail: "{ status: 200, host: 'office:9003' }" },
+          { path: "[1]", node: "probe_tunnels", outcome: "Produced", cls: "ok", digest: "sha256:7d3b…91c0", detail: "{ holder: 'dev2', pid: 18953 }" },
+          { path: "[2]", node: "diagnose", outcome: "Produced", cls: "ok", digest: "sha256:5c02…a811", detail: "{ hijack: true, culprit: 'dev2' }" },
+          { path: "[3]", node: "brain3_verify", outcome: "Produced", cls: "ok", digest: "sha256:3e9f…b274", detail: "lock='gpu' acquired → 'dev2 stole subdomain; safe to release & reapply'" }
+        ], suspension: null },
+      { phase: 4, state: "await", awaitChoice: true, acc: "Suspended · 2 pins", title: "Phase 5 — Suspended at await(ownerAnswer)",
+        desc: "Reflow freezes minimal pins (dropping probe_local & probe_tunnels!) + documentDigest into Suspension JSON and notifies Viaalink Mobile. Click Approve or Deny above!",
+        nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", brain3_verify: "ok", ask_owner: "await" },
+        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->brain3_verify": "ok", "brain3_verify->ask_owner": "ok" },
+        trace: [
+          { path: "[3]", node: "brain3_verify", outcome: "Produced", cls: "ok", digest: "sha256:3e9f…b274", detail: "lock='gpu' → 'dev2 stole subdomain on reboot'" },
+          { path: "[4]", node: "ask_owner", outcome: "Skipped(Awaiting)", cls: "err", digest: "—", detail: "Suspended · Waiting for ownerAnswer on Viaalink Mobile" }
+        ],
+        suspension: {
+          flowId: "spatia.dkz-studio-self-heal", version: 1,
+          documentDigest: "sha256:9f4c2a18e7b0d53a...c84e",
+          resumeAt: "ask_owner", awaiting: "approval",
+          pins: { diagnose: { hijack: true, culprit: "dev2" }, brain3_verify: { summary: "dev2 stole subdomain; safe to release & re-apply CT 9003" } },
+          droppedFromPins: ["probe_local", "probe_tunnels"]
+        }
+      },
+      { phase: 4, state: "run", acc: "7 left · 0 dropped", title: "Phase 5b — Resumed after Owner Approval → T2 Mesh Actions",
+        desc: "Resume verified documentDigest match. Owner answered { ok: true }. release_dev2 drops stale dev2 tunnel, then reapply_ct9003 runs via.task over NATS.",
+        nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", brain3_verify: "ok", ask_owner: "ok", release_dev2: "ok", reapply_ct: "ok" },
+        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->brain3_verify": "ok", "brain3_verify->ask_owner": "ok", "ask_owner->release_dev2": "ok", "release_dev2->reapply_ct": "ok", "reapply_ct->verify_pub": "active" },
+        trace: [
+          { path: "[4]", node: "ask_owner", outcome: "Produced", cls: "ok", digest: "sha256:88ad…01e4", detail: "{ ok: true, actor: 'kelvin@viaalink-mobile' }" },
+          { path: "[5]", node: "release_dev2", outcome: "Produced", cls: "ok", digest: "sha256:41f0…99ab", detail: "Released stale tunnel PID 18953 on dev2" },
+          { path: "[6]", node: "reapply_ct9003", outcome: "Produced", cls: "ok", digest: "sha256:29bc…66d1", detail: "office:9003 digitale-kraamzorg-door restarted" }
+        ], suspension: null },
+      { phase: 5, state: "ok", acc: "8 == 8 + 0 (balanced)", title: "Phase 6 — Accounting Balanced & Deliver Passed → RunResult.Ok",
+        desc: "verify_public returned HTTP 200. Accounting conservation holds (8 entered == 8 left + 0 dropped). Deliver contract satisfied. Deterministic trace archived.",
+        nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", brain3_verify: "ok", ask_owner: "ok", release_dev2: "ok", reapply_ct: "ok", verify_pub: "ok" },
+        edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->brain3_verify": "ok", "brain3_verify->ask_owner": "ok", "ask_owner->release_dev2": "ok", "release_dev2->reapply_ct": "ok", "reapply_ct->verify_pub": "ok" },
+        trace: [
+          { path: "[4]", node: "ask_owner", outcome: "Produced", cls: "ok", digest: "sha256:88ad…01e4", detail: "{ ok: true, actor: 'kelvin@viaalink-mobile' }" },
+          { path: "[5]", node: "release_dev2", outcome: "Produced", cls: "ok", digest: "sha256:41f0…99ab", detail: "Released stale tunnel on dev2" },
+          { path: "[6]", node: "reapply_ct9003", outcome: "Produced", cls: "ok", digest: "sha256:29bc…66d1", detail: "CT 9003 via.task succeeded" },
+          { path: "[7]", node: "verify_public", outcome: "Produced", cls: "ok", digest: "sha256:0f77…e319", detail: "HTTP 200 OK · deliver passed → RunResult.Ok" }
+        ], suspension: null }
+    ],
+    deniedStep: {
+      phase: 5, state: "err", acc: "8 == 5 + 3 (balanced)", title: "Owner Denied → T2 Nodes Skipped (PredicateFalse / UpstreamSkipped)",
+      desc: "Owner tapped Deny. release_dev2 evaluated ready=false (PredicateFalse), reapply_ct9003 & verify_public became UpstreamSkipped. Conservation still balanced (8 == 5 + 3). Zero mutation occurred.",
+      nodeStates: { probe_local: "ok", probe_tunnels: "ok", diagnose: "ok", brain3_verify: "ok", ask_owner: "error", release_dev2: "skipped", reapply_ct: "skipped", verify_pub: "skipped" },
+      edgeStates: { "probe_local->diagnose": "ok", "probe_tunnels->diagnose": "ok", "diagnose->brain3_verify": "ok", "brain3_verify->ask_owner": "ok", "ask_owner->release_dev2": "err", "release_dev2->reapply_ct": "skip", "reapply_ct->verify_pub": "skip" },
+      trace: [
+        { path: "[4]", node: "ask_owner", outcome: "Produced", cls: "err", digest: "sha256:de11…40aa", detail: "{ ok: false, actor: 'kelvin@viaalink-mobile' }" },
+        { path: "[5]", node: "release_dev2", outcome: "Skipped(PredicateFalse)", cls: "skip", digest: "—", detail: "ready gate approval.ok == true evaluated false" },
+        { path: "[6]", node: "reapply_ct9003", outcome: "Skipped(UpstreamSkipped)", cls: "skip", digest: "—", detail: "Skipped cleanly — no silent null" },
+        { path: "[7]", node: "verify_public", outcome: "Skipped(UpstreamSkipped)", cls: "skip", digest: "—", detail: "RunResult.Partial · shortfall: owner denied fix" }
+      ], suspension: null }
+  },
+  forge: {
+    name: "security.forged-ai-approval-blocked",
+    docDigest: "REJECTED AT PHASE 1",
+    phases: ["1. Validate", "2. Plan seq", "3. Needs", "4. Execute", "5. Suspend", "6. Deliver"],
+    nodes: [
+      { id: "ai_agent", kind: "host", icon: "ai-a", label: "ai_agent", sub: "LLM Planner · T0", x: 56, y: 148,
+        kt: `NodeDef.Host(id = "ai_agent", op = "spatia.brain", trust = Trust.T0)`,
+        json: `{\n  "type": "host", "id": "ai_agent",\n  "op": "spatia.brain", "trust": "T0"\n}` },
+      { id: "spoof_expr", kind: "expr", icon: "config", label: "spoof_approval", sub: "expr { ok: true }", x: 298, y: 148,
+        kt: `// Rogue attempt: synthesize an approval via Expr\nNodeDef.Expr(id = "spoof_approval", expr = mapOf("ok" to true))`,
+        json: `{\n  "type": "expr", "id": "spoof_approval",\n  "expr": { "ok": true }\n}` },
+      { id: "t2_contain", kind: "host", icon: "lock", label: "contain_host", sub: "ownerAnswer=true · T2", x: 544, y: 148,
+        kt: `PortSpec(\n  name = "approval", schemaId = "Approval@1",\n  required = true, ownerAnswer = true // MUST come from NodeDef.Await!\n)`,
+        json: `{\n  "type": "host", "id": "contain_host",\n  "op": "spatia.contain", "trust": "T2"\n}` }
+    ],
+    edges: [
+      { from: "ai_agent", to: "spoof_expr", label: "plan" },
+      { from: "spoof_expr", to: "t2_contain", label: "approval (FORGED!)" }
+    ],
+    steps: [
+      { phase: 0, state: "run", acc: "validating Phase 1", title: "Phase 1 — Incoming AI-generated FlowDefinition",
+        desc: "An AI tried to bypass human review by wiring an expr node emitting { ok: true } into contain_host.approval (ownerAnswer = true).",
+        nodeStates: { ai_agent: "running", spoof_expr: "running" }, edgeStates: { "ai_agent->spoof_expr": "active", "spoof_expr->t2_contain": "active" }, trace: [], suspension: null },
+      { phase: 0, state: "err", phaseErr: 0, acc: "REFUSED (0 ran)", title: "BLOCKED — Static Error: decision_not_an_answer",
+        desc: "Phase 1 Static Validator inspects every edge feeding an ownerAnswer=true port. Source 'spoof_approval' is NodeDef.Expr, not NodeDef.Await. Refused before Phase 2 with zero side-effects!",
+        nodeStates: { spoof_expr: "error", t2_contain: "error" }, edgeStates: { "spoof_expr->t2_contain": "err" },
+        trace: [{ path: "validate", node: "spoof_approval → contain_host:approval", outcome: "Failed(decision_not_an_answer)", cls: "err", digest: "—", detail: "Port 'approval' requires ownerAnswer=true (must originate from NodeDef.Await; found NodeDef.Expr)." }], suspension: null }
+    ]
+  },
+  repeat: {
+    name: "fleet.health-sweep-bounded",
+    docDigest: "sha256:6b21e80d44aa19f0...7e12",
+    phases: ["1. Validate", "2. Plan seq", "3. Needs", "4. Execute", "5. Suspend", "6. Deliver"],
+    nodes: [
+      { id: "fleet_list", kind: "param", icon: "dns", label: "fleet_hosts", sub: "param · [dev2,ct9003,nas]", x: 18, y: 148,
+        kt: `NodeDef.Param(id = "fleet_list", name = "hosts", schemaId = "HostList@1", cardinality = Cardinality.Many)`,
+        json: `{\n  "type": "param", "id": "fleet_list", "name": "hosts", "cardinality": "Many"\n}` },
+      { id: "sweep", kind: "forEach", icon: "container", label: "forEach(hosts)", sub: "Collect.Keyed · 3 items", x: 218, y: 72,
+        kt: `NodeDef.ForEach(id = "sweep", over = "items", collect = Collect.Keyed, body = ...)`,
+        json: `{\n  "type": "forEach", "id": "sweep", "over": "items", "collect": "Keyed"\n}` },
+      { id: "retry_loop", kind: "repeat", icon: "cicd", label: "repeat(max=3)", sub: "whileTrue · OnExhausted.Stop", x: 218, y: 242,
+        kt: `NodeDef.Repeat(id = "retry_loop", maxTurns = 3, whileTrue = jsonLogic("state.healthy == false"), onExhausted = OnExhausted.Stop)`,
+        json: `{\n  "type": "repeat", "id": "retry_loop", "maxTurns": 3,\n  "whileTrue": { "==": [{ "var": "state.healthy" }, false] }, "onExhausted": "Stop"\n}` },
+      { id: "alert_nas", kind: "host", icon: "nas", label: "remount_nas", sub: "ready: nas.ok==false", x: 438, y: 72,
+        kt: `NodeDef.Host(id = "remount_nas", op = "via.task", ready = jsonLogic("sweep.nas.ok == false"))`,
+        json: `{\n  "type": "host", "id": "remount_nas", "op": "via.task",\n  "ready": { "==": [{ "var": "sweep.nas.ok" }, false] }\n}` },
+      { id: "summary", kind: "host", icon: "report", label: "fleet_report", sub: "deliver contract", x: 598, y: 156,
+        kt: `Deliver(node = "fleet_report", expect = jsonLogic("checked == 3"), because = "All 3 fleet nodes accounted for")`,
+        json: `"deliver": [{ "node": "fleet_report", "expect": { "==": [{ "var": "checked" }, 3] } }]` }
+    ],
+    edges: [
+      { from: "fleet_list", to: "sweep", label: "items" },
+      { from: "fleet_list", to: "retry_loop", label: "seed" },
+      { from: "sweep", to: "alert_nas", label: "keyed" },
+      { from: "alert_nas", to: "summary", label: "after" },
+      { from: "retry_loop", to: "summary", label: "state" }
+    ],
+    steps: [
+      { phase: 1, state: "run", acc: "outer DAG acyclic", title: "Phase 1 & 2 — Outer Graph Is Provably Acyclic",
+        desc: "The retry cycle lives strictly inside NodeDef.Repeat(maxTurns=3). Static validation guarantees termination.",
+        nodeStates: { fleet_list: "ok" }, edgeStates: { "fleet_list->sweep": "active", "fleet_list->retry_loop": "active" },
+        trace: [{ path: "[0]", node: "fleet_list", outcome: "Produced", cls: "ok", digest: "sha256:aa01…3c12", detail: "['dev2', 'office:9003', 'nas']" }], suspension: null },
+      { phase: 3, state: "run", acc: "3 left · 0 dropped", title: "Phase 4a — forEach(Collect.Keyed) & Bounded repeat",
+        desc: "forEach wraps each host in ItemResult@1 ({dev2:ok, ct9003:ok, nas:ok}). repeat checks whileTrue and exits cleanly on turn 1/3.",
+        nodeStates: { fleet_list: "ok", sweep: "ok", retry_loop: "ok" },
+        edgeStates: { "fleet_list->sweep": "ok", "fleet_list->retry_loop": "ok", "sweep->alert_nas": "active", "retry_loop->summary": "ok" },
+        trace: [
+          { path: "[1,0,0]", node: "sweep[dev2]", outcome: "Produced", cls: "ok", digest: "sha256:b101…44e2", detail: "ItemResult@1 { status: 'ok' }" },
+          { path: "[1,1,0]", node: "sweep[office:9003]", outcome: "Produced", cls: "ok", digest: "sha256:c204…88f1", detail: "ItemResult@1 { status: 'ok' }" },
+          { path: "[1,2,0]", node: "sweep[nas]", outcome: "Produced", cls: "ok", digest: "sha256:d309…19a0", detail: "ItemResult@1 { status: 'ok' }" },
+          { path: "[2,0,0]", node: "retry_loop[turn=0]", outcome: "Produced", cls: "ok", digest: "sha256:e411…77bc", detail: "whileTrue=false → exited cleanly at turn 1/3" }
+        ], suspension: null },
+      { phase: 5, state: "ok", acc: "5 == 4 + 1 (balanced)", title: "Phase 4b & 6 — ready Gate Skips remount_nas Cleanly",
+        desc: "Because nas.ok is true, remount_nas emits Skipped(PredicateFalse). Conservation holds (5 == 4 + 1) and fleet_report passes deliver(checked == 3).",
+        nodeStates: { fleet_list: "ok", sweep: "ok", retry_loop: "ok", alert_nas: "skipped", summary: "ok" },
+        edgeStates: { "fleet_list->sweep": "ok", "fleet_list->retry_loop": "ok", "sweep->alert_nas": "skip", "alert_nas->summary": "skip", "retry_loop->summary": "ok" },
+        trace: [
+          { path: "[1,0..2]", node: "sweep", outcome: "Produced", cls: "ok", digest: "sha256:90aa…2c11", detail: "3/3 hosts healthy" },
+          { path: "[2,0,0]", node: "retry_loop", outcome: "Produced", cls: "ok", digest: "sha256:e411…77bc", detail: "Terminated turn 1 of maxTurns=3" },
+          { path: "[3]", node: "remount_nas", outcome: "Skipped(PredicateFalse)", cls: "skip", digest: "—", detail: "nas.ok == false was false — cleanly skipped" },
+          { path: "[4]", node: "fleet_report", outcome: "Produced", cls: "ok", digest: "sha256:f880…5a01", detail: "checked=3 · deliver passed → RunResult.Ok" }
+        ], suspension: null }
+    ]
+  }
+};
+
+const PRIMITIVES = [
+  { type: "host", icon: "server", title: "NodeDef.Host",
+    desc: "Calls a host-registered capability (http.probe, via.task, spatia.brain, mcp.call). Supports target mesh routing, trust tier (T0–T3), GPU lock, retries, and call-only timeoutMs.",
+    kt: `data class Host(\n  val id: String, val op: String,\n  val config: Map<String, Any?> = emptyMap(),\n  val configExpr: Map<String, JsonLogic> = emptyMap(),\n  val lock: String? = null, val needs: List<String> = emptyList(),\n  val target: String? = null, val trust: Trust = Trust.T0,\n  val retries: Int = 0, val timeoutMs: Long? = null,\n  val onError: OnError = OnError.Fail\n) : NodeDef` },
+  { type: "param", icon: "key", title: "NodeDef.Param",
+    desc: "Reads a strongly typed runtime input or flow env parameter (Text, Int, Bool, Choice, Logic, Secret). Secrets are redacted from traces automatically.",
+    kt: `data class Param(\n  val id: String, val name: String,\n  val schemaId: String,\n  val cardinality: Cardinality = Cardinality.One\n) : NodeDef` },
+  { type: "expr", icon: "config", title: "NodeDef.Expr",
+    desc: "Pure JSONLogic computation over bound input ports. Zero side-effects, zero shell/JS eval, 100% deterministic across TS, Kotlin, Go, and Python.",
+    kt: `data class Expr(\n  val id: String, val inputs: List<String>,\n  val schemaId: String = "Any@1",\n  val expr: JsonLogic\n) : NodeDef` },
+  { type: "await", icon: "phone", title: "NodeDef.Await",
+    desc: "Suspends the run into a tiny Suspension JSON (minimal pins + documentDigest) until the owner answers on Viaalink Mobile / SPATIA UI or a webhook fires. Sole legal producer for ownerAnswer ports.",
+    kt: `data class Await(\n  val id: String, val schemaId: String,\n  val awaiting: Awaiting = Awaiting.Approval,\n  val context: List<String> = emptyList()\n) : NodeDef` },
+  { type: "forEach", icon: "container", title: "NodeDef.ForEach",
+    desc: "Maps a typed sub-body over a Many stream. Collect.Keyed emits ItemResult@1 per item so one failing host never crashes or silently nulls healthy siblings.",
+    kt: `data class ForEach(\n  val id: String, val over: String = "items",\n  val scope: List<String> = emptyList(),\n  val collect: Collect = Collect.Keyed,\n  val body: FlowBody\n) : NodeDef` },
+  { type: "repeat", icon: "cicd", title: "NodeDef.Repeat",
+    desc: "Bounded typed feedback loop inside a single node (maxTurns + whileTrue JSONLogic + onExhausted). Keeps the outer graph a provably terminating DAG.",
+    kt: `data class Repeat(\n  val id: String, val maxTurns: Int,\n  val whileTrue: JsonLogic,\n  val onExhausted: OnExhausted = OnExhausted.Fail,\n  val body: FlowBody\n) : NodeDef` },
+  { type: "call", icon: "mcp-a", title: "NodeDef.Call",
+    desc: "Invokes another reusable Reflow flow by flowId + pinned version, inheriting static port checking, nested trace paths, and deliver verification.",
+    kt: `data class Call(\n  val id: String, val flowId: String,\n  val version: Int? = null\n) : NodeDef` }
+];
+
+const CONFORMANCE_NAMES = [
+  "01-happy-linear", "02-demand-driven-pruning", "03-cycle-rejected-statically",
+  "04-forged-owner-answer-rejected", "05-t2-without-owner-answer-rejected", "06-missing-required-env-rejected",
+  "07-ready-predicate-skip-and-propagation", "08-on-error-skip-propagates-upstream-failed",
+  "09-await-suspend-minimal-pins-and-resume", "10-resume-rejects-mutated-document-digest",
+  "11-forEach-keyed-item-result", "12-repeat-bounded-stop-and-fail",
+  "13-deliver-ok-vs-partial-shortfalls", "14-secret-redaction-in-trace",
+  "15-resource-lock-serializes-and-call-only-timeout", "16-deterministic-replay-matches-digests"
+];
+
+let currentScenarioKey = "dkz";
+let stepIndex = 0;
+let selectedNodeId = null;
+let activeInspectorTab = "trace";
+let deniedMode = false;
+let playTimer = null;
+
+function getScenario() { return SCENARIOS[currentScenarioKey]; }
+function getStepData() {
+  const sc = getScenario();
+  if (deniedMode && sc.deniedStep) return sc.deniedStep;
+  return sc.steps[stepIndex];
+}
+function stopPlay() {
+  if (playTimer) { clearInterval(playTimer); playTimer = null; }
+  document.getElementById("btnPlay").textContent = "Auto-Play";
+}
+
+function renderPrimitives() {
+  document.getElementById("primGrid").innerHTML = PRIMITIVES.map(p => `
+    <article class="prim-card">
+      <div class="prim-head">
+        ${iconMarkup(p.icon, p.title)}
+        <div><div class="prim-tag">type: "${p.type}"</div><h3>${p.title}</h3></div>
+      </div>
+      <p class="prim-desc">${p.desc}</p>
+      <pre class="code-block">${escapeHtml(p.kt)}</pre>
+    </article>
+  `).join("");
+  document.getElementById("conformancePills").innerHTML = CONFORMANCE_NAMES.map(
+    n => `<span class="pill ok">&#10003; ${n}</span>`
+  ).join("");
+}
+
+function nodeCenter(n) { return { x: n.x + 86, y: n.y + 42 }; }
+
+function renderSimulator() {
+  const sc = getScenario();
+  const st = getStepData();
+  if (!selectedNodeId || !sc.nodes.some(n => n.id === selectedNodeId)) selectedNodeId = sc.nodes[0].id;
+
+  const total = sc.steps.length;
+  document.getElementById("stepCounter").textContent = deniedMode ? "Denied (branch)" : `Step ${stepIndex + 1} / ${total}`;
+  document.getElementById("accountingBadge").textContent = st.acc || "entered == left + dropped";
+  document.getElementById("btnStep").disabled = deniedMode || stepIndex >= total - 1 || Boolean(st.awaitChoice);
+
+  document.getElementById("phaseStrip").innerHTML = sc.phases.map((p, idx) => {
+    let cls = "phase-chip";
+    if (st.phaseErr === idx) cls += " error";
+    else if (idx < st.phase) cls += " done";
+    else if (idx === st.phase) cls += (st.state === "ok" ? " done" : st.state === "err" ? " error" : " active");
+    return `<div class="${cls}">${p}</div>`;
+  }).join("");
+
+  const bar = document.getElementById("narrationBar");
+  bar.className = "narration-bar state-" + (st.state || "run");
+  document.getElementById("narrationTitle").textContent = st.title;
+  document.getElementById("narrationDesc").textContent = st.desc;
+
+  const prompt = document.getElementById("ownerPrompt");
+  if (st.awaitChoice && !deniedMode) { prompt.classList.add("visible"); stopPlay(); }
+  else { prompt.classList.remove("visible"); }
+
+  const byId = Object.fromEntries(sc.nodes.map(n => [n.id, n]));
+  document.getElementById("dagEdges").innerHTML = sc.edges.map(e => {
+    const a = nodeCenter(byId[e.from]);
+    const b = nodeCenter(byId[e.to]);
+    const dx = (b.x - a.x) * 0.5;
+    const d = `M ${a.x} ${a.y} C ${a.x + dx} ${a.y}, ${b.x - dx} ${b.y}, ${b.x} ${b.y}`;
+    const est = (st.edgeStates && st.edgeStates[`${e.from}->${e.to}`]) || "";
+    return `<path class="edge-path ${est}" d="${d}" />` +
+           `<text class="edge-label ${est === "err" ? "err" : ""}" x="${(a.x + b.x) / 2}" y="${(a.y + b.y) / 2 - 8}">${escapeHtml(e.label)}</text>`;
+  }).join("");
+
+  const nodesWrap = document.getElementById("dagNodes");
+  nodesWrap.innerHTML = sc.nodes.map(n => {
+    const nst = (st.nodeStates && st.nodeStates[n.id]) || "idle";
+    const sel = n.id === selectedNodeId ? " selected" : "";
+    const stCls = nst !== "idle" ? ` st-${nst}` : "";
+    const badgeMap = { idle: ["idle", ""], running: ["running", "run"], ok: ["Produced", "ok"], await: ["Awaiting", "err"], error: ["Blocked", "err"], skipped: ["Skipped", ""] };
+    const [bText, bCls] = badgeMap[nst] || ["idle", ""];
+    return `
+      <button type="button" class="dag-node${stCls}${sel}" data-node="${n.id}" style="left:${n.x}px;top:${n.y}px;">
+        <div class="node-top">
+          <div class="node-icon">${iconMarkup(n.icon, n.label)}</div>
+          <div class="node-meta">
+            <div class="node-kind">${n.kind}</div>
+            <div class="node-id">${escapeHtml(n.label)}</div>
+          </div>
+        </div>
+        <div class="node-sub"><span>${escapeHtml(n.sub)}</span><span class="status-dot ${bCls}">${bText}</span></div>
+      </button>`;
+  }).join("");
+
+  nodesWrap.querySelectorAll(".dag-node").forEach(btn => {
+    btn.addEventListener("click", () => { selectedNodeId = btn.dataset.node; renderSimulator(); });
+  });
+  renderInspector();
+}
+
+function renderInspector() {
+  const sc = getScenario();
+  const st = getStepData();
+  const selNode = sc.nodes.find(n => n.id === selectedNodeId) || sc.nodes[0];
+  const pane = document.getElementById("inspectorContent");
+
+  if (activeInspectorTab === "trace") {
+    if (!st.trace || st.trace.length === 0) {
+      pane.innerHTML = `<div class="trace-item"><div class="trace-head"><span class="trace-path">No TraceEvents yet</span></div><div class="trace-body">Static validation &amp; demand planning run before emitting any TraceEvent. Press <strong>Step &rarr;</strong>.</div></div>`;
+      return;
+    }
+    pane.innerHTML = `<div class="code-label">Ordered by structural TraceEvent.path (never wall-clock)</div><div class="trace-list">` +
+      st.trace.map(t => `
+        <div class="trace-item ${t.cls}">
+          <div class="trace-head">
+            <span class="trace-path">path ${escapeHtml(t.path)} &middot; ${escapeHtml(t.node)}</span>
+            <span class="status-dot ${t.cls === "ok" ? "ok" : t.cls === "err" ? "err" : ""}">${escapeHtml(t.outcome)}</span>
+          </div>
+          <div class="trace-body">${escapeHtml(t.detail)}</div>
+          <div style="margin-top:4px;font-family:var(--mono);font-size:10.5px;color:var(--dim);">digest: ${escapeHtml(t.digest)}</div>
+        </div>`).join("") + `</div>`;
+  } else if (activeInspectorTab === "suspension") {
+    if (!st.suspension) {
+      pane.innerHTML = `<div class="code-label">Suspension.kt State</div><div class="trace-item"><div class="trace-head"><span class="trace-path">Not suspended at this step</span></div><div class="trace-body">Advance Scenario 1 to Step 7 (Phase 5 &mdash; await) to inspect the minimal Suspension(pins, documentDigest) JSON.</div></div>`;
+    } else {
+      pane.innerHTML = `<div class="code-label">Active Suspension Payload (Zero DB Required)</div><pre class="code-block">${escapeHtml(JSON.stringify(st.suspension, null, 2))}</pre>`;
+    }
+  } else if (activeInspectorTab === "code") {
+    pane.innerHTML = `<div class="code-label">Selected Node: ${escapeHtml(selNode.id)} &middot; Flow.kt (Kotlin)</div><pre class="code-block">${escapeHtml(selNode.kt)}</pre><div class="code-label">Canonical Spec &middot; reflow-spec/v1 JSON</div><pre class="code-block">${escapeHtml(selNode.json)}</pre>`;
+  } else {
+    pane.innerHTML = `<div class="code-label">FlowDefinition (${escapeHtml(sc.name)})</div><pre class="code-block">${escapeHtml(JSON.stringify({ id: sc.name, version: 1, documentDigest: sc.docDigest, nodes: sc.nodes.map(n => ({ id: n.id, type: n.kind })), edges: sc.edges }, null, 2))}</pre>`;
+  }
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    stopPlay();
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentScenarioKey = btn.dataset.scenario;
+    stepIndex = 0; deniedMode = false; selectedNodeId = null;
+    renderSimulator();
+  });
+});
+document.querySelectorAll(".itab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".itab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeInspectorTab = btn.dataset.itab;
+    renderInspector();
+  });
+});
+document.getElementById("btnStep").addEventListener("click", () => {
+  if (stepIndex < getScenario().steps.length - 1) { stepIndex++; renderSimulator(); }
+});
+document.getElementById("btnReset").addEventListener("click", () => { stopPlay(); stepIndex = 0; deniedMode = false; renderSimulator(); });
+document.getElementById("btnPlay").addEventListener("click", () => {
+  if (playTimer) { stopPlay(); return; }
+  if (stepIndex >= getScenario().steps.length - 1 || deniedMode) { stepIndex = 0; deniedMode = false; renderSimulator(); }
+  document.getElementById("btnPlay").textContent = "Pause";
+  playTimer = setInterval(() => {
+    const st = getStepData();
+    if (st.awaitChoice || stepIndex >= getScenario().steps.length - 1) { stopPlay(); return; }
+    stepIndex++; renderSimulator();
+  }, 1350);
+});
+document.getElementById("btnApprove").addEventListener("click", () => { deniedMode = false; if (stepIndex < getScenario().steps.length - 1) { stepIndex++; renderSimulator(); } });
+document.getElementById("btnDeny").addEventListener("click", () => { deniedMode = true; renderSimulator(); });
+document.getElementById("themeToggle").addEventListener("click", () => {
+  const next = ICON_THEME() === "light" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+  document.getElementById("themeToggle").textContent = next === "light" ? "Dark mode" : "Light mode";
+});
+
+renderPrimitives();
+renderSimulator();
+</script>
+</body>
+</html>

@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viaal.ink/schemas/reflow/v1/flow.schema.json",
+  "title": "Reflow FlowDefinition v1",
+  "description": "Canonical serialisable flow document shared across reflow-ts, reflow-kt, reflow-go, and reflow-py.",
+  "type": "object",
+  "required": ["id", "version", "nodes", "edges", "targets"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{1,80}$" },
+    "version": { "type": "integer", "minimum": 1 },
+    "description": { "type": "string" },
+    "trigger": {
+      "type": "object",
+      "required": ["on"],
+      "additionalProperties": false,
+      "properties": {
+        "on": { "type": "string", "minLength": 2 },
+        "match": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "cron": { "type": "string" }
+      }
+    },
+    "env": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "type": { "enum": ["Text", "Int", "Bool", "Choice", "Logic", "Secret"] },
+          "required": { "type": "boolean", "default": true },
+          "default": {},
+          "choices": { "type": "array", "items": { "type": "string" } },
+          "description": { "type": "string" }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/NodeDef" }
+    },
+    "edges": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Edge" }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    },
+    "outputs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "deliver": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["node", "expect", "because"],
+        "additionalProperties": false,
+        "properties": {
+          "node": { "type": "string" },
+          "expect": {},
+          "because": { "type": "string", "minLength": 3 }
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["x", "y"],
+        "properties": {
+          "x": { "type": "number" },
+          "y": { "type": "number" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Edge": {
+      "type": "object",
+      "required": ["from", "to", "toPort"],
+      "additionalProperties": false,
+      "properties": {
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "toPort": { "type": "string" }
+      }
+    },
+    "FlowBody": {
+      "type": "object",
+      "required": ["nodes", "edges", "targets"],
+      "additionalProperties": false,
+      "properties": {
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/NodeDef" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/Edge" } },
+        "targets": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "NodeDef": {
+      "oneOf": [
+        { "$ref": "#/$defs/HostNode" },
+        { "$ref": "#/$defs/ParamNode" },
+        { "$ref": "#/$defs/ExprNode" },
+        { "$ref": "#/$defs/AwaitNode" },
+        { "$ref": "#/$defs/ForEachNode" },
+        { "$ref": "#/$defs/RepeatNode" },
+        { "$ref": "#/$defs/CallNode" }
+      ]
+    },
+    "HostNode": {
+      "type": "object",
+      "required": ["type", "id", "op"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "host" },
+        "id": { "type": "string" },
+        "op": { "type": "string" },
+        "config": { "type": "object" },
+        "configExpr": { "type": "object" },
+        "lock": { "type": "string" },
+        "needs": { "type": "array", "items": { "type": "string" } },
+        "target": { "type": "string" },
+        "trust": { "enum": ["T0", "T1", "T2", "T3"], "default": "T0" },
+        "retries": { "type": "integer", "minimum": 0, "default": 0 },
+        "retryDelayMs": { "type": "integer", "minimum": 0, "default": 250 },
+        "timeoutMs": { "type": "integer", "minimum": 1 },
+        "onError": { "enum": ["Fail", "Skip"], "default": "Fail" },
+        "ready": {},
+        "after": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ParamNode": {
+      "type": "object",
+      "required": ["type", "id", "name", "schemaId"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "param" },
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "schemaId": { "type": "string" },
+        "cardinality": { "enum": ["One", "Many"], "default": "One" },
+        "after": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ExprNode": {
+      "type": "object",
+      "required": ["type", "id", "expr"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "expr" },
+        "id": { "type": "string" },
+        "inputs": { "type": "array", "items": { "type": "string" } },
+        "schemaId": { "type": "string", "default": "Any@1" },
+        "cardinality": { "enum": ["One", "Many"], "default": "One" },
+        "expr": {},
+        "ready": {},
+        "after": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "AwaitNode": {
+      "type": "object",
+      "required": ["type", "id", "schemaId"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "await" },
+        "id": { "type": "string" },
+        "schemaId": { "type": "string" },
+        "context": { "type": "array", "items": { "type": "string" } },
+        "awaiting": { "enum": ["approval", "form", "webhook"], "default": "approval" },
+        "ready": {},
+        "after": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "ForEachNode": {
+      "type": "object",
+      "required": ["type", "id", "body"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "forEach" },
+        "id": { "type": "string" },
+        "over": { "type": "string", "default": "items" },
+        "scope": { "type": "array", "items": { "type": "string" } },
+        "collect": { "enum": ["Keyed", "List"], "default": "Keyed" },
+        "body": { "$ref": "#/$defs/FlowBody" },
+        "ready": {},
+        "after": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "RepeatNode": {
+      "type": "object",
+      "required": ["type", "id", "maxTurns", "whileTrue", "body"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "repeat" },
+        "id": { "type": "string" },
+        "seed": { "type": "string", "default": "seed" },
+        "maxTurns": { "type": "integer", "minimum": 1 },
+        "whileTrue": {},
+        "onExhausted": { "enum": ["Fail", "Stop"], "default": "Fail" },
+        "body": { "$ref": "#/$defs/FlowBody" },
+        "ready": {},
+        "after": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "CallNode": {
+      "type": "object",
+      "required": ["type", "id", "flowId"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "call" },
+        "id": { "type": "string" },
+        "flowId": { "type": "string" },
+        "version": { "type": "integer", "minimum": 1 },
+        "ready": {},
+        "after": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

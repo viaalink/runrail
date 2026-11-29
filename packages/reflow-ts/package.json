@@ -1,0 +1,15 @@
+{
+  "name": "@viaalink/reflow",
+  "version": "1.0.0-alpha.1",
+  "description": "Zero-dependency TypeScript/Bun runtime for Reflow v1: static validation, demand planning, bounded DAG execution, minimal Suspension, Accounting conservation, and deterministic Replay.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "bin": {
+    "reflow": "./src/cli.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

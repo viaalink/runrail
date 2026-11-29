@@ -1,0 +1,22 @@
+name: Reflow CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: TypeScript strict typecheck
+        run: bun run typecheck
+      - name: Conformance suite, MCP bridge & Triggers tests
+        run: bun test
+      - name: Validate golden example flows
+        run: bun run validate:examples
