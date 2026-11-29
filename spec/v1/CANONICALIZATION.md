@@ -1,34 +1,44 @@
-# Reflow v1 Canonicalization & Digest Specification (RFC 8785 / JCS)
+# Reflow v1 Canonicalization & Recursive `Shapes.document` Digest Specification (RFC 8785 / JCS)
 
-Cross-language determinism across `reflow-ts`, `reflow-kt`, `reflow-py`, and `reflow-go` depends on every runtime computing **byte-identical SHA-256 digests** for flow documents, node outputs, and trace output summaries.
+Cross-language determinism across `reflow-ts`, `reflow-kt`, `reflow-py`, and `reflow-go` depends on every runtime computing **byte-identical SHA-256 digests** for node shapes, flow documents, node outputs, and trace output summaries.
 
 ---
 
 ## 1. Normative Canonical Serialization: RFC 8785 (JCS)
 
 All JSON values hashed by a Reflow runtime **MUST** be serialized according to **RFC 8785 — JSON Canonicalization Scheme (JCS)** over UTF-8 bytes:
+1. Zero insignificant whitespace.
+2. Object keys sorted lexicographically by UTF-16 code unit order; `undefined` / omitted optional keys excluded.
+3. Numbers formatted per ECMAScript / IEEE 754 shortest round-trip representation (`-0` normalized to `0`).
+4. Hash format: lowercase hexadecimal SHA-256 prefixed with `sha256:` (`^sha256:[0-9a-f]{64}$`).
 
-1. **Whitespace:** Zero insignificant whitespace between tokens.
-2. **Object Properties:** Keys MUST be sorted lexicographically by **UTF-16 code unit order** (matching RFC 8785 §3.2.3, JavaScript/TypeScript `Array.prototype.sort()`, Kotlin `Char` comparison, and standard JCS libraries in Python/Go). Properties with `undefined` values (in JS/TS) are omitted.
-3. **Numbers:** Formatted per ECMAScript `Number.prototype.toString()` / IEEE 754 shortest round-trip representation (`-0` MUST normalize to `0`).
-4. **Strings:** UTF-8 encoded, escaping only control characters (`U+0000`..`U+001F`), `"` (`\"`), and `\` (`\\`). Non-ASCII Unicode characters MUST NOT be `\uXXXX`-escaped unless required by RFC 8785 §3.2.2.2.
-5. **Hash Format:** Lowercase hexadecimal SHA-256 prefixed with `sha256:`:
-   ```
-   ^sha256:[0-9a-f]{64}$
-   ```
+> **Kotlin Migration Note (`Trace.kt`):** `ext/viaalink`'s `Digest.kt` currently uses `fnv1a64` (`fnv1a64:...`) to keep the MVP JVM-free, with its own KDoc noting that verifiable distributed compute requires upgrading `Digest` to SHA-256. See [`KOTLIN-COMPATIBILITY.md`](./KOTLIN-COMPATIBILITY.md).
 
 ---
 
-## 2. What Gets Hashed
+## 2. Recursive Merkle `Shapes.document` Digest (Aligned With `Shapes.kt`)
 
-| Digest Field | Hash Input | Notes |
-|---|---|---|
-| `documentDigest` (`Shapes.document`) | JCS of `{ id, version, trigger, env, nodes, edges, targets, outputs, deliver }` (omitting keys whose value is `undefined` / absent) | Purely visual or prose fields (`layout`, `description`) are **excluded** so moving nodes on a canvas never invalidates suspended runs. |
-| `TraceEvent.outcome.digest` | JCS of the node's raw produced value **before** secret redaction | Allows deterministic integrity verification without leaking secrets in `TraceEvent.outcome.value`. |
-| `TraceRecord.outputsDigest` | JCS of the final `outputs` map (`Record<nodeId, JsonValue>`) | Proves deterministic replay equivalence directly inside `trace.schema.json`. |
+`documentDigest` is computed recursively from the flow's semantic execution graph — **never** from raw file bytes:
 
----
+1. **Per-node shape `shape(id)` (`Shapes.of`):**
+   * Canonicalize the node (recursively sorting inline `forEach` / `repeat` body `nodes` by `id`, `edges` by `(from, to, toPort)`, `targets` lexicographically, stripping `layout` and `version: 0`).
+   * Compute `own = JCS(canonical(node))`.
+   * Compute sorted incoming feeders `up = feeders(id).sortedBy(from, toPort).map("${toPort}<-${shape(from)}").join(",")`.
+   * Compute sorted order-only predecessors `order = node.after.sorted().map("after<-${shape(dep)}").join(",")`.
+   * `shape(id) = sha256(order ? "${own}|${up}|${order}" : "${own}|${up}")`.
+2. **Whole-document identity `Shapes.document(def, resolve)`:**
+   * `targetsPart = def.targets.sorted().map("${t}=${shape(t)}").join(",")`
+   * `callsPart = reachableCalls(def).sorted().map("${name}=${document(resolve(name))}").join(",")` (unresolved callee hashes `"missing:<name>"`; call cycle hashes `"cycle:<name>"`).
+   * Optional suffixes (omitted when empty so legacy documents keep identical hashes):
+     * `|deliver:...` (sorted by `node`)
+     * `|outputs:...` (sorted by output name)
+     * `|env:...` (sorted required `env` names)
+   * `documentDigest = sha256("document|${def.id}|${targetsPart}|${callsPart}${deliver}${outputs}${env}")`.
 
-## 3. Normative Cross-Language JCS Test Vectors
-
-Every Reflow runtime MUST pass the `jcsVectors` array in [`conformance/suite.json`](./conformance/suite.json) in CI. Two runtimes that disagree on any vector are non-conformant.
+### Explicitly Excluded From `documentDigest`
+* **`layout`** — moving nodes on the Reflow Studio canvas is never a release.
+* **`version`** — a human-typed integer must not override actual semantic content.
+* **`trigger`** — *when* a flow wakes is not *what* it does when it runs.
+* **`description`** — human prose edits never invalidate suspended runs.
+* **Unreachable draft nodes** — nodes not demanded by any target (or `after` chain) never execute and do not alter `documentDigest`.
+* **Editing a called subflow** *does* change the caller's `documentDigest` automatically via `callsPart`.

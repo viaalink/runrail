@@ -1,29 +1,31 @@
 import { computeDocumentDigest } from "./digest.ts";
 import type {
-  Edge,
+  BodyFlow,
+  EdgeDef,
   ExecutionPlan,
-  FlowBody,
+  ExecutorDescriptor,
   FlowDefinition,
   JsonValue,
   NodeDef,
-  OpSpec,
   ValidationIssue,
   ValidationResult,
 } from "./types.ts";
 
 export interface ValidateOptions {
-  registry?: Record<string, OpSpec>;
+  registry?: Record<string, ExecutorDescriptor>;
   subflows?: Record<string, FlowDefinition>;
   env?: Record<string, JsonValue>;
   standingGrants?: string[];
-  /** Skip checking runtime env presence (e.g. static schema-only linting). */
   skipEnvCheck?: boolean;
 }
 
 const NODE_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
 
-function producerSchemaOf(node: NodeDef, registry?: Record<string, OpSpec>): string | undefined {
-  if (node.type === "host") return registry?.[node.op]?.outputSchemaId;
+function producerSchemaOf(
+  node: NodeDef,
+  registry?: Record<string, ExecutorDescriptor>,
+): string | undefined {
+  if (node.type === "host") return registry?.[node.kind]?.output.schemaId;
   if (node.type === "param") return node.schemaId;
   if (node.type === "expr") return node.schemaId ?? "Any@1";
   if (node.type === "await") return node.schemaId;
@@ -31,7 +33,7 @@ function producerSchemaOf(node: NodeDef, registry?: Record<string, OpSpec>): str
 }
 
 function validateBody(
-  body: FlowBody,
+  body: BodyFlow,
   opts: ValidateOptions,
   issues: ValidationIssue[],
   prefix = "",
@@ -41,6 +43,7 @@ function validateBody(
     if (!NODE_ID_RE.test(node.id)) {
       issues.push({
         code: "invalid_node_id",
+        severity: "Error",
         nodeId: `${prefix}${node.id}`,
         message: `Node id '${node.id}' must match ${NODE_ID_RE.source}.`,
       });
@@ -48,17 +51,20 @@ function validateBody(
     if (byId.has(node.id)) {
       issues.push({
         code: "duplicate_node_id",
+        severity: "Error",
         nodeId: `${prefix}${node.id}`,
-        message: `Duplicate node id '${node.id}'`,
+        message: `Duplicate node id '${node.id}'.`,
       });
     } else {
       byId.set(node.id, node);
     }
 
     if (node.type === "repeat") {
-      if (!Number.isInteger(node.maxTurns) || node.maxTurns < 1) {
+      const bound = node.maxTurns ?? 10;
+      if (!Number.isInteger(bound) || bound < 1) {
         issues.push({
           code: "invalid_repeat_bound",
+          severity: "Error",
           nodeId: `${prefix}${node.id}`,
           message: `Repeat node '${node.id}' must declare integer maxTurns >= 1.`,
         });
@@ -66,17 +72,35 @@ function validateBody(
       validateBody(node.body, opts, issues, `${prefix}${node.id}.`);
     } else if (node.type === "forEach") {
       validateBody(node.body, opts, issues, `${prefix}${node.id}.`);
-    } else if (node.type === "call" && opts.subflows && !opts.subflows[node.flowId]) {
+    } else if (node.type === "call") {
+      if (opts.subflows) {
+        const callee = opts.subflows[node.flow];
+        if (!callee) {
+          issues.push({
+            code: "unknown_subflow",
+            severity: "Error",
+            nodeId: `${prefix}${node.id}`,
+            message: `Call node '${node.id}' references unknown flow '${node.flow}'.`,
+          });
+        } else if (node.pin) {
+          const actual = computeDocumentDigest(callee, opts.subflows);
+          const expected = node.pin.startsWith("content:") ? node.pin.slice("content:".length) : node.pin;
+          if (actual !== expected) {
+            issues.push({
+              code: "call_pin_mismatch",
+              severity: "Error",
+              nodeId: `${prefix}${node.id}`,
+              message: `Call node '${node.id}' pinned '${expected}' but '${node.flow}' digest is '${actual}'.`,
+            });
+          }
+        }
+      }
+    } else if (node.type === "host" && opts.registry && !opts.registry[node.kind]) {
       issues.push({
-        code: "unknown_subflow",
+        code: "unknown_kind",
+        severity: "Error",
         nodeId: `${prefix}${node.id}`,
-        message: `Call node '${node.id}' references unknown subflow '${node.flowId}'.`,
-      });
-    } else if (node.type === "host" && opts.registry && !opts.registry[node.op]) {
-      issues.push({
-        code: "unknown_op",
-        nodeId: `${prefix}${node.id}`,
-        message: `Host node '${node.id}' references unregistered op '${node.op}'.`,
+        message: `Host node '${node.id}' references unregistered kind '${node.kind}'.`,
       });
     }
   }
@@ -85,27 +109,19 @@ function validateBody(
     if (!byId.has(target)) {
       issues.push({
         code: "unknown_target",
+        severity: "Error",
         nodeId: `${prefix}${target}`,
         message: `Target '${target}' does not exist in nodes.`,
       });
     }
   }
 
-  // Validate edges & after references
   for (const edge of body.edges) {
     if (!byId.has(edge.from)) {
-      issues.push({
-        code: "unknown_node",
-        edge,
-        message: `Edge source '${edge.from}' does not exist.`,
-      });
+      issues.push({ code: "unknown_node", severity: "Error", edge, message: `Edge source '${edge.from}' does not exist.` });
     }
     if (!byId.has(edge.to)) {
-      issues.push({
-        code: "unknown_node",
-        edge,
-        message: `Edge target '${edge.to}' does not exist.`,
-      });
+      issues.push({ code: "unknown_node", severity: "Error", edge, message: `Edge target '${edge.to}' does not exist.` });
     }
   }
 
@@ -114,6 +130,7 @@ function validateBody(
       if (!byId.has(dep)) {
         issues.push({
           code: "unknown_node",
+          severity: "Error",
           nodeId: `${prefix}${node.id}`,
           message: `Node '${node.id}' declares after='${dep}', which does not exist.`,
         });
@@ -121,9 +138,9 @@ function validateBody(
     }
   }
 
-  // Structural invariant: ownerAnswer & T2/T3 static trust enforcement
+  // Normative OwnerAnswer & Static Validation Precedence (SEMANTICS.md §2)
   const grants = new Set(opts.standingGrants ?? []);
-  const incomingByTarget = new Map<string, Edge[]>();
+  const incomingByTarget = new Map<string, EdgeDef[]>();
   for (const edge of body.edges) {
     const list = incomingByTarget.get(edge.to) ?? [];
     list.push(edge);
@@ -132,29 +149,28 @@ function validateBody(
 
   for (const node of body.nodes) {
     if (node.type !== "host") continue;
-    const spec = opts.registry?.[node.op];
+    const desc = opts.registry?.[node.kind];
     const incoming = incomingByTarget.get(node.id) ?? [];
-    const effectiveTrust = node.trust ?? spec?.trust ?? "T0";
+    const effectiveTrust = node.trust ?? desc?.trust ?? "T0";
 
-    // Check explicit ownerAnswer ports from OpSpec
     const ownerPorts = new Set<string>(
-      (spec?.ports ?? []).filter((p) => p.ownerAnswer).map((p) => p.name),
+      (desc?.inputs ?? []).filter((p) => p.ownerAnswer).map((p) => p.name),
     );
-    // Convention: port named 'approval' on T2/T3 is always treated as ownerAnswer
-    if (effectiveTrust === "T2" || effectiveTrust === "T3") {
+    if ((effectiveTrust === "T2" || effectiveTrust === "T3") && (!desc || desc.inputs.length === 0)) {
       ownerPorts.add("approval");
     }
 
     let hasValidOwnerAnswer = false;
     for (const edge of incoming) {
       const src = byId.get(edge.from);
-      const pSpec = spec?.ports.find((p) => p.name === edge.toPort);
-      if (spec && spec.ports.length > 0 && !pSpec) {
+      const pSpec = desc?.inputs.find((p) => p.name === edge.toPort);
+      if (desc && desc.inputs.length > 0 && !pSpec) {
         issues.push({
           code: "unknown_port",
+          severity: "Error",
           nodeId: `${prefix}${node.id}`,
           edge,
-          message: `Port '${edge.toPort}' is not declared on op '${node.op}'.`,
+          message: `Port '${edge.toPort}' is not declared on kind '${node.kind}'.`,
         });
       } else if (pSpec && src) {
         const srcSchema = producerSchemaOf(src, opts.registry);
@@ -166,16 +182,19 @@ function validateBody(
         ) {
           issues.push({
             code: "port_schema_mismatch",
+            severity: "Error",
             nodeId: `${prefix}${node.id}`,
             edge,
             message: `Edge '${edge.from}' (${srcSchema}) cannot feed port '${edge.toPort}' expecting '${pSpec.schemaId}'.`,
           });
         }
       }
+
       if (ownerPorts.has(edge.toPort)) {
         if (!src || src.type !== "await") {
           issues.push({
             code: "decision_not_an_answer",
+            severity: "Error",
             nodeId: `${prefix}${node.id}`,
             edge,
             message: `Port '${edge.toPort}' on '${node.id}' requires ownerAnswer=true (must originate from NodeDef.Await; found '${src?.type ?? "missing"}').`,
@@ -190,15 +209,15 @@ function validateBody(
       (effectiveTrust === "T2" || effectiveTrust === "T3") &&
       !hasValidOwnerAnswer &&
       !grants.has(node.id) &&
-      !grants.has(node.op)
+      !grants.has(node.kind)
     ) {
-      // Only emit missing_owner_answer if we didn't already emit decision_not_an_answer for this node
       const alreadyForged = issues.some(
         (i) => i.code === "decision_not_an_answer" && i.nodeId === `${prefix}${node.id}`,
       );
       if (!alreadyForged) {
         issues.push({
           code: "missing_owner_answer",
+          severity: "Error",
           nodeId: `${prefix}${node.id}`,
           message: `Host node '${node.id}' (${effectiveTrust}) requires an await ownerAnswer edge or an explicit standing grant.`,
         });
@@ -209,40 +228,46 @@ function validateBody(
   return byId;
 }
 
-/**
- * Phase 1 (Static Validate) + Phase 2 (Demand-Driven Plan & Level Assignment).
- */
 export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}): ValidationResult {
   const issues: ValidationIssue[] = [];
   const byId = validateBody(flow, opts, issues);
 
-  // Check env requirements
-  if (!opts.skipEnvCheck && flow.env) {
+  // Env static checks: secret_default + missing_required_env
+  if (flow.env) {
     const provided = opts.env ?? {};
     for (const spec of flow.env) {
-      const req = spec.required !== false;
-      const hasVal = provided[spec.name] !== undefined || spec.default !== undefined;
-      if (req && !hasVal) {
+      if (spec.type === "Secret" && spec.default !== undefined) {
         issues.push({
-          code: "missing_required_env",
-          message: `Required env parameter '${spec.name}' (${spec.type}) was not provided.`,
+          code: "secret_default",
+          severity: "Error",
+          message: `Secret env '${spec.name}' must never declare a default value in the document.`,
         });
+      }
+      if (!opts.skipEnvCheck && spec.required === true) {
+        const hasVal = provided[spec.name] !== undefined || spec.default !== undefined;
+        if (!hasVal) {
+          issues.push({
+            code: "missing_required_env",
+            severity: "Error",
+            message: `Required env parameter '${spec.name}' (${spec.type ?? "Text"}) was not provided.`,
+          });
+        }
       }
     }
   }
 
-  // Check deliver contract targets exist
   for (const d of flow.deliver ?? []) {
     if (!byId.has(d.node)) {
       issues.push({
         code: "unknown_deliver_node",
+        severity: "Error",
         nodeId: d.node,
         message: `Deliver contract references unknown node '${d.node}'.`,
       });
     }
   }
 
-  // Build dependency adjacency across ALL nodes to detect any cycle statically
+  // Full-graph cycle detection (edges + after)
   const depsOf = new Map<string, Set<string>>();
   for (const node of flow.nodes) {
     depsOf.set(node.id, new Set(node.after ?? []));
@@ -253,7 +278,6 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
     }
   }
 
-  // Cycle detection via 3-color DFS across full graph
   const color = new Map<string, 0 | 1 | 2>();
   const visit = (id: string): boolean => {
     color.set(id, 1);
@@ -262,6 +286,7 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
       if (c === 1) {
         issues.push({
           code: "cycle_detected",
+          severity: "Error",
           nodeId: id,
           message: `Outer graph cycle detected involving '${id}' and '${dep}'. Use NodeDef.Repeat for bounded loops.`,
         });
@@ -273,19 +298,17 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
     return false;
   };
   for (const node of flow.nodes) {
-    if ((color.get(node.id) ?? 0) === 0) {
-      visit(node.id);
-    }
+    if ((color.get(node.id) ?? 0) === 0) visit(node.id);
   }
 
-  if (issues.length > 0) {
+  if (issues.some((i) => (i.severity ?? "Error") === "Error")) {
     return { valid: false, issues };
   }
 
-  // Phase 2: Demand-driven reachability backwards from targets + outputs + deliver nodes
+  // Phase 2: Demand-driven reachability backwards from targets + outputs values + deliver nodes
   const demandRoots = new Set<string>([
     ...flow.targets,
-    ...(flow.outputs ?? []),
+    ...Object.values(flow.outputs ?? {}),
     ...(flow.deliver ?? []).map((d) => d.node),
   ]);
   const reachable = new Set<string>();
@@ -301,7 +324,6 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
 
   const prunedNodeIds = flow.nodes.map((n) => n.id).filter((id) => !reachable.has(id));
 
-  // Level-based topological ordering (Kahn's algorithm, deterministic tie-break by declaration order)
   const declIndex = new Map(flow.nodes.map((n, i) => [n.id, i]));
   const inDegree = new Map<string, number>();
   const dependents = new Map<string, string[]>();
@@ -341,12 +363,12 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
   });
 
   const plan: ExecutionPlan = {
-    documentDigest: computeDocumentDigest(flow),
+    documentDigest: computeDocumentDigest(flow, opts.subflows),
     orderedNodeIds,
     levels,
     seqByNodeId,
     prunedNodeIds,
   };
 
-  return { valid: true, issues: [], plan };
+  return { valid: true, issues, plan };
 }

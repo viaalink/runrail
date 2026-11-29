@@ -1,42 +1,51 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://viaal.ink/schemas/reflow/v1/suspension.schema.json",
-  "title": "Reflow Zero-Database Suspension Snapshot v1",
-  "description": "Minimal serialisable snapshot persisted when a run pauses at a NodeDef.Await. Any ParamType.Secret values MUST be redacted before writing `pins` or `context`.",
+  "title": "Reflow Zero-Database Suspension Snapshot v1 (Kotlin Suspension.kt Wire-Compatible)",
+  "description": "Minimal serialisable snapshot matching host.asd.viaalink.reflow.state.Suspension plus v1 audit fields (`suspendedAt`, `priorEvents`, ADR 0011 `reason`). Secret values MUST never appear unredacted.",
   "type": "object",
-  "required": ["flowId", "version", "documentDigest", "resumeAt", "suspendedAt", "awaiting", "pins", "context", "priorEvents"],
+  "required": ["flowId", "atNodeId", "awaiting", "schemaId", "resumeAt", "documentDigest", "suspendedAt", "pins", "context", "priorEvents"],
   "additionalProperties": false,
   "properties": {
     "flowId": { "type": "string", "minLength": 1 },
-    "version": { "type": "integer", "minimum": 1 },
+    "atNodeId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$",
+      "description": "NodeId where execution stopped (NodeDef.Await, or failed node under ADR 0011)."
+    },
+    "awaiting": { "type": "string", "minLength": 1 },
+    "schemaId": { "type": "string", "minLength": 1 },
+    "reason": {
+      "enum": ["await", "failure"],
+      "default": "await",
+      "description": "ADR 0011 hook: distinguishes human/webhook await suspension from failure resume."
+    },
+    "resumeAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "0-based position in the planned topological order to resume from (matches Suspension.kt Int)."
+    },
     "documentDigest": {
       "type": "string",
       "pattern": "^sha256:[0-9a-f]{64}$"
     },
-    "resumeAt": {
-      "type": "string",
-      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$",
-      "description": "NodeId of the NodeDef.Await where execution paused and will resume."
-    },
     "suspendedAt": {
       "type": "string",
-      "format": "date-time",
-      "description": "ISO-8601 UTC timestamp recorded when the Suspension snapshot was created."
+      "format": "date-time"
     },
-    "awaiting": { "enum": ["approval", "form", "webhook"] },
     "pins": {
       "type": "object",
-      "description": "Minimal upstream outputs strictly required by not-yet-run downstream nodes. Secret values must never appear unredacted.",
+      "description": "Minimal upstream outputs strictly required by not-yet-run downstream nodes. Secret values must be redacted.",
       "additionalProperties": true
     },
     "context": {
       "type": "object",
-      "description": "Human-readable prompt context forwarded to Viaalink Mobile / SPATIA UI / webhook.",
+      "description": "Human-readable prompt context for whoever answers.",
       "additionalProperties": true
     },
     "priorEvents": {
       "type": "array",
-      "description": "Prior TraceEvents preserved for unbroken deterministic audit continuity across suspension.",
+      "description": "Redacted prior TraceEvents preserved for unbroken deterministic audit continuity.",
       "items": { "$ref": "trace.schema.json#/$defs/TraceEvent" }
     }
   }

@@ -15,7 +15,10 @@ typecheck:
 validate-examples:
   bun run validate:examples
 
-check: typecheck test validate-examples
+check-kotlin:
+  bun run scripts/check-kotlin-compat.ts
+
+check: typecheck test validate-examples check-kotlin
   @echo "All Reflow checks passed."
 
 spec-serve port="7390":

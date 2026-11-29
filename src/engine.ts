@@ -1,16 +1,20 @@
-import { redactValue, sha256Digest } from "./digest.ts";
+import { redactValue, sha256ValueDigest } from "./digest.ts";
 import { evalJsonLogic, evalPredicate } from "./jsonlogic.ts";
 import type {
   AccountingSummary,
   FlowDefinition,
+  HostExecutionResult,
   HostNodeDef,
   ItemResult,
   JsonValue,
   LockMetrics,
   NodeDef,
   NodeOutcome,
+  Placement,
+  RunFinding,
   RunOptions,
   RunResult,
+  Shortfall,
   SkipReason,
   Suspension,
   TraceEvent,
@@ -48,23 +52,26 @@ class ResourceLockPool {
 
   snapshot(): Record<string, LockMetrics> {
     const out: Record<string, LockMetrics> = {};
-    for (const [k, v] of this.metrics.entries()) {
-      out[k] = { ...v };
-    }
+    for (const [k, v] of this.metrics.entries()) out[k] = { ...v };
     return out;
   }
 }
 
-async function runWithTimeout<T>(fn: () => Promise<T>, timeoutMs?: number): Promise<T> {
-  if (!timeoutMs) return fn();
+class NodeTimeoutError extends Error {
+  readonly code = "node_timeout";
+  constructor(nodeId: string, ms: number) {
+    super(`Node '${nodeId}' timed out after ${ms}ms`);
+  }
+}
+
+async function runWithTimeout<T>(nodeId: string, fn: () => Promise<T>, timeoutMs?: number): Promise<T> {
+  if (!timeoutMs || timeoutMs <= 0) return fn();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       fn(),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => {
-          reject(new Error(`timeout after ${timeoutMs}ms`));
-        }, timeoutMs);
+        timer = setTimeout(() => reject(new NodeTimeoutError(nodeId, timeoutMs)), timeoutMs);
       }),
     ]);
   } finally {
@@ -81,11 +88,49 @@ function comparePaths(a: number[], b: number[]): number {
   return a.length - b.length;
 }
 
+/** Per-hop data-unit conservation matching Kotlin Accounting.kt */
+function computeFindings(events: TraceEvent[]): RunFinding[] {
+  const findings: RunFinding[] = [];
+  for (const ev of events) {
+    if (ev.outcome.kind !== "Produced" || !ev.extras) continue;
+    const rawIn = ev.extras.accountedIn;
+    const rawOut = ev.extras.accountedOut;
+    const rawDrop = ev.extras.accountedDropped;
+    const because = typeof ev.extras.accountedBecause === "string" ? ev.extras.accountedBecause : undefined;
+    const entered = typeof rawIn === "number" ? rawIn : undefined;
+    const left = typeof rawOut === "number" ? rawOut : undefined;
+    if (entered === undefined && left === undefined) continue;
+    if (entered === undefined || left === undefined) {
+      findings.push({
+        path: ev.path,
+        nodeId: ev.nodeId,
+        level: "Unstated",
+        entered: entered ?? 0,
+        left: left ?? 0,
+        dropped: 0,
+        ...(because ? { because } : {}),
+      });
+      continue;
+    }
+    const dropped = typeof rawDrop === "number" ? rawDrop : 0;
+    const short = entered - left - dropped;
+    findings.push({
+      path: ev.path,
+      nodeId: ev.nodeId,
+      level: short > 0 ? "Unaccounted" : "Accounted",
+      entered,
+      left,
+      dropped,
+      ...(because ? { because } : {}),
+    });
+  }
+  return findings;
+}
+
 function computeAccounting(entered: number, events: TraceEvent[]): AccountingSummary {
   let left = 0;
   let dropped = 0;
   const reasons: Record<string, number> = {};
-  // Count top-level planned nodes (path.length === 1)
   const topEvents = events.filter((e) => e.path.length === 1);
   for (const ev of topEvents) {
     if (ev.outcome.kind === "Produced") {
@@ -110,32 +155,37 @@ function computeAccounting(entered: number, events: TraceEvent[]): AccountingSum
   };
 }
 
-/**
- * Independent trace auditor verifying Accounting conservation (`entered == left + dropped`)
- * and checking that `accounting.reasons` sums exactly to `dropped` and matches top-level events.
- */
 export function verifyAccounting(trace: TraceRecord): { ok: boolean; reason?: string } {
   const { entered, left, dropped, balanced, reasons } = trace.accounting;
-  if (!balanced) {
-    return { ok: false, reason: `Accounting marked unbalanced (${entered} != ${left} + ${dropped})` };
-  }
-  if (entered !== left + dropped) {
-    return { ok: false, reason: `Conservation violated: entered=${entered} != left(${left}) + dropped(${dropped})` };
-  }
+  if (!balanced) return { ok: false, reason: `Accounting marked unbalanced (${entered} != ${left} + ${dropped})` };
+  if (entered !== left + dropped) return { ok: false, reason: `Conservation violated: ${entered} != ${left} + ${dropped}` };
   const reasonsSum = Object.values(reasons).reduce((s, n) => s + n, 0);
-  if (reasonsSum !== dropped) {
-    return { ok: false, reason: `Reasons sum (${reasonsSum}) does not equal dropped (${dropped})` };
-  }
+  if (reasonsSum !== dropped) return { ok: false, reason: `Reasons sum (${reasonsSum}) != dropped (${dropped})` };
   const topEvents = trace.events.filter((e) => e.path.length === 1);
   const actualLeft = topEvents.filter((e) => e.outcome.kind === "Produced").length;
   const actualDropped = topEvents.length - actualLeft;
   if (actualLeft !== left || actualDropped !== dropped) {
-    return {
-      ok: false,
-      reason: `Event ledger mismatch: ledger has left=${actualLeft}, dropped=${actualDropped} vs summary left=${left}, dropped=${dropped}`,
-    };
+    return { ok: false, reason: `Event ledger mismatch (${actualLeft}/${actualDropped} vs ${left}/${dropped})` };
   }
   return { ok: true };
+}
+
+function redactEvents(events: TraceEvent[], secretValues: Set<string>): TraceEvent[] {
+  return [...events]
+    .sort((a, b) => comparePaths(a.path, b.path))
+    .map((ev): TraceEvent => {
+      if (ev.outcome.kind === "Produced") {
+        return {
+          ...ev,
+          outcome: {
+            kind: "Produced",
+            value: redactValue(ev.outcome.value, secretValues),
+            digest: ev.outcome.digest,
+          },
+        };
+      }
+      return ev;
+    });
 }
 
 function makeTrace(
@@ -147,28 +197,14 @@ function makeTrace(
   outputs: Record<string, JsonValue>,
   locks: Record<string, LockMetrics>,
 ): TraceRecord {
-  const sorted = [...events]
-    .sort((a, b) => comparePaths(a.path, b.path))
-    .map((ev): TraceEvent => {
-      if (ev.outcome.kind === "Produced") {
-        const redacted = redactValue(ev.outcome.value, secretValues);
-        return {
-          ...ev,
-          outcome: {
-            kind: "Produced",
-            value: redacted,
-            digest: ev.outcome.digest,
-          },
-        };
-      }
-      return ev;
-    });
+  const sorted = redactEvents(events, secretValues);
   return {
     flowId: flow.id,
     version: flow.version,
     documentDigest,
-    outputsDigest: sha256Digest(outputs),
+    outputsDigest: sha256ValueDigest(outputs),
     events: sorted,
+    findings: computeFindings(sorted),
     accounting: computeAccounting(enteredCount, sorted),
     locks,
   };
@@ -182,11 +218,13 @@ function computeMinimalPins(
 ): Record<string, JsonValue> {
   const needed = new Set<string>();
   for (const edge of flow.edges) {
-    if (completedIds.has(edge.from) && remainingIds.has(edge.to)) {
-      needed.add(edge.from);
-    }
+    if (completedIds.has(edge.from) && remainingIds.has(edge.to)) needed.add(edge.from);
   }
-  for (const outId of [...flow.targets, ...(flow.outputs ?? []), ...(flow.deliver ?? []).map((d) => d.node)]) {
+  for (const outId of [
+    ...flow.targets,
+    ...Object.values(flow.outputs ?? {}),
+    ...(flow.deliver ?? []).map((d) => d.node),
+  ]) {
     if (completedIds.has(outId)) needed.add(outId);
   }
   const pins: Record<string, JsonValue> = {};
@@ -196,12 +234,42 @@ function computeMinimalPins(
   return pins;
 }
 
+function isHostExecResult(v: JsonValue | HostExecutionResult): v is HostExecutionResult {
+  return (
+    typeof v === "object" &&
+    v !== null &&
+    !Array.isArray(v) &&
+    "value" in v &&
+    "extras" in v &&
+    Object.keys(v).every((k) => k === "value" || k === "extras")
+  );
+}
+
+const FORGIVEN_SKIPS = new Set<SkipReason>(["PredicateFalse", "UpstreamSkipped"]);
+
+function upstreamNodeSet(nodeId: string, flow: FlowDefinition): Set<string> {
+  const into = new Map<string, string[]>();
+  for (const e of flow.edges) {
+    const arr = into.get(e.to) ?? [];
+    arr.push(e.from);
+    into.set(e.to, arr);
+  }
+  const seen = new Set<string>();
+  const q = [nodeId];
+  while (q.length > 0) {
+    const cur = q.shift()!;
+    if (seen.has(cur)) continue;
+    seen.add(cur);
+    for (const p of into.get(cur) ?? []) q.push(p);
+  }
+  return seen;
+}
+
 export async function runFlow(
   flow: FlowDefinition,
   opts: RunOptions = {},
   pathPrefix: number[] = [],
 ): Promise<RunResult> {
-  // Phase 1 & 2: Static validate + demand-driven plan
   const validation = validateAndPlan(flow, {
     registry: opts.registry,
     subflows: opts.subflows,
@@ -219,7 +287,6 @@ export async function runFlow(
 
   const plan = validation.plan;
 
-  // Verify resume documentDigest match before doing anything
   if (opts.resume) {
     if (opts.resume.suspension.documentDigest !== plan.documentDigest) {
       return {
@@ -230,7 +297,6 @@ export async function runFlow(
     }
   }
 
-  // Resolve env + collect secrets for trace redaction
   const resolvedEnv: Record<string, JsonValue> = { ...(opts.env ?? {}) };
   const secretValues = new Set<string>();
   for (const spec of flow.env ?? []) {
@@ -242,7 +308,6 @@ export async function runFlow(
     }
   }
 
-  // Phase 3: Acquire Host Needs across planned nodes
   const byId = new Map<string, NodeDef>(flow.nodes.map((n) => [n.id, n]));
   const allNeeds = new Set<string>();
   for (const id of plan.orderedNodeIds) {
@@ -260,13 +325,12 @@ export async function runFlow(
   const values = new Map<string, JsonValue>();
   const events: TraceEvent[] = [];
 
-  // Hydrate pins & prior events on resume
   const resumedNodes = new Set<string>();
   if (opts.resume) {
     const susp = opts.resume.suspension;
     for (const ev of susp.priorEvents) {
-      if (ev.nodeId === susp.resumeAt && ev.outcome.kind === "Skipped" && ev.outcome.reason === "Awaiting") {
-        continue; // Replace awaiting skip with actual Produced answer
+      if (ev.nodeId === susp.atNodeId && ev.outcome.kind === "Skipped" && ev.outcome.reason === "Awaiting") {
+        continue;
       }
       events.push(ev);
       outcomes.set(ev.nodeId, ev.outcome);
@@ -276,17 +340,20 @@ export async function runFlow(
       values.set(k, v);
       resumedNodes.add(k);
     }
-    const resumeSeq = plan.seqByNodeId[susp.resumeAt] ?? 0;
-    const answerDigest = sha256Digest(opts.resume.answer);
     const answerOutcome: NodeOutcome = {
       kind: "Produced",
       value: opts.resume.answer,
-      digest: answerDigest,
+      digest: sha256ValueDigest(opts.resume.answer),
     };
-    outcomes.set(susp.resumeAt, answerOutcome);
-    values.set(susp.resumeAt, opts.resume.answer);
-    events.push({ path: [...pathPrefix, resumeSeq], nodeId: susp.resumeAt, outcome: answerOutcome });
-    resumedNodes.add(susp.resumeAt);
+    outcomes.set(susp.atNodeId, answerOutcome);
+    values.set(susp.atNodeId, opts.resume.answer);
+    events.push({
+      path: [...pathPrefix, susp.resumeAt],
+      nodeId: susp.atNodeId,
+      kind: "await",
+      outcome: answerOutcome,
+    });
+    resumedNodes.add(susp.atNodeId);
   }
 
   const incomingEdges = new Map<string, Array<{ from: string; toPort: string }>>();
@@ -296,7 +363,7 @@ export async function runFlow(
     incomingEdges.set(edge.to, arr);
   }
 
-  // Phase 4: Execute DAG level-by-level (independent nodes run concurrently)
+  // Phase 4: Execute DAG level-by-level
   for (let levelIdx = 0; levelIdx < plan.levels.length; levelIdx++) {
     const level = plan.levels[levelIdx]!;
     const levelState: {
@@ -310,14 +377,15 @@ export async function runFlow(
         const node = byId.get(nodeId)!;
         const seq = plan.seqByNodeId[nodeId]!;
         const nodePath = [...pathPrefix, seq];
+        const nodeKind = node.type === "host" ? node.kind : node.type;
 
-        // Check `after` order-only dependencies for failed/skipped propagation if needed
         const edges = incomingEdges.get(nodeId) ?? [];
-        const opSpec = node.type === "host" ? opts.registry?.[node.op] : undefined;
-        const portSpecByName = new Map((opSpec?.ports ?? []).map((p) => [p.name, p]));
+        const desc = node.type === "host" ? opts.registry?.[node.kind] : undefined;
+        const portSpecByName = new Map((desc?.inputs ?? []).map((p) => [p.name, p]));
 
-        // Bind incoming ports & inspect upstream outcomes
+        // Bind incoming ports & inspect upstream outcomes (`after` is strictly order-only per Flow.kt E3b!)
         const bound: Record<string, JsonValue> = {};
+        const boundNames: string[] = [];
         const upstreamOutcomeMap: Record<string, string> = {};
         let skipDueToUpstream: SkipReason | null = null;
 
@@ -325,12 +393,13 @@ export async function runFlow(
           const up = outcomes.get(e.from);
           upstreamOutcomeMap[e.toPort] = up?.kind ?? "Missing";
           const pSpec = portSpecByName.get(e.toPort);
-          const required = pSpec ? pSpec.required !== false : true;
+          const required = pSpec ? pSpec.optional !== true : true;
 
           if (!up) {
             if (required && !skipDueToUpstream) skipDueToUpstream = "UnboundRequiredPort";
           } else if (up.kind === "Produced") {
             bound[e.toPort] = values.get(e.from) ?? up.value;
+            boundNames.push(e.toPort);
           } else if (up.kind === "Failed") {
             if (required) skipDueToUpstream = "UpstreamFailed";
           } else if (up.kind === "Skipped") {
@@ -338,66 +407,62 @@ export async function runFlow(
           }
         }
 
-        // Check declared required ports that have no incoming edge at all
-        if (!skipDueToUpstream && opSpec) {
-          for (const pSpec of opSpec.ports) {
-            if (pSpec.required !== false && bound[pSpec.name] === undefined) {
-              skipDueToUpstream = "UnboundRequiredPort";
-              break;
-            }
-          }
-        }
-
-        // Also respect `after` dependencies when an `after` dep skipped/failed
-        for (const depId of node.after ?? []) {
-          const up = outcomes.get(depId);
-          if (up?.kind === "Failed" && !skipDueToUpstream) skipDueToUpstream = "UpstreamFailed";
-          else if (up?.kind === "Skipped" && !skipDueToUpstream) skipDueToUpstream = "UpstreamSkipped";
-        }
-
-        if (skipDueToUpstream) {
-          const outcome: NodeOutcome = { kind: "Skipped", reason: skipDueToUpstream };
-          outcomes.set(nodeId, outcome);
-          events.push({ path: nodePath, nodeId, outcome });
-          return;
-        }
-
-        // Evaluate `ready` JSONLogic gate if present
-        if ("ready" in node && node.ready !== undefined) {
+        // Flow.kt §ready:
+        // 1. `ready` runs BEFORE required-port check -> reports PredicateFalse rather than UnboundRequiredPort.
+        // 2. A true `ready` gate OVERRIDES upstream skips (alternative input sets via `$.bound`).
+        const hasReady = "ready" in node && node.ready !== undefined;
+        if (hasReady) {
           const gateData = {
             ...bound,
-            $: { bound, outcome: upstreamOutcomeMap },
+            $: { bound: boundNames, outcome: upstreamOutcomeMap },
           };
-          if (!evalPredicate(node.ready, gateData)) {
+          if (!evalPredicate((node as { ready: JsonValue }).ready, gateData)) {
             const outcome: NodeOutcome = { kind: "Skipped", reason: "PredicateFalse" };
             outcomes.set(nodeId, outcome);
-            events.push({ path: nodePath, nodeId, outcome });
+            events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
+            return;
+          }
+          // True gate takes responsibility for readiness
+          skipDueToUpstream = null;
+        } else {
+          // Check declared required ports with no incoming edge at all
+          if (!skipDueToUpstream && desc) {
+            for (const pSpec of desc.inputs) {
+              if (pSpec.optional !== true && bound[pSpec.name] === undefined) {
+                skipDueToUpstream = "UnboundRequiredPort";
+                break;
+              }
+            }
+          }
+          if (skipDueToUpstream) {
+            const outcome: NodeOutcome = { kind: "Skipped", reason: skipDueToUpstream };
+            outcomes.set(nodeId, outcome);
+            events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
             return;
           }
         }
 
-        // Execute by node kind
         if (node.type === "param") {
           const val = opts.params?.[node.name] ?? resolvedEnv[node.name];
           if (val === undefined) {
             const outcome: NodeOutcome = { kind: "Skipped", reason: "UnboundParam" };
             outcomes.set(nodeId, outcome);
-            events.push({ path: nodePath, nodeId, outcome });
+            events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
             return;
           }
-          const outcome: NodeOutcome = { kind: "Produced", value: val, digest: sha256Digest(val) };
+          const outcome: NodeOutcome = { kind: "Produced", value: val, digest: sha256ValueDigest(val) };
           outcomes.set(nodeId, outcome);
           values.set(nodeId, val);
-          events.push({ path: nodePath, nodeId, outcome });
+          events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
           return;
         }
 
         if (node.type === "expr") {
           const val = evalJsonLogic(node.expr, bound);
-          const outcome: NodeOutcome = { kind: "Produced", value: val, digest: sha256Digest(val) };
+          const outcome: NodeOutcome = { kind: "Produced", value: val, digest: sha256ValueDigest(val) };
           outcomes.set(nodeId, outcome);
           values.set(nodeId, val);
-          events.push({ path: nodePath, nodeId, outcome });
+          events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
           return;
         }
 
@@ -408,42 +473,30 @@ export async function runFlow(
             detail: `Waiting for ${node.awaiting ?? "approval"} on '${nodeId}'`,
           };
           outcomes.set(nodeId, outcome);
-          events.push({ path: nodePath, nodeId, outcome });
+          events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
 
           const completed = new Set(outcomes.keys());
           completed.delete(nodeId);
           const remaining = new Set(plan.orderedNodeIds.filter((id) => !completed.has(id)));
           const pins = computeMinimalPins(flow, completed, remaining, values);
           const redactedPins: Record<string, JsonValue> = {};
-          for (const [k, v] of Object.entries(pins)) {
-            redactedPins[k] = redactValue(v, secretValues);
-          }
+          for (const [k, v] of Object.entries(pins)) redactedPins[k] = redactValue(v, secretValues);
           const context: Record<string, JsonValue> = {};
           for (const key of node.context ?? Object.keys(bound)) {
             if (bound[key] !== undefined) context[key] = redactValue(bound[key]!, secretValues);
           }
-          const redactedPriorEvents: TraceEvent[] = events.map((ev) =>
-            ev.outcome.kind === "Produced"
-              ? {
-                  ...ev,
-                  outcome: {
-                    kind: "Produced",
-                    value: redactValue(ev.outcome.value, secretValues),
-                    digest: ev.outcome.digest,
-                  },
-                }
-              : ev,
-          );
           levelState.suspendedHere = {
             flowId: flow.id,
-            version: flow.version,
-            documentDigest: plan.documentDigest,
-            resumeAt: nodeId,
-            suspendedAt: new Date().toISOString(),
+            atNodeId: nodeId,
             awaiting: node.awaiting ?? "approval",
+            schemaId: node.schemaId,
+            reason: "await",
+            resumeAt: seq,
+            documentDigest: plan.documentDigest,
+            suspendedAt: new Date().toISOString(),
             pins: redactedPins,
             context,
-            priorEvents: redactedPriorEvents,
+            priorEvents: redactEvents(events, secretValues),
           };
           return;
         }
@@ -458,33 +511,38 @@ export async function runFlow(
               message: `ForEach '${nodeId}' expected array on port '${overPort}'.`,
             };
             outcomes.set(nodeId, outcome);
-            events.push({ path: nodePath, nodeId, outcome });
+            events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
             levelState.fatalError = { code: outcome.code, message: outcome.message };
             return;
           }
 
-          const collectMode = node.collect ?? "Keyed";
+          const slice = node.limit ? rawItems.slice(0, node.limit) : rawItems;
+          const collectMode = node.collect ?? "List";
+          const itemName = node.itemName ?? "item";
+          const indexName = node.indexName ?? "index";
           const keyedResults: Record<string, JsonValue> = {};
           const listResults: JsonValue[] = [];
+          let producedCount = 0;
 
-          for (let idx = 0; idx < rawItems.length; idx++) {
-            const item = rawItems[idx]!;
-            const itemKey =
-              typeof item === "string" || typeof item === "number"
+          for (let idx = 0; idx < slice.length; idx++) {
+            const item = slice[idx]!;
+            const itemKey = node.keyBy
+              ? String(evalJsonLogic(node.keyBy, { [itemName]: item, [indexName]: idx }))
+              : typeof item === "string" || typeof item === "number"
                 ? String(item)
                 : String((item as Record<string, JsonValue>)?.id ?? idx);
 
             const bodyFlow: FlowDefinition = {
-              id: `${flow.id}.${nodeId}`,
-              version: flow.version,
+              id: node.body.id ?? `${flow.id}.${nodeId}`,
+              version: node.body.version ?? flow.version,
               nodes: node.body.nodes,
               edges: node.body.edges,
               targets: node.body.targets,
             };
             const bodyParams: Record<string, JsonValue> = {
               ...(opts.params ?? {}),
-              item,
-              index: idx,
+              [itemName]: item,
+              [indexName]: idx,
             };
             for (const sc of node.scope ?? []) {
               if (bound[sc] !== undefined) bodyParams[sc] = bound[sc]!;
@@ -502,77 +560,73 @@ export async function runFlow(
                 (e) => e.nodeId === primaryTarget && e.path.length === nodePath.length + 2,
               );
               if (targetEv?.outcome.kind === "Failed") {
-                const ir: ItemResult = {
-                  key: itemKey,
-                  status: "failed",
-                  reason: targetEv.outcome.message,
-                };
+                const ir: ItemResult = { key: itemKey, index: idx, status: "failed", reason: targetEv.outcome.message };
                 keyedResults[itemKey] = ir as unknown as JsonValue;
-                listResults.push(ir as unknown as JsonValue);
               } else if (targetEv?.outcome.kind === "Skipped") {
-                const ir: ItemResult = {
-                  key: itemKey,
-                  status: "skipped",
-                  reason: targetEv.outcome.reason,
-                };
+                const ir: ItemResult = { key: itemKey, index: idx, status: "skipped", reason: targetEv.outcome.reason };
                 keyedResults[itemKey] = ir as unknown as JsonValue;
-                listResults.push(ir as unknown as JsonValue);
               } else {
+                producedCount++;
                 const val = subRes.outputs[primaryTarget] ?? null;
-                const ir: ItemResult = { key: itemKey, status: "ok", value: val };
+                const ir: ItemResult = { key: itemKey, index: idx, status: "ok", value: val };
                 keyedResults[itemKey] = ir as unknown as JsonValue;
                 listResults.push(val);
               }
             } else {
               const ir: ItemResult = {
                 key: itemKey,
+                index: idx,
                 status: "failed",
                 reason: subRes.status === "Failed" ? subRes.message : "suspended",
               };
               keyedResults[itemKey] = ir as unknown as JsonValue;
-              listResults.push(ir as unknown as JsonValue);
             }
           }
 
-          const outVal: JsonValue = collectMode === "Keyed" ? keyedResults : listResults;
-          const outcome: NodeOutcome = { kind: "Produced", value: outVal, digest: sha256Digest(outVal) };
+          let outVal: JsonValue;
+          if (collectMode === "Keyed") outVal = keyedResults;
+          else if (collectMode === "Count") outVal = producedCount;
+          else if (collectMode === "First") outVal = listResults[0] ?? null;
+          else if (collectMode === "None") outVal = null;
+          else outVal = listResults;
+
+          const outcome: NodeOutcome = { kind: "Produced", value: outVal, digest: sha256ValueDigest(outVal) };
           outcomes.set(nodeId, outcome);
           values.set(nodeId, outVal);
-          events.push({ path: nodePath, nodeId, outcome });
+          events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
           return;
         }
 
         if (node.type === "repeat") {
           const seedPort = node.seed ?? "seed";
+          const stateName = node.stateName ?? "state";
+          const indexName = node.indexName ?? "turn";
+          const maxTurns = node.maxTurns ?? 10;
           let state: JsonValue = bound[seedPort] ?? null;
           let turn = 0;
           let exhausted = false;
 
-          while (evalPredicate(node.whileTrue, { state, turn, ...bound })) {
-            if (turn >= node.maxTurns) {
+          while (evalPredicate(node.whileTrue, { [stateName]: state, [indexName]: turn, ...bound })) {
+            if (turn >= maxTurns) {
               exhausted = true;
               break;
             }
             const bodyFlow: FlowDefinition = {
-              id: `${flow.id}.${nodeId}`,
-              version: flow.version,
+              id: node.body.id ?? `${flow.id}.${nodeId}`,
+              version: node.body.version ?? flow.version,
               nodes: node.body.nodes,
               edges: node.body.edges,
               targets: node.body.targets,
             };
             const subRes = await runFlow(
               bodyFlow,
-              { ...opts, params: { ...(opts.params ?? {}), state, turn }, resume: undefined },
+              { ...opts, params: { ...(opts.params ?? {}), [stateName]: state, [indexName]: turn }, resume: undefined },
               [...nodePath, turn],
             );
             if (subRes.status === "Failed") {
-              const outcome: NodeOutcome = {
-                kind: "Failed",
-                code: subRes.code,
-                message: subRes.message,
-              };
+              const outcome: NodeOutcome = { kind: "Failed", code: subRes.code, message: subRes.message };
               outcomes.set(nodeId, outcome);
-              events.push({ path: nodePath, nodeId, outcome });
+              events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
               levelState.fatalError = { code: outcome.code, message: outcome.message };
               return;
             }
@@ -588,31 +642,31 @@ export async function runFlow(
             const outcome: NodeOutcome = {
               kind: "Failed",
               code: "repeat_exhausted",
-              message: `Repeat '${nodeId}' reached maxTurns=${node.maxTurns} with whileTrue still true.`,
+              message: `Repeat '${nodeId}' reached maxTurns=${maxTurns} with whileTrue still true.`,
             };
             outcomes.set(nodeId, outcome);
-            events.push({ path: nodePath, nodeId, outcome });
+            events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
             levelState.fatalError = { code: outcome.code, message: outcome.message };
             return;
           }
 
-          const outcome: NodeOutcome = { kind: "Produced", value: state, digest: sha256Digest(state) };
+          const outcome: NodeOutcome = { kind: "Produced", value: state, digest: sha256ValueDigest(state) };
           outcomes.set(nodeId, outcome);
           values.set(nodeId, state);
-          events.push({ path: nodePath, nodeId, outcome });
+          events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
           return;
         }
 
         if (node.type === "call") {
-          const subflow = opts.subflows?.[node.flowId];
+          const subflow = opts.subflows?.[node.flow];
           if (!subflow) {
             const outcome: NodeOutcome = {
               kind: "Failed",
               code: "unknown_subflow",
-              message: `Subflow '${node.flowId}' not provided.`,
+              message: `Subflow '${node.flow}' not provided.`,
             };
             outcomes.set(nodeId, outcome);
-            events.push({ path: nodePath, nodeId, outcome });
+            events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
             levelState.fatalError = { code: outcome.code, message: outcome.message };
             return;
           }
@@ -623,14 +677,15 @@ export async function runFlow(
           );
           if (subRes.status === "Ok" || subRes.status === "Partial") {
             events.push(...subRes.trace.events);
-            const val: JsonValue =
-              subflow.targets.length === 1
-                ? (subRes.outputs[subflow.targets[0]!] ?? null)
-                : (subRes.outputs as JsonValue);
-            const outcome: NodeOutcome = { kind: "Produced", value: val, digest: sha256Digest(val) };
+            const val: JsonValue = node.output
+              ? (subRes.outputs[node.output] ?? null)
+              : subflow.outputs && Object.keys(subflow.outputs).length > 0
+                ? (subRes.outputs as JsonValue)
+                : (subRes.outputs[subflow.targets[0]!] ?? null);
+            const outcome: NodeOutcome = { kind: "Produced", value: val, digest: sha256ValueDigest(val) };
             outcomes.set(nodeId, outcome);
             values.set(nodeId, val);
-            events.push({ path: nodePath, nodeId, outcome });
+            events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
             return;
           }
           const outcome: NodeOutcome = {
@@ -639,54 +694,63 @@ export async function runFlow(
             message: subRes.status === "Failed" ? subRes.message : "Subflow suspended",
           };
           outcomes.set(nodeId, outcome);
-          events.push({ path: nodePath, nodeId, outcome });
+          events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
           levelState.fatalError = { code: outcome.code, message: outcome.message };
           return;
         }
 
-        // NodeDef.Host execution: hardware lock -> call-only timeoutMs -> exponential retries
+        // NodeDef.Host execution: ADR 0018 placement -> lock/resource -> call-only timeoutMs -> retries
         if (node.type === "host") {
-          const exec = opts.executors?.[node.op];
+          const exec = opts.executors?.[node.kind];
           if (!exec) {
             const outcome: NodeOutcome = {
               kind: "Failed",
               code: "missing_executor",
-              message: `No executor registered for host op '${node.op}'.`,
+              message: `No executor registered for host kind '${node.kind}'.`,
             };
             outcomes.set(nodeId, outcome);
-            events.push({ path: nodePath, nodeId, outcome });
+            events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
             if ((node.onError ?? "Fail") === "Fail") {
               levelState.fatalError = { code: outcome.code, message: outcome.message };
             }
             return;
           }
 
+          const placement: Placement | undefined = opts.schedule ? await opts.schedule(node) : undefined;
           const mergedConfig: Record<string, JsonValue> = { ...(node.config ?? {}) };
           for (const [k, logic] of Object.entries(node.configExpr ?? {})) {
             mergedConfig[k] = evalJsonLogic(logic, bound);
           }
 
+          const lockSlot = node.lock ?? node.resource;
           const maxAttempts = 1 + (node.retries ?? 0);
           let lastErr: unknown;
           let succeeded = false;
           let resultVal: JsonValue = null;
+          let extras: Record<string, JsonValue> | undefined;
 
           for (let attempt = 0; attempt < maxAttempts; attempt++) {
             try {
-              // Lock is acquired BEFORE timeout starts: timeoutMs counts call time only!
-              resultVal = await lockPool.withLock(node.lock, () =>
+              const raw = await lockPool.withLock(lockSlot, () =>
                 runWithTimeout(
+                  nodeId,
                   async () =>
                     await exec({
                       node: node as HostNodeDef,
                       inputs: bound,
                       config: mergedConfig,
                       env: resolvedEnv,
-                      target: node.target,
+                      placement,
                     }),
                   node.timeoutMs,
                 ),
               );
+              if (isHostExecResult(raw)) {
+                resultVal = raw.value;
+                extras = raw.extras;
+              } else {
+                resultVal = raw;
+              }
               succeeded = true;
               break;
             } catch (err) {
@@ -702,16 +766,30 @@ export async function runFlow(
             const outcome: NodeOutcome = {
               kind: "Produced",
               value: resultVal,
-              digest: sha256Digest(resultVal),
+              digest: sha256ValueDigest(resultVal),
             };
             outcomes.set(nodeId, outcome);
             values.set(nodeId, resultVal);
-            events.push({ path: nodePath, nodeId, outcome });
+            events.push({
+              path: nodePath,
+              nodeId,
+              kind: nodeKind,
+              ...(placement ? { placement } : {}),
+              ...(extras ? { extras } : {}),
+              outcome,
+            });
           } else {
+            const code = lastErr instanceof NodeTimeoutError ? lastErr.code : "host_error";
             const msg = lastErr instanceof Error ? lastErr.message : String(lastErr);
-            const outcome: NodeOutcome = { kind: "Failed", code: "host_error", message: msg };
+            const outcome: NodeOutcome = { kind: "Failed", code, message: msg };
             outcomes.set(nodeId, outcome);
-            events.push({ path: nodePath, nodeId, outcome });
+            events.push({
+              path: nodePath,
+              nodeId,
+              kind: nodeKind,
+              ...(placement ? { placement } : {}),
+              outcome,
+            });
             if ((node.onError ?? "Fail") === "Fail") {
               levelState.fatalError = { code: outcome.code, message: outcome.message };
             }
@@ -721,75 +799,86 @@ export async function runFlow(
     );
 
     if (levelState.fatalError) {
-      const trace = makeTrace(
-        flow,
-        plan.documentDigest,
-        events,
-        plan.orderedNodeIds.length,
-        secretValues,
-        {},
-        lockPool.snapshot(),
-      );
+      const trace = makeTrace(flow, plan.documentDigest, events, plan.orderedNodeIds.length, secretValues, {}, lockPool.snapshot());
       return { status: "Failed", code: levelState.fatalError.code, message: levelState.fatalError.message, trace };
     }
 
     if (levelState.suspendedHere) {
-      const trace = makeTrace(
-        flow,
-        plan.documentDigest,
-        events,
-        plan.orderedNodeIds.length,
-        secretValues,
-        {},
-        lockPool.snapshot(),
-      );
+      const trace = makeTrace(flow, plan.documentDigest, events, plan.orderedNodeIds.length, secretValues, {}, lockPool.snapshot());
       return { status: "Suspended", suspension: levelState.suspendedHere, trace };
     }
   }
 
-  // Phase 6: Collect outputs & evaluate deliver contracts
-  const outputKeys = flow.outputs && flow.outputs.length > 0 ? flow.outputs : flow.targets;
+  // Phase 6: Collect outputs (Flow.kt E1 named record map or target fallback)
   const outputs: Record<string, JsonValue> = {};
-  for (const key of outputKeys) {
-    if (values.has(key)) outputs[key] = values.get(key)!;
-  }
-
-  const shortfalls: string[] = [];
-  for (const contract of flow.deliver ?? []) {
-    const out = outcomes.get(contract.node);
-    if (!out || out.kind !== "Produced") {
-      shortfalls.push(contract.because);
-      continue;
+  if (flow.outputs && Object.keys(flow.outputs).length > 0) {
+    for (const [outName, nodeId] of Object.entries(flow.outputs)) {
+      if (values.has(nodeId)) outputs[outName] = values.get(nodeId)!;
     }
-    const val = values.get(contract.node);
-    const ctx = val && typeof val === "object" && !Array.isArray(val)
-      ? (val as Record<string, unknown>)
-      : { value: val };
-    if (!evalPredicate(contract.expect, ctx)) {
-      shortfalls.push(contract.because);
+  } else {
+    for (const key of flow.targets) {
+      if (values.has(key)) outputs[key] = values.get(key)!;
     }
   }
 
-  const trace = makeTrace(
-    flow,
-    plan.documentDigest,
-    events,
-    plan.orderedNodeIds.length,
-    secretValues,
-    outputs,
-    lockPool.snapshot(),
-  );
-  if (shortfalls.length > 0) {
-    return { status: "Partial", outputs, shortfalls, trace };
+  const trace = makeTrace(flow, plan.documentDigest, events, plan.orderedNodeIds.length, secretValues, outputs, lockPool.snapshot());
+
+  // Deliveries.settle() matching Kotlin Deliveries.kt
+  if (flow.deliver && flow.deliver.length > 0) {
+    const shortfalls: Shortfall[] = [];
+    for (const d of flow.deliver) {
+      const out = outcomes.get(d.node);
+      if (!out) {
+        shortfalls.push({ node: d.node, why: d.because ?? `'${d.node}' never ran` });
+        continue;
+      }
+      if (out.kind === "Skipped") {
+        shortfalls.push({ node: d.node, why: d.because ?? `'${d.node}' was skipped (${out.reason})` });
+        continue;
+      }
+      if (out.kind === "Failed") {
+        shortfalls.push({ node: d.node, why: d.because ?? `'${d.node}' failed (${out.code}: ${out.message})` });
+        continue;
+      }
+      if (d.expect !== undefined) {
+        const val = values.get(d.node);
+        const ctx = val && typeof val === "object" && !Array.isArray(val)
+          ? (val as Record<string, unknown>)
+          : { value: val };
+        if (!evalPredicate(d.expect, ctx)) {
+          shortfalls.push({ node: d.node, why: d.because ?? `'${d.node}' did not meet deliver expectation` });
+          continue;
+        }
+      }
+      // Check upstream Unaccounted per-hop unit loss (Deliveries.kt `lost(...)`)
+      const upSet = upstreamNodeSet(d.node, flow);
+      const lostFindings = trace.findings.filter(
+        (f) => f.level === "Unaccounted" && f.path.length === 1 && upSet.has(f.nodeId),
+      );
+      if (lostFindings.length > 0) {
+        const detail = lostFindings.map((f) => `${f.nodeId} took ${f.entered} and handed on ${f.left}`).join("; ");
+        shortfalls.push({
+          node: d.node,
+          why: `on the way to '${d.node}' something went missing: ${detail}${d.because ? ` — ${d.because}` : ""}`,
+          lost: true,
+        });
+      }
+    }
+
+    const otherFaults = trace.events.filter(
+      (e) =>
+        e.path.length === 1 &&
+        (e.outcome.kind === "Failed" || (e.outcome.kind === "Skipped" && !FORGIVEN_SKIPS.has(e.outcome.reason))),
+    );
+
+    if (shortfalls.length > 0 || otherFaults.length > 0) {
+      return { status: "Partial", outputs, shortfalls, trace };
+    }
   }
+
   return { status: "Ok", outputs, trace };
 }
 
-/**
- * Deterministic Replay Mode ("Pure, Replayable Document Logic"):
- * Replays a recorded Trace against a FlowDefinition WITHOUT calling any live host executors,
- * re-evaluating every pure `expr`, `ready` predicate, and `deliver` contract and verifying digests.
- */
 export async function replayFlow(
   flow: FlowDefinition,
   recordedTrace: TraceRecord,
@@ -800,10 +889,12 @@ export async function replayFlow(
   mismatches: Array<{ nodeId: string; expected: string; actual: string }>;
 }> {
   const recordedByNode = new Map<string, JsonValue>();
+  const recordedExtrasByNode = new Map<string, Record<string, JsonValue> | undefined>();
   const recordedDigestByNode = new Map<string, string>();
   for (const ev of recordedTrace.events) {
     if (ev.path.length === 1 && ev.outcome.kind === "Produced") {
       recordedByNode.set(ev.nodeId, ev.outcome.value);
+      recordedExtrasByNode.set(ev.nodeId, ev.extras);
       recordedDigestByNode.set(ev.nodeId, ev.outcome.digest);
     }
   }
@@ -811,11 +902,12 @@ export async function replayFlow(
   const replayExecutors: Record<string, NonNullable<RunOptions["executors"]>[string]> = {};
   for (const node of flow.nodes) {
     if (node.type === "host") {
-      replayExecutors[node.op] = ({ node: n }) => {
+      replayExecutors[node.kind] = ({ node: n }) => {
         if (!recordedByNode.has(n.id)) {
           throw new Error(`No recorded output for host node '${n.id}' in trace.`);
         }
-        return recordedByNode.get(n.id)!;
+        const extras = recordedExtrasByNode.get(n.id);
+        return extras ? { value: recordedByNode.get(n.id)!, extras } : recordedByNode.get(n.id)!;
       };
     }
   }

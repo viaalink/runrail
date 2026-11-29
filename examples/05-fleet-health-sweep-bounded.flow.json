@@ -22,7 +22,7 @@
       "body": {
         "nodes": [
           { "type": "param", "id": "h", "name": "item", "schemaId": "Text@1" },
-          { "type": "host", "id": "probe", "op": "http.probe", "trust": "T0", "onError": "Skip" }
+          { "type": "host", "id": "probe", "kind": "http.probe", "trust": "T0", "onError": "Skip" }
         ],
         "edges": [{ "from": "h", "to": "probe", "toPort": "host" }],
         "targets": ["probe"]

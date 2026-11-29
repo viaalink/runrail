@@ -13,17 +13,17 @@
     {
       "type": "host",
       "id": "fetch_pr",
-      "op": "mcp.call",
+      "kind": "mcp.call",
       "trust": "T0",
       "config": { "server": "github", "tool": "get_pull_request" }
     },
     {
       "type": "host",
       "id": "ai_review",
-      "op": "spatia.brain",
+      "kind": "spatia.brain",
       "trust": "T0",
       "lock": "gpu",
-      "needs": ["gpu"]
+      "needs": ["llm.gpu"]
     },
     {
       "type": "await",
@@ -35,7 +35,7 @@
     {
       "type": "host",
       "id": "merge_pr",
-      "op": "mcp.call",
+      "kind": "mcp.call",
       "trust": "T2",
       "ready": { "==": [{ "var": "approval.ok" }, true] },
       "config": { "server": "github", "tool": "merge_pull_request" }

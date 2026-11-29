@@ -1,7 +1,7 @@
 import type {
+  ExecutorDescriptor,
   HostExecutor,
   JsonValue,
-  OpSpec,
   PortSpec,
   TrustTier,
 } from "../types.ts";
@@ -77,48 +77,50 @@ export function classifyMcpToolTrust(
 }
 
 /**
- * Converts an MCP server's `tools/list` output directly into Reflow `OpSpec` entries
- * so Phase 1 Static Validation checks tool names, required arguments, and `ownerAnswer` gates
- * before a single live tool call is made.
+ * Converts an MCP server's `tools/list` output directly into Kotlin-compatible `ExecutorDescriptor`
+ * entries so Phase 1 Static Validation checks tool names, required arguments, and `ownerAnswer`
+ * gates before a single live tool call is made.
  */
-export function mcpToolsToOpSpecs(
+export function mcpToolsToDescriptors(
   serverName: string,
   tools: McpToolDef[],
   policy: McpPolicyOptions = {},
-): Record<string, OpSpec> {
-  const specs: Record<string, OpSpec> = {};
+): Record<string, ExecutorDescriptor> {
+  const descriptors: Record<string, ExecutorDescriptor> = {};
   for (const tool of tools) {
-    const op = `mcp.${serverName}.${tool.name}`;
+    const kind = `mcp.${serverName}.${tool.name}`;
     const trust = classifyMcpToolTrust(serverName, tool, policy);
     const props = tool.inputSchema?.properties ?? {};
     const requiredSet = new Set(tool.inputSchema?.required ?? []);
 
-    const ports: PortSpec[] = Object.entries(props).map(([name, schema]) => ({
+    const inputs: PortSpec[] = Object.entries(props).map(([name, schema]) => ({
       name,
       schemaId: `${schema.type ?? "Any"}@1`,
-      required: requiredSet.has(name),
+      optional: !requiredSet.has(name),
     }));
 
-    // Structural safety invariant: T2/T3 MCP tools ALWAYS require an ownerAnswer port!
     if (trust === "T2" || trust === "T3") {
-      ports.push({
+      inputs.push({
         name: "approval",
         schemaId: "Approval@1",
-        required: true,
+        optional: false,
         ownerAnswer: true,
       });
     }
 
-    specs[op] = {
-      op,
+    descriptors[kind] = {
+      kind,
       description: tool.description,
       trust,
-      ports,
-      outputSchemaId: "McpResult@1",
+      inputs,
+      output: { name: "out", schemaId: "McpResult@1" },
     };
   }
-  return specs;
+  return descriptors;
 }
+
+/** Backwards-compatible alias */
+export const mcpToolsToOpSpecs = mcpToolsToDescriptors;
 
 /**
  * Wraps raw MCP `tools/call` output into a predictable `McpResult@1` envelope.

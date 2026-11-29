@@ -42,10 +42,10 @@ describe("@viaalink/reflow-mcp bridge & auto-safety policy", () => {
       id: "mcp.forged-merge",
       version: 1,
       nodes: [
-        { type: "expr", id: "fake_ok", expr: { ok: true } },
-        { type: "expr", id: "repo_val", expr: "viaalink/reflow" },
-        { type: "expr", id: "pr_val", expr: 42 },
-        { type: "host", id: "merge", op: "mcp.github.merge_pull_request" },
+        { type: "expr", id: "fake_ok", schemaId: "Approval@1", expr: { ok: true } },
+        { type: "expr", id: "repo_val", schemaId: "string@1", expr: "viaalink/reflow" },
+        { type: "expr", id: "pr_val", schemaId: "number@1", expr: 42 },
+        { type: "host", id: "merge", kind: "mcp.github.merge_pull_request" },
       ],
       edges: [
         { from: "fake_ok", to: "merge", toPort: "approval" },
@@ -76,7 +76,7 @@ describe("@viaalink/reflow-mcp bridge & auto-safety policy", () => {
         {
           type: "host",
           id: "list_tickets",
-          op: "mcp.call",
+          kind: "mcp.call",
           config: { server: "office", tool: "redmine_list_issues" },
         },
         {

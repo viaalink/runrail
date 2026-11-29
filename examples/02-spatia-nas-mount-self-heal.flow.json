@@ -10,14 +10,14 @@
     {
       "type": "host",
       "id": "check_mount",
-      "op": "spatia.readonly_cli",
+      "kind": "spatia.readonly_cli",
       "trust": "T0",
       "config": { "cmd": "mountpoint -q /home/kelvin-wuite/nas/root" }
     },
     {
       "type": "host",
       "id": "check_journal",
-      "op": "spatia.readonly_cli",
+      "kind": "spatia.readonly_cli",
       "trust": "T0",
       "config": { "cmd": "journalctl --user -u rclone-root.service -n 20" }
     },
@@ -40,7 +40,7 @@
     {
       "type": "host",
       "id": "restart_rclone",
-      "op": "via.task",
+      "kind": "via.task",
       "trust": "T2",
       "ready": { "==": [{ "var": "approval.ok" }, true] },
       "config": { "task": "nas-mount-restart" }
@@ -48,7 +48,7 @@
     {
       "type": "host",
       "id": "verify_mount",
-      "op": "spatia.readonly_cli",
+      "kind": "spatia.readonly_cli",
       "trust": "T0",
       "after": ["restart_rclone"],
       "config": { "cmd": "mountpoint -q /home/kelvin-wuite/nas/root" }

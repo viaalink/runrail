@@ -1,34 +1,65 @@
 {
   "specVersion": "reflow-spec/v1",
-  "description": "Self-contained cross-language conformance suite (31 flow cases + 4 RFC 8785 JCS / documentDigest vectors covering every enum value and static precedence rule). Case-level `env`, `params`, `subflows`, and `resumeAnswer` are test-harness runtime inputs, not FlowDefinition fields (see SEMANTICS.md).",
+  "description": "Self-contained Kotlin-wire-compatible cross-language conformance suite (35 flow cases + 4 RFC 8785 JCS / Merkle Shapes.document vectors). Aligned 1:1 with Flow.kt, Dag.kt, Shapes.kt, Accounting.kt, Deliveries.kt, Suspension.kt, ADR 0011 & ADR 0018.",
   "fixtureRegistry": {
-    "ops": {
-      "mock.const": { "op": "mock.const", "trust": "T0", "ports": [], "outputSchemaId": "Any@1" },
-      "mock.fail": { "op": "mock.fail", "trust": "T0", "ports": [], "outputSchemaId": "Any@1" },
+    "executors": {
+      "mock.const": {
+        "kind": "mock.const",
+        "trust": "T0",
+        "inputs": [],
+        "output": { "name": "out", "schemaId": "Any@1" }
+      },
+      "mock.fail": {
+        "kind": "mock.fail",
+        "trust": "T0",
+        "inputs": [],
+        "output": { "name": "out", "schemaId": "Any@1" }
+      },
       "mock.t2_action": {
-        "op": "mock.t2_action",
+        "kind": "mock.t2_action",
         "trust": "T2",
-        "ports": [
-          { "name": "approval", "schemaId": "Approval@1", "required": true, "ownerAnswer": true },
-          { "name": "summary", "schemaId": "Any@1", "required": false }
+        "inputs": [
+          { "name": "approval", "schemaId": "Approval@1", "optional": false, "ownerAnswer": true },
+          { "name": "summary", "schemaId": "Any@1", "optional": true }
         ],
-        "outputSchemaId": "ActionResult@1"
+        "output": { "name": "out", "schemaId": "ActionResult@1" }
       },
       "mock.ping_host": {
-        "op": "mock.ping_host",
+        "kind": "mock.ping_host",
         "trust": "T0",
-        "ports": [{ "name": "host", "schemaId": "Text@1", "required": true }],
-        "outputSchemaId": "Ping@1"
+        "inputs": [{ "name": "host", "schemaId": "Text@1", "optional": false }],
+        "output": { "name": "out", "schemaId": "Ping@1" }
       },
       "mock.typed_int": {
-        "op": "mock.typed_int",
+        "kind": "mock.typed_int",
         "trust": "T0",
-        "ports": [{ "name": "count", "schemaId": "Int@1", "required": true }],
-        "outputSchemaId": "Int@1"
+        "inputs": [{ "name": "count", "schemaId": "Int@1", "optional": false }],
+        "output": { "name": "out", "schemaId": "Int@1" }
       },
-      "mock.slow_gpu": { "op": "mock.slow_gpu", "trust": "T0", "ports": [], "outputSchemaId": "Gpu@1" },
-      "mock.echo_target": { "op": "mock.echo_target", "trust": "T0", "ports": [], "outputSchemaId": "TargetEcho@1" },
-      "mock.unimplemented_exec": { "op": "mock.unimplemented_exec", "trust": "T0", "ports": [], "outputSchemaId": "Any@1" }
+      "mock.slow_gpu": {
+        "kind": "mock.slow_gpu",
+        "trust": "T0",
+        "inputs": [],
+        "output": { "name": "out", "schemaId": "Gpu@1" }
+      },
+      "mock.echo_placement": {
+        "kind": "mock.echo_placement",
+        "trust": "T0",
+        "inputs": [],
+        "output": { "name": "out", "schemaId": "PlacementEcho@1" }
+      },
+      "mock.lossy_filter": {
+        "kind": "mock.lossy_filter",
+        "trust": "T0",
+        "inputs": [],
+        "output": { "name": "out", "schemaId": "Items@1" }
+      },
+      "mock.unimplemented_exec": {
+        "kind": "mock.unimplemented_exec",
+        "trust": "T0",
+        "inputs": [],
+        "output": { "name": "out", "schemaId": "Any@1" }
+      }
     }
   },
   "jcsVectors": [
@@ -52,12 +83,13 @@
     }
   ],
   "documentDigestExclusionVector": {
-    "name": "layout-and-description-excluded",
-    "description": "Two FlowDefinitions differing ONLY in visual `layout` and `description` MUST produce the exact same Shapes.document `documentDigest`.",
+    "name": "merkle-shapes-excludes-layout-version-trigger-description-and-drafts",
+    "description": "Two FlowDefinitions differing in visual `layout`, `version`, `trigger`, `description`, and unreachable draft nodes MUST produce the exact same recursive Merkle Shapes.document `documentDigest`.",
     "flowA": {
       "id": "conf.jcs",
       "version": 1,
-      "description": "Original wording",
+      "description": "Original",
+      "trigger": { "on": "manual" },
       "nodes": [{ "type": "expr", "id": "ok", "expr": true }],
       "edges": [],
       "targets": ["ok"],
@@ -65,14 +97,18 @@
     },
     "flowB": {
       "id": "conf.jcs",
-      "version": 1,
-      "description": "Edited prose after moving node on Reflow Studio canvas",
-      "nodes": [{ "type": "expr", "id": "ok", "expr": true }],
+      "version": 99,
+      "description": "Moved on Reflow Studio canvas + draft node added",
+      "trigger": { "on": "schedule.tick", "cron": "*/5 * * * *" },
+      "nodes": [
+        { "type": "expr", "id": "ok", "expr": true },
+        { "type": "expr", "id": "unreachable_draft", "expr": "never runs" }
+      ],
       "edges": [],
       "targets": ["ok"],
       "layout": { "ok": { "x": 480, "y": 310 } }
     },
-    "expectedDigest": "sha256:cb3be3b28c5d7416bcee7acc891d3843494aefdb3a0dc0d63e877e353441b3e8"
+    "expectedDigest": "sha256:5de292c2d3c5ea90d7c51af4287783f2b4956e35f5d1f91e581464c978b913f8"
   },
   "cases": [
     {
@@ -82,19 +118,13 @@
         "id": "conf.happy-linear",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "fetch", "op": "mock.const", "config": { "value": { "status": 200, "ms": 12 } } },
+          { "type": "host", "id": "fetch", "kind": "mock.const", "config": { "value": { "status": 200, "ms": 12 } } },
           { "type": "expr", "id": "check", "inputs": ["resp"], "expr": { "==": [{ "var": "resp.status" }, 200] } }
         ],
         "edges": [{ "from": "fetch", "to": "check", "toPort": "resp" }],
         "targets": ["check"]
       },
-      "expect": {
-        "valid": true,
-        "status": "Ok",
-        "outputs": { "check": true },
-        "tracePaths": [[0], [1]],
-        "accountingBalanced": true
-      }
+      "expect": { "valid": true, "status": "Ok", "outputs": { "check": true }, "tracePaths": [[0], [1]], "accountingBalanced": true }
     },
     {
       "id": "02-demand-driven-pruning",
@@ -103,18 +133,13 @@
         "id": "conf.demand-prune",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "needed", "op": "mock.const", "config": { "value": "used" } },
-          { "type": "host", "id": "dead_branch", "op": "mock.fail", "config": { "message": "should never execute" } }
+          { "type": "host", "id": "needed", "kind": "mock.const", "config": { "value": "used" } },
+          { "type": "host", "id": "dead_branch", "kind": "mock.fail", "config": { "message": "should never execute" } }
         ],
         "edges": [],
         "targets": ["needed"]
       },
-      "expect": {
-        "valid": true,
-        "status": "Ok",
-        "outputs": { "needed": "used" },
-        "executedNodeIds": ["needed"]
-      }
+      "expect": { "valid": true, "status": "Ok", "outputs": { "needed": "used" }, "executedNodeIds": ["needed"] }
     },
     {
       "id": "03-cycle-rejected-statically",
@@ -132,64 +157,49 @@
         ],
         "targets": ["b"]
       },
-      "expect": {
-        "valid": false,
-        "errorCode": "cycle_detected"
-      }
+      "expect": { "valid": false, "errorCode": "cycle_detected" }
     },
     {
       "id": "04-forged-owner-answer-rejected",
-      "description": "An expr node feeding an ownerAnswer=true port (defined in fixtureRegistry.ops['mock.t2_action']) is statically rejected with decision_not_an_answer (takes precedence over missing_owner_answer).",
+      "description": "An expr node feeding an ownerAnswer=true port is statically rejected with decision_not_an_answer.",
       "flow": {
         "id": "conf.forged-approval",
         "version": 1,
         "nodes": [
           { "type": "expr", "id": "spoof", "inputs": [], "schemaId": "Approval@1", "expr": { "ok": true } },
-          { "type": "host", "id": "mutate", "op": "mock.t2_action", "trust": "T2" }
+          { "type": "host", "id": "mutate", "kind": "mock.t2_action", "trust": "T2" }
         ],
         "edges": [{ "from": "spoof", "to": "mutate", "toPort": "approval" }],
         "targets": ["mutate"]
       },
-      "expect": {
-        "valid": false,
-        "errorCode": "decision_not_an_answer"
-      }
+      "expect": { "valid": false, "errorCode": "decision_not_an_answer" }
     },
     {
       "id": "04b-schema-mismatch-beats-trust-check",
-      "description": "Precedence proof: wiring a Text@1 expr into mock.t2_action.approval (Approval@1, ownerAnswer=true) emits port_schema_mismatch as the first issue ahead of decision_not_an_answer.",
+      "description": "Precedence proof: wiring a Text@1 expr into mock.t2_action.approval (Approval@1) emits port_schema_mismatch first ahead of decision_not_an_answer.",
       "flow": {
         "id": "conf.precedence-schema-first",
         "version": 1,
         "nodes": [
           { "type": "expr", "id": "bad_type", "schemaId": "Text@1", "expr": "yes" },
-          { "type": "host", "id": "mutate", "op": "mock.t2_action", "trust": "T2" }
+          { "type": "host", "id": "mutate", "kind": "mock.t2_action", "trust": "T2" }
         ],
         "edges": [{ "from": "bad_type", "to": "mutate", "toPort": "approval" }],
         "targets": ["mutate"]
       },
-      "expect": {
-        "valid": false,
-        "firstErrorCode": "port_schema_mismatch",
-        "errorCode": "port_schema_mismatch"
-      }
+      "expect": { "valid": false, "firstErrorCode": "port_schema_mismatch", "errorCode": "port_schema_mismatch" }
     },
     {
       "id": "05-t2-without-owner-answer-rejected",
-      "description": "A T2 host node without an ownerAnswer await edge (and without standing grant) fails with missing_owner_answer.",
+      "description": "Unwired ownerAnswer=true port on a T2 host fails statically in Phase 1 with missing_owner_answer (never runtime UnboundRequiredPort).",
       "flow": {
         "id": "conf.t2-ungated",
         "version": 1,
-        "nodes": [
-          { "type": "host", "id": "mutate", "op": "mock.t2_action", "trust": "T2" }
-        ],
+        "nodes": [{ "type": "host", "id": "mutate", "kind": "mock.t2_action", "trust": "T2" }],
         "edges": [],
         "targets": ["mutate"]
       },
-      "expect": {
-        "valid": false,
-        "errorCode": "missing_owner_answer"
-      }
+      "expect": { "valid": false, "errorCode": "missing_owner_answer" }
     },
     {
       "id": "06-missing-required-env-rejected",
@@ -198,39 +208,23 @@
         "id": "conf.missing-env",
         "version": 1,
         "env": [{ "name": "API_TOKEN", "type": "Secret", "required": true }],
-        "nodes": [
-          { "type": "param", "id": "tok", "name": "API_TOKEN", "schemaId": "Secret@1" }
-        ],
+        "nodes": [{ "type": "param", "id": "tok", "name": "API_TOKEN", "schemaId": "Secret@1" }],
         "edges": [],
         "targets": ["tok"]
       },
       "env": {},
-      "expect": {
-        "valid": false,
-        "errorCode": "missing_required_env"
-      }
+      "expect": { "valid": false, "errorCode": "missing_required_env" }
     },
     {
       "id": "07-ready-predicate-skip-and-propagation",
-      "description": "ready=false emits Skipped:PredicateFalse and downstream required consumer emits Skipped:UpstreamSkipped, with exact accounting.reasons counts.",
+      "description": "ready=false emits Skipped:PredicateFalse and downstream required consumer emits Skipped:UpstreamSkipped.",
       "flow": {
         "id": "conf.ready-skip",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "probe", "op": "mock.const", "config": { "value": { "healthy": true } } },
-          {
-            "type": "host",
-            "id": "restart",
-            "op": "mock.const",
-            "config": { "value": "restarted" },
-            "ready": { "==": [{ "var": "probe.healthy" }, false] }
-          },
-          {
-            "type": "expr",
-            "id": "after_restart",
-            "inputs": ["r"],
-            "expr": { "var": "r" }
-          }
+          { "type": "host", "id": "probe", "kind": "mock.const", "config": { "value": { "healthy": true } } },
+          { "type": "host", "id": "restart", "kind": "mock.const", "config": { "value": "restarted" }, "ready": { "==": [{ "var": "probe.healthy" }, false] } },
+          { "type": "expr", "id": "after_restart", "inputs": ["r"], "expr": { "var": "r" } }
         ],
         "edges": [
           { "from": "probe", "to": "restart", "toPort": "probe" },
@@ -241,15 +235,8 @@
       "expect": {
         "valid": true,
         "status": "Ok",
-        "nodeOutcomes": {
-          "probe": "Produced",
-          "restart": "Skipped:PredicateFalse",
-          "after_restart": "Skipped:UpstreamSkipped"
-        },
-        "accountingReasons": {
-          "Skipped:PredicateFalse": 1,
-          "Skipped:UpstreamSkipped": 1
-        }
+        "nodeOutcomes": { "probe": "Produced", "restart": "Skipped:PredicateFalse", "after_restart": "Skipped:UpstreamSkipped" },
+        "accountingReasons": { "Skipped:PredicateFalse": 1, "Skipped:UpstreamSkipped": 1 }
       }
     },
     {
@@ -259,7 +246,7 @@
         "id": "conf.onerror-skip",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "flaky", "op": "mock.fail", "config": { "message": "boom" }, "onError": "Skip" },
+          { "type": "host", "id": "flaky", "kind": "mock.fail", "config": { "message": "boom" }, "onError": "Skip" },
           { "type": "expr", "id": "consumer", "inputs": ["x"], "expr": { "var": "x" } }
         ],
         "edges": [{ "from": "flaky", "to": "consumer", "toPort": "x" }],
@@ -268,33 +255,21 @@
       "expect": {
         "valid": true,
         "status": "Ok",
-        "nodeOutcomes": {
-          "flaky": "Failed",
-          "consumer": "Skipped:UpstreamFailed"
-        },
-        "accountingReasons": {
-          "Failed:host_error": 1,
-          "Skipped:UpstreamFailed": 1
-        }
+        "nodeOutcomes": { "flaky": "Failed", "consumer": "Skipped:UpstreamFailed" },
+        "accountingReasons": { "Failed:host_error": 1, "Skipped:UpstreamFailed": 1 }
       }
     },
     {
       "id": "09-await-suspend-minimal-pins-and-resume",
-      "description": "Await emits Skipped:Awaiting, suspends with minimal pins (dropping raw_logs) + suspendedAt timestamp + documentDigest, and resumes cleanly.",
+      "description": "Await emits Skipped:Awaiting, suspends with Kotlin-compatible Suspension (atNodeId, resumeAt: Int, minimal pins, suspendedAt, documentDigest), and resumes cleanly.",
       "flow": {
         "id": "conf.suspend-resume",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "raw_logs", "op": "mock.const", "config": { "value": { "big": "dropped-from-pins" } } },
+          { "type": "host", "id": "raw_logs", "kind": "mock.const", "config": { "value": { "big": "dropped-from-pins" } } },
           { "type": "expr", "id": "summary", "inputs": ["logs"], "expr": { "note": "safe to fix" } },
           { "type": "await", "id": "ask", "schemaId": "Approval@1", "awaiting": "approval", "context": ["summary"] },
-          {
-            "type": "host",
-            "id": "apply",
-            "op": "mock.t2_action",
-            "trust": "T2",
-            "ready": { "==": [{ "var": "approval.ok" }, true] }
-          }
+          { "type": "host", "id": "apply", "kind": "mock.t2_action", "trust": "T2", "ready": { "==": [{ "var": "approval.ok" }, true] } }
         ],
         "edges": [
           { "from": "raw_logs", "to": "summary", "toPort": "logs" },
@@ -316,7 +291,7 @@
     },
     {
       "id": "09b-suspension-redacts-secrets",
-      "description": "Suspending with a ParamType.Secret upstream of await redacts the raw secret in both Suspension.pins and Suspension.context.",
+      "description": "Suspending with a ParamType.Secret upstream redacts the raw secret in Suspension.pins, Suspension.context, AND Suspension.priorEvents.",
       "flow": {
         "id": "conf.suspend-secret-redact",
         "version": 1,
@@ -324,7 +299,7 @@
         "nodes": [
           { "type": "param", "id": "sec", "name": "SECRET_TOKEN", "schemaId": "Secret@1" },
           { "type": "await", "id": "ask", "schemaId": "Approval@1", "awaiting": "approval", "context": ["sec"] },
-          { "type": "host", "id": "apply", "op": "mock.t2_action", "trust": "T2" }
+          { "type": "host", "id": "apply", "kind": "mock.t2_action", "trust": "T2" }
         ],
         "edges": [
           { "from": "sec", "to": "ask", "toPort": "sec" },
@@ -334,29 +309,22 @@
         "targets": ["apply"]
       },
       "env": { "SECRET_TOKEN": "sk-never-persist-in-suspension" },
-      "expect": {
-        "valid": true,
-        "initialStatus": "Suspended",
-        "suspensionRedactedSecret": "sk-never-persist-in-suspension"
-      }
+      "expect": { "valid": true, "initialStatus": "Suspended", "suspensionRedactedSecret": "sk-never-persist-in-suspension" }
     },
     {
       "id": "10-resume-rejects-mutated-document-digest",
-      "description": "Resuming a Suspension against a modified FlowDefinition fails with document_digest_mismatch.",
+      "description": "Resuming a Suspension against a semantically modified FlowDefinition fails with document_digest_mismatch.",
       "flow": {
         "id": "conf.digest-guard",
         "version": 1,
         "nodes": [
           { "type": "await", "id": "ask", "schemaId": "Approval@1", "awaiting": "approval" },
-          { "type": "host", "id": "apply", "op": "mock.t2_action", "trust": "T2" }
+          { "type": "host", "id": "apply", "kind": "mock.t2_action", "trust": "T2" }
         ],
         "edges": [{ "from": "ask", "to": "apply", "toPort": "approval" }],
         "targets": ["apply"]
       },
-      "expect": {
-        "valid": true,
-        "mismatchErrorCode": "document_digest_mismatch"
-      }
+      "expect": { "valid": true, "mismatchErrorCode": "document_digest_mismatch" }
     },
     {
       "id": "11-forEach-keyed-item-result",
@@ -365,7 +333,7 @@
         "id": "conf.foreach-keyed",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "hosts", "op": "mock.const", "config": { "value": ["dev2", "bad-host", "nas"] } },
+          { "type": "host", "id": "hosts", "kind": "mock.const", "config": { "value": ["dev2", "bad-host", "nas"] } },
           {
             "type": "forEach",
             "id": "sweep",
@@ -374,7 +342,7 @@
             "body": {
               "nodes": [
                 { "type": "param", "id": "h", "name": "item", "schemaId": "Text@1" },
-                { "type": "host", "id": "ping", "op": "mock.ping_host", "onError": "Skip" }
+                { "type": "host", "id": "ping", "kind": "mock.ping_host", "onError": "Skip" }
               ],
               "edges": [{ "from": "h", "to": "ping", "toPort": "host" }],
               "targets": ["ping"]
@@ -384,11 +352,7 @@
         "edges": [{ "from": "hosts", "to": "sweep", "toPort": "items" }],
         "targets": ["sweep"]
       },
-      "expect": {
-        "valid": true,
-        "status": "Ok",
-        "keyedStatuses": { "dev2": "ok", "bad-host": "failed", "nas": "ok" }
-      }
+      "expect": { "valid": true, "status": "Ok", "keyedStatuses": { "dev2": "ok", "bad-host": "failed", "nas": "ok" } }
     },
     {
       "id": "12a-repeat-early-exit",
@@ -397,7 +361,7 @@
         "id": "conf.repeat-early",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "init", "op": "mock.const", "config": { "value": { "count": 0 } } },
+          { "type": "host", "id": "init", "kind": "mock.const", "config": { "value": { "count": 0 } } },
           {
             "type": "repeat",
             "id": "inc_loop",
@@ -418,20 +382,16 @@
         "edges": [{ "from": "init", "to": "inc_loop", "toPort": "seed" }],
         "targets": ["inc_loop"]
       },
-      "expect": {
-        "valid": true,
-        "status": "Ok",
-        "outputs": { "inc_loop": { "count": 3 } }
-      }
+      "expect": { "valid": true, "status": "Ok", "outputs": { "inc_loop": { "count": 3 } } }
     },
     {
       "id": "12b-repeat-exhausted-fail",
-      "description": "Bounded repeat with always-true predicate and onExhausted=Fail terminates cleanly at maxTurns with repeat_exhausted.",
+      "description": "Bounded repeat with always-true predicate and onExhausted=Fail terminates at maxTurns with repeat_exhausted.",
       "flow": {
         "id": "conf.repeat-fail",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "init", "op": "mock.const", "config": { "value": { "count": 0 } } },
+          { "type": "host", "id": "init", "kind": "mock.const", "config": { "value": { "count": 0 } } },
           {
             "type": "repeat",
             "id": "never_done",
@@ -452,12 +412,7 @@
         "edges": [{ "from": "init", "to": "never_done", "toPort": "seed" }],
         "targets": ["never_done"]
       },
-      "expect": {
-        "valid": true,
-        "status": "Failed",
-        "failCode": "repeat_exhausted",
-        "accountingReasons": { "Failed:repeat_exhausted": 1 }
-      }
+      "expect": { "valid": true, "status": "Failed", "failCode": "repeat_exhausted", "accountingReasons": { "Failed:repeat_exhausted": 1 } }
     },
     {
       "id": "12c-repeat-exhausted-stop",
@@ -466,7 +421,7 @@
         "id": "conf.repeat-stop",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "init", "op": "mock.const", "config": { "value": { "count": 0 } } },
+          { "type": "host", "id": "init", "kind": "mock.const", "config": { "value": { "count": 0 } } },
           {
             "type": "repeat",
             "id": "capped_loop",
@@ -487,79 +442,50 @@
         "edges": [{ "from": "init", "to": "capped_loop", "toPort": "seed" }],
         "targets": ["capped_loop"]
       },
-      "expect": {
-        "valid": true,
-        "status": "Ok",
-        "outputs": { "capped_loop": { "count": 2 } }
-      }
+      "expect": { "valid": true, "status": "Ok", "outputs": { "capped_loop": { "count": 2 } } }
     },
     {
       "id": "13-deliver-ok-vs-partial-shortfalls",
-      "description": "Unmet deliver contract (bound directly to target node output per SEMANTICS.md) returns RunResult.Partial with human-readable shortfalls.",
+      "description": "Unmet deliver contract returns RunResult.Partial with structured Shortfall.",
       "flow": {
         "id": "conf.deliver-partial",
         "version": 1,
-        "nodes": [
-          { "type": "host", "id": "verify", "op": "mock.const", "config": { "value": { "status": 502 } } }
-        ],
+        "nodes": [{ "type": "host", "id": "verify", "kind": "mock.const", "config": { "value": { "status": 502 } } }],
         "edges": [],
         "targets": ["verify"],
-        "deliver": [
-          {
-            "node": "verify",
-            "expect": { "==": [{ "var": "status" }, 200] },
-            "because": "Public endpoint must return HTTP 200 after remediation"
-          }
-        ]
+        "deliver": [{ "node": "verify", "expect": { "==": [{ "var": "status" }, 200] }, "because": "Public endpoint must return HTTP 200 after remediation" }]
       },
-      "expect": {
-        "valid": true,
-        "status": "Partial",
-        "shortfalls": ["Public endpoint must return HTTP 200 after remediation"]
-      }
+      "expect": { "valid": true, "status": "Partial", "shortfallWhys": ["Public endpoint must return HTTP 200 after remediation"] }
     },
     {
       "id": "13b-deliver-on-skipped-target",
-      "description": "A deliver contract targeting a Skipped:PredicateFalse node never crashes and emits RunResult.Partial with the clause shortfall.",
+      "description": "A deliver contract targeting a Skipped:PredicateFalse node never crashes and emits RunResult.Partial with shortfall.",
       "flow": {
         "id": "conf.deliver-skipped",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "gate", "op": "mock.const", "config": { "value": { "run": false } } },
-          { "type": "host", "id": "action", "op": "mock.const", "config": { "value": { "ok": true } }, "ready": { "==": [{ "var": "g.run" }, true] } }
+          { "type": "host", "id": "gate", "kind": "mock.const", "config": { "value": { "run": false } } },
+          { "type": "host", "id": "action", "kind": "mock.const", "config": { "value": { "ok": true } }, "ready": { "==": [{ "var": "g.run" }, true] } }
         ],
         "edges": [{ "from": "gate", "to": "action", "toPort": "g" }],
         "targets": ["action"],
-        "deliver": [
-          { "node": "action", "expect": { "==": [{ "var": "ok" }, true] }, "because": "Action did not run because gate predicate was false" }
-        ]
+        "deliver": [{ "node": "action", "expect": { "==": [{ "var": "ok" }, true] }, "because": "Action did not run because gate predicate was false" }]
       },
-      "expect": {
-        "valid": true,
-        "status": "Partial",
-        "shortfalls": ["Action did not run because gate predicate was false"],
-        "accountingReasons": { "Skipped:PredicateFalse": 1 }
-      }
+      "expect": { "valid": true, "status": "Partial", "shortfallWhys": ["Action did not run because gate predicate was false"], "accountingReasons": { "Skipped:PredicateFalse": 1 } }
     },
     {
       "id": "14-secret-redaction-in-trace",
-      "description": "ParamType.Secret values are redacted from TraceEvent outputs while still passed to host ops.",
+      "description": "ParamType.Secret values are redacted from TraceEvent outputs while still passed to host executors.",
       "flow": {
         "id": "conf.secret-redact",
         "version": 1,
         "env": [{ "name": "API_KEY", "type": "Secret", "required": true }],
-        "nodes": [
-          { "type": "param", "id": "k", "name": "API_KEY", "schemaId": "Secret@1" }
-        ],
+        "nodes": [{ "type": "param", "id": "k", "name": "API_KEY", "schemaId": "Secret@1" }],
         "edges": [],
         "targets": ["k"]
       },
       "env": { "API_KEY": "sk-super-secret-value" },
-      "expect": {
-        "valid": true,
-        "status": "Ok",
-        "traceRedacted": true
-      }
+      "expect": { "valid": true, "status": "Ok", "traceRedacted": true }
     },
     {
       "id": "15-resource-lock-serializes-and-recorded-in-trace",
@@ -568,17 +494,13 @@
         "id": "conf.gpu-lock",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "brain2", "op": "mock.slow_gpu", "lock": "gpu", "timeoutMs": 120, "config": { "ms": 40 } },
-          { "type": "host", "id": "brain3", "op": "mock.slow_gpu", "lock": "gpu", "timeoutMs": 120, "config": { "ms": 40 } }
+          { "type": "host", "id": "brain2", "kind": "mock.slow_gpu", "lock": "gpu", "timeoutMs": 120, "config": { "ms": 40 } },
+          { "type": "host", "id": "brain3", "kind": "mock.slow_gpu", "lock": "gpu", "timeoutMs": 120, "config": { "ms": 40 } }
         ],
         "edges": [],
         "targets": ["brain2", "brain3"]
       },
-      "expect": {
-        "valid": true,
-        "status": "Ok",
-        "lockMetrics": { "gpu": { "acquisitions": 2, "maxConcurrent": 1 } }
-      }
+      "expect": { "valid": true, "status": "Ok", "lockMetrics": { "gpu": { "acquisitions": 2, "maxConcurrent": 1 } } }
     },
     {
       "id": "16-deterministic-replay-matches-outputs-digest",
@@ -587,16 +509,13 @@
         "id": "conf.replay",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "probe", "op": "mock.const", "config": { "value": { "code": 200 } } },
+          { "type": "host", "id": "probe", "kind": "mock.const", "config": { "value": { "code": 200 } } },
           { "type": "expr", "id": "ok", "inputs": ["p"], "expr": { "==": [{ "var": "p.code" }, 200] } }
         ],
         "edges": [{ "from": "probe", "to": "ok", "toPort": "p" }],
         "targets": ["ok"]
       },
-      "expect": {
-        "valid": true,
-        "replayIdentical": true
-      }
+      "expect": { "valid": true, "replayIdentical": true }
     },
     {
       "id": "17-unbound-param-skip",
@@ -605,55 +524,36 @@
         "id": "conf.unbound-param",
         "version": 1,
         "env": [{ "name": "OPT_NOTE", "type": "Text", "required": false }],
-        "nodes": [
-          { "type": "param", "id": "note", "name": "OPT_NOTE", "schemaId": "Text@1" }
-        ],
+        "nodes": [{ "type": "param", "id": "note", "name": "OPT_NOTE", "schemaId": "Text@1" }],
         "edges": [],
         "targets": ["note"]
       },
       "env": {},
-      "expect": {
-        "valid": true,
-        "status": "Ok",
-        "nodeOutcomes": { "note": "Skipped:UnboundParam" },
-        "accountingReasons": { "Skipped:UnboundParam": 1 }
-      }
+      "expect": { "valid": true, "status": "Ok", "nodeOutcomes": { "note": "Skipped:UnboundParam" }, "accountingReasons": { "Skipped:UnboundParam": 1 } }
     },
     {
       "id": "18-unbound-required-port-skip",
-      "description": "A host op whose required port has no incoming edge emits Skipped:UnboundRequiredPort rather than passing undefined.",
+      "description": "A non-ownerAnswer host whose required input port has no incoming edge emits Skipped:UnboundRequiredPort.",
       "flow": {
         "id": "conf.unbound-port",
         "version": 1,
-        "nodes": [
-          { "type": "host", "id": "ping", "op": "mock.ping_host" }
-        ],
+        "nodes": [{ "type": "host", "id": "ping", "kind": "mock.ping_host" }],
         "edges": [],
         "targets": ["ping"]
       },
-      "expect": {
-        "valid": true,
-        "status": "Ok",
-        "nodeOutcomes": { "ping": "Skipped:UnboundRequiredPort" },
-        "accountingReasons": { "Skipped:UnboundRequiredPort": 1 }
-      }
+      "expect": { "valid": true, "status": "Ok", "nodeOutcomes": { "ping": "Skipped:UnboundRequiredPort" }, "accountingReasons": { "Skipped:UnboundRequiredPort": 1 } }
     },
     {
-      "id": "19-unknown-op-rejected",
-      "description": "Referencing an unregistered op fails statically in Phase 1 with unknown_op.",
+      "id": "19-unknown-kind-rejected",
+      "description": "Referencing an unregistered Host.kind fails statically in Phase 1 with unknown_kind.",
       "flow": {
-        "id": "conf.unknown-op",
+        "id": "conf.unknown-kind",
         "version": 1,
-        "nodes": [
-          { "type": "host", "id": "ghost", "op": "does.not.exist" }
-        ],
+        "nodes": [{ "type": "host", "id": "ghost", "kind": "does.not.exist" }],
         "edges": [],
         "targets": ["ghost"]
       },
-      "expect": {
-        "valid": false,
-        "errorCode": "unknown_op"
-      }
+      "expect": { "valid": false, "errorCode": "unknown_kind" }
     },
     {
       "id": "20-port-schema-mismatch-rejected",
@@ -663,33 +563,24 @@
         "version": 1,
         "nodes": [
           { "type": "expr", "id": "str_val", "schemaId": "Text@1", "expr": "not-an-int" },
-          { "type": "host", "id": "need_int", "op": "mock.typed_int" }
+          { "type": "host", "id": "need_int", "kind": "mock.typed_int" }
         ],
         "edges": [{ "from": "str_val", "to": "need_int", "toPort": "count" }],
         "targets": ["need_int"]
       },
-      "expect": {
-        "valid": false,
-        "errorCode": "port_schema_mismatch"
-      }
+      "expect": { "valid": false, "errorCode": "port_schema_mismatch" }
     },
     {
-      "id": "21-host-target-mesh-routing",
-      "description": "HostNode.target is forwarded verbatim to the HostExecutor for mesh routing (defaults to 'self' when omitted).",
+      "id": "21-adr0018-needs-placement-recorded-in-trace",
+      "description": "ADR 0018: Host declares `needs` (capability, never hostname); scheduler resolves placement and records `{ device, rung }` on TraceEvent.",
       "flow": {
-        "id": "conf.host-target",
+        "id": "conf.adr0018-placement",
         "version": 1,
-        "nodes": [
-          { "type": "host", "id": "remote_probe", "op": "mock.echo_target", "target": "office:9003" }
-        ],
+        "nodes": [{ "type": "host", "id": "gpu_step", "kind": "mock.echo_placement", "needs": ["llm.gpu"] }],
         "edges": [],
-        "targets": ["remote_probe"]
+        "targets": ["gpu_step"]
       },
-      "expect": {
-        "valid": true,
-        "status": "Ok",
-        "outputs": { "remote_probe": { "target": "office:9003" } }
-      }
+      "expect": { "valid": true, "status": "Ok", "expectedPlacement": { "device": "desktop-rtx5070ti", "rung": "nats-mesh" } }
     },
     {
       "id": "22-accounting-imbalance-detected",
@@ -697,74 +588,51 @@
       "flow": {
         "id": "conf.accounting-tamper",
         "version": 1,
-        "nodes": [
-          { "type": "host", "id": "a", "op": "mock.const", "config": { "value": 1 } }
-        ],
+        "nodes": [{ "type": "host", "id": "a", "kind": "mock.const", "config": { "value": 1 } }],
         "edges": [],
         "targets": ["a"]
       },
-      "expect": {
-        "valid": true,
-        "testTamperedAccounting": true
-      }
+      "expect": { "valid": true, "testTamperedAccounting": true }
     },
     {
       "id": "23-foreach-not-array-failed",
-      "description": "Passing a non-array into forEach.over fails with foreach_not_array and records Failed:foreach_not_array in accounting.reasons.",
+      "description": "Passing a non-array into forEach.over fails with foreach_not_array and records Failed:foreach_not_array.",
       "flow": {
         "id": "conf.foreach-bad-input",
         "version": 1,
         "nodes": [
-          { "type": "host", "id": "scalar", "op": "mock.const", "config": { "value": "not-an-array" } },
+          { "type": "host", "id": "scalar", "kind": "mock.const", "config": { "value": "not-an-array" } },
           {
             "type": "forEach",
             "id": "sweep",
             "over": "items",
-            "body": {
-              "nodes": [{ "type": "param", "id": "h", "name": "item", "schemaId": "Text@1" }],
-              "edges": [],
-              "targets": ["h"]
-            }
+            "body": { "nodes": [{ "type": "param", "id": "h", "name": "item", "schemaId": "Text@1" }], "edges": [], "targets": ["h"] }
           }
         ],
         "edges": [{ "from": "scalar", "to": "sweep", "toPort": "items" }],
         "targets": ["sweep"]
       },
-      "expect": {
-        "valid": true,
-        "status": "Failed",
-        "failCode": "foreach_not_array",
-        "accountingReasons": { "Failed:foreach_not_array": 1 }
-      }
+      "expect": { "valid": true, "status": "Failed", "failCode": "foreach_not_array", "accountingReasons": { "Failed:foreach_not_array": 1 } }
     },
     {
       "id": "24-missing-executor-failed",
-      "description": "Calling a registered op with no runtime executor fails with missing_executor and records Failed:missing_executor in accounting.reasons.",
+      "description": "Calling a registered kind with no runtime executor fails with missing_executor and records Failed:missing_executor.",
       "flow": {
         "id": "conf.missing-exec",
         "version": 1,
-        "nodes": [
-          { "type": "host", "id": "unwired", "op": "mock.unimplemented_exec" }
-        ],
+        "nodes": [{ "type": "host", "id": "unwired", "kind": "mock.unimplemented_exec" }],
         "edges": [],
         "targets": ["unwired"]
       },
-      "expect": {
-        "valid": true,
-        "status": "Failed",
-        "failCode": "missing_executor",
-        "accountingReasons": { "Failed:missing_executor": 1 }
-      }
+      "expect": { "valid": true, "status": "Failed", "failCode": "missing_executor", "accountingReasons": { "Failed:missing_executor": 1 } }
     },
     {
       "id": "25-subflow-suspended-failed",
-      "description": "Calling a subflow via NodeDef.Call that pauses at await fails cleanly with subflow_suspended and records Failed:subflow_suspended in accounting.reasons.",
+      "description": "Calling a subflow via NodeDef.Call that pauses at await fails cleanly with subflow_suspended.",
       "flow": {
         "id": "conf.subflow-suspends",
         "version": 1,
-        "nodes": [
-          { "type": "call", "id": "invoke_child", "flowId": "child.awaits" }
-        ],
+        "nodes": [{ "type": "call", "id": "invoke_child", "flow": "child.awaits" }],
         "edges": [],
         "targets": ["invoke_child"]
       },
@@ -777,30 +645,89 @@
           "targets": ["pause"]
         }
       },
-      "expect": {
-        "valid": true,
-        "status": "Failed",
-        "failCode": "subflow_suspended",
-        "accountingReasons": { "Failed:subflow_suspended": 1 }
-      }
+      "expect": { "valid": true, "status": "Failed", "failCode": "subflow_suspended", "accountingReasons": { "Failed:subflow_suspended": 1 } }
     },
     {
       "id": "26-unknown-subflow-rejected",
-      "description": "NodeDef.Call referencing an unregistered subflow fails statically in Phase 1 with unknown_subflow.",
+      "description": "NodeDef.Call referencing an unregistered flow fails statically in Phase 1 with unknown_subflow.",
       "flow": {
         "id": "conf.unknown-subflow",
         "version": 1,
-        "nodes": [
-          { "type": "call", "id": "missing_child", "flowId": "does.not.exist" }
-        ],
+        "nodes": [{ "type": "call", "id": "missing_child", "flow": "does.not.exist" }],
         "edges": [],
         "targets": ["missing_child"]
       },
       "subflows": {},
-      "expect": {
-        "valid": false,
-        "errorCode": "unknown_subflow"
-      }
+      "expect": { "valid": false, "errorCode": "unknown_subflow" }
+    },
+    {
+      "id": "27-per-hop-accounting-loss-downgrades-deliver",
+      "description": "Accounting.kt + Deliveries.kt: an upstream hop with accountedIn=10, accountedOut=7, accountedDropped=1 emits an Unaccounted finding and downgrades deliver to Partial with lost=true.",
+      "flow": {
+        "id": "conf.per-hop-loss",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "filter_records", "kind": "mock.lossy_filter" },
+          { "type": "expr", "id": "report", "inputs": ["items"], "expr": { "ok": true } }
+        ],
+        "edges": [{ "from": "filter_records", "to": "report", "toPort": "items" }],
+        "targets": ["report"],
+        "deliver": [{ "node": "report", "expect": { "==": [{ "var": "ok" }, true] }, "because": "All patient records must be accounted for" }]
+      },
+      "expect": { "valid": true, "status": "Partial", "expectLostShortfall": true }
+    },
+    {
+      "id": "28-after-order-only-does-not-skip",
+      "description": "Flow.kt E3b: `after` is order-only; when the predecessor skips, the downstream node STILL executes.",
+      "flow": {
+        "id": "conf.after-order-only",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "optional_step", "kind": "mock.const", "config": { "value": "x" }, "ready": false },
+          { "type": "host", "id": "always_after", "kind": "mock.const", "config": { "value": "ran" }, "after": ["optional_step"] }
+        ],
+        "edges": [],
+        "targets": ["always_after"]
+      },
+      "expect": { "valid": true, "status": "Ok", "outputs": { "always_after": "ran" }, "nodeOutcomes": { "optional_step": "Skipped:PredicateFalse", "always_after": "Produced" } }
+    },
+    {
+      "id": "29-ready-true-overrides-upstream-skip",
+      "description": "Flow.kt §ready: a true `ready` gate using `$.bound` overrides an upstream skip on an alternative input branch.",
+      "flow": {
+        "id": "conf.ready-alt-inputs",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "primary", "kind": "mock.const", "config": { "value": "A" }, "ready": false },
+          { "type": "host", "id": "fallback", "kind": "mock.const", "config": { "value": "B" } },
+          {
+            "type": "expr",
+            "id": "merge",
+            "inputs": ["primary", "fallback"],
+            "ready": { "or": [{ "in": ["primary", { "var": "$.bound" }] }, { "in": ["fallback", { "var": "$.bound" }] }] },
+            "expr": { "chosen": { "if": [{ "var": "primary" }, { "var": "primary" }, { "var": "fallback" }] } }
+          }
+        ],
+        "edges": [
+          { "from": "primary", "to": "merge", "toPort": "primary" },
+          { "from": "fallback", "to": "merge", "toPort": "fallback" }
+        ],
+        "targets": ["merge"]
+      },
+      "expect": { "valid": true, "status": "Ok", "outputs": { "merge": { "chosen": "B" } } }
+    },
+    {
+      "id": "30-secret-default-rejected",
+      "description": "Flow.kt ParamType.Secret: declaring a hardcoded `default` on a Secret env parameter fails statically with secret_default.",
+      "flow": {
+        "id": "conf.secret-default",
+        "version": 1,
+        "env": [{ "name": "DB_PASS", "type": "Secret", "default": "hardcoded-bad", "required": true }],
+        "nodes": [{ "type": "param", "id": "p", "name": "DB_PASS", "schemaId": "Secret@1" }],
+        "edges": [],
+        "targets": ["p"]
+      },
+      "expect": { "valid": false, "errorCode": "secret_default" }
     }
   ]
 }

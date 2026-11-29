@@ -10,7 +10,7 @@ export function flowToMermaid(flow: FlowDefinition): string {
   for (const n of flow.nodes) {
     const label =
       n.type === "host"
-        ? `${n.id} (${n.op}${n.target ? ` @ ${n.target}` : ""}${n.trust ? ` ${n.trust}` : ""})`
+        ? `${n.id} (${n.kind}${n.needs?.length ? ` needs:${n.needs.join(",")}` : ""}${n.trust ? ` ${n.trust}` : ""})`
         : n.type === "await"
           ? `${n.id} [await:${n.awaiting ?? "approval"}]`
           : `${n.id} (${n.type})`;

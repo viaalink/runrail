@@ -1,9 +1,9 @@
 export type TrustTier = "T0" | "T1" | "T2" | "T3";
 export type Cardinality = "One" | "Many";
 export type OnErrorPolicy = "Fail" | "Skip";
+export type OnItemErrorPolicy = "Fail" | "Skip";
 export type OnExhaustedPolicy = "Fail" | "Stop";
-export type CollectMode = "Keyed" | "List";
-export type AwaitingKind = "approval" | "form" | "webhook";
+export type CollectMode = "List" | "First" | "Count" | "None" | "Keyed";
 export type ParamType = "Text" | "Int" | "Bool" | "Choice" | "Logic" | "Secret";
 
 export type JsonValue =
@@ -24,40 +24,50 @@ export interface TriggerSpec {
 
 export interface ParamSpec {
   name: string;
-  type: ParamType;
-  required?: boolean;
+  type?: ParamType;
+  label?: string;
+  help?: string;
   default?: JsonValue;
-  choices?: string[];
-  description?: string;
+  options?: string[];
+  required?: boolean;
+  min?: number;
+  max?: number;
+  showWhen?: JsonLogicExpr;
+  multiline?: boolean;
 }
 
-export interface Edge {
+export interface EdgeDef {
   from: string;
   to: string;
   toPort: string;
 }
 
-export interface DeliverContract {
+export interface Delivery {
   node: string;
-  expect: JsonLogicExpr;
-  because: string;
+  expect?: JsonLogicExpr;
+  because?: string;
 }
 
-export interface FlowBody {
+export interface BodyFlow {
+  id?: string;
+  version?: number;
   nodes: NodeDef[];
-  edges: Edge[];
+  edges: EdgeDef[];
   targets: string[];
+  layout?: Record<string, { x: number; y: number }>;
 }
 
 export interface HostNodeDef {
   type: "host";
   id: string;
-  op: string;
+  /** Matches Flow.kt NodeDef.Host.kind */
+  kind: string;
   config?: Record<string, JsonValue>;
   configExpr?: Record<string, JsonLogicExpr>;
+  resource?: string;
   lock?: string;
+  /** ADR 0018: declares WHAT capability is needed, never a hardcoded hostname. */
   needs?: string[];
-  target?: string;
   trust?: TrustTier;
   retries?: number;
   retryDelayMs?: number;
@@ -92,7 +102,7 @@ export interface AwaitNodeDef {
   id: string;
   schemaId: string;
   context?: string[];
-  awaiting?: AwaitingKind;
+  awaiting?: string;
   ready?: JsonLogicExpr;
   after?: string[];
 }
@@ -102,9 +112,17 @@ export interface ForEachNodeDef {
   id: string;
   over?: string;
   scope?: string[];
+  body: BodyFlow;
+  itemName?: string;
+  indexName?: string;
   collect?: CollectMode;
-  body: FlowBody;
+  onItemError?: OnItemErrorPolicy;
+  concurrency?: number;
+  limit?: number;
+  onError?: OnErrorPolicy;
   ready?: JsonLogicExpr;
+  keyBy?: JsonLogicExpr;
+  carry?: string[];
   after?: string[];
 }
 
@@ -112,10 +130,14 @@ export interface RepeatNodeDef {
   type: "repeat";
   id: string;
   seed?: string;
-  maxTurns: number;
+  scope?: string[];
+  body: BodyFlow;
+  stateName?: string;
+  indexName?: string;
   whileTrue: JsonLogicExpr;
+  maxTurns?: number;
   onExhausted?: OnExhaustedPolicy;
-  body: FlowBody;
+  onError?: OnErrorPolicy;
   ready?: JsonLogicExpr;
   after?: string[];
 }
@@ -123,9 +145,12 @@ export interface RepeatNodeDef {
 export interface CallNodeDef {
   type: "call";
   id: string;
-  flowId: string;
-  version?: number;
+  /** Matches Flow.kt NodeDef.Call.flow */
+  flow: string;
+  onError?: OnErrorPolicy;
   ready?: JsonLogicExpr;
+  output?: string;
+  pin?: string;
   after?: string[];
 }
 
@@ -145,27 +170,30 @@ export interface FlowDefinition {
   trigger?: TriggerSpec;
   env?: ParamSpec[];
   nodes: NodeDef[];
-  edges: Edge[];
+  edges: EdgeDef[];
   targets: string[];
-  outputs?: string[];
-  deliver?: DeliverContract[];
+  /** Matches Flow.kt E1: named output record outputName -> nodeId */
+  outputs?: Record<string, string>;
+  deliver?: Delivery[];
   layout?: Record<string, { x: number; y: number }>;
 }
 
+/** Matches Flow.kt PortSpec */
 export interface PortSpec {
   name: string;
   schemaId: string;
-  required?: boolean;
+  optional?: boolean;
+  cardinality?: Cardinality;
   ownerAnswer?: boolean;
 }
 
-export interface OpSpec {
-  op: string;
+/** Matches Flow.kt ExecutorDescriptor */
+export interface ExecutorDescriptor {
+  kind: string;
   description?: string;
   trust?: TrustTier;
-  ports: PortSpec[];
-  outputSchemaId: string;
-  cardinality?: Cardinality;
+  inputs: PortSpec[];
+  output: PortSpec;
 }
 
 export type SkipReason =
@@ -181,9 +209,34 @@ export type NodeOutcome =
   | { kind: "Skipped"; reason: SkipReason; detail?: string }
   | { kind: "Failed"; code: string; message: string };
 
+/** ADR 0018 / ADR 0006 placement recorded on each TraceEvent */
+export interface Placement {
+  device: string;
+  rung: string;
+}
+
+export interface RunFinding {
+  path: number[];
+  nodeId: string;
+  level: "Accounted" | "Unaccounted" | "Unstated";
+  entered: number;
+  left: number;
+  dropped: number;
+  because?: string;
+}
+
+export interface Shortfall {
+  node: string;
+  why: string;
+  lost?: boolean;
+}
+
 export interface TraceEvent {
   path: number[];
   nodeId: string;
+  kind: string;
+  placement?: Placement;
+  extras?: Record<string, JsonValue>;
   outcome: NodeOutcome;
 }
 
@@ -206,17 +259,21 @@ export interface TraceRecord {
   documentDigest: string;
   outputsDigest: string;
   events: TraceEvent[];
+  findings: RunFinding[];
   accounting: AccountingSummary;
   locks: Record<string, LockMetrics>;
 }
 
+/** Wire-compatible with Suspension.kt + v1 audit fields */
 export interface Suspension {
   flowId: string;
-  version: number;
+  atNodeId: string;
+  awaiting: string;
+  schemaId: string;
+  reason?: "await" | "failure";
+  resumeAt: number;
   documentDigest: string;
-  resumeAt: string;
   suspendedAt: string;
-  awaiting: AwaitingKind;
   pins: Record<string, JsonValue>;
   context: Record<string, JsonValue>;
   priorEvents: TraceEvent[];
@@ -228,19 +285,22 @@ export interface ValidationIssue {
     | "invalid_node_id"
     | "unknown_node"
     | "unknown_target"
-    | "unknown_op"
+    | "unknown_kind"
     | "unknown_port"
     | "port_schema_mismatch"
     | "cycle_detected"
     | "decision_not_an_answer"
     | "missing_owner_answer"
     | "missing_required_env"
+    | "secret_default"
     | "invalid_repeat_bound"
     | "unknown_deliver_node"
-    | "unknown_subflow";
+    | "unknown_subflow"
+    | "call_pin_mismatch";
+  severity?: "Error" | "Info";
   message: string;
   nodeId?: string;
-  edge?: Edge;
+  edge?: EdgeDef;
 }
 
 export interface ExecutionPlan {
@@ -257,23 +317,31 @@ export interface ValidationResult {
   plan?: ExecutionPlan;
 }
 
+export interface HostExecutionResult {
+  value: JsonValue;
+  extras?: Record<string, JsonValue>;
+}
+
 export type HostExecutor = (ctx: {
   node: HostNodeDef;
   inputs: Record<string, JsonValue>;
   config: Record<string, JsonValue>;
   env: Record<string, JsonValue>;
-  target?: string;
-}) => Promise<JsonValue> | JsonValue;
+  placement?: Placement;
+}) => Promise<JsonValue | HostExecutionResult> | JsonValue | HostExecutionResult;
+
+export type PlacementScheduler = (node: HostNodeDef) => Promise<Placement> | Placement;
 
 export interface RunOptions {
-  registry?: Record<string, OpSpec>;
+  registry?: Record<string, ExecutorDescriptor>;
   executors?: Record<string, HostExecutor>;
   subflows?: Record<string, FlowDefinition>;
   env?: Record<string, JsonValue>;
   params?: Record<string, JsonValue>;
   standingGrants?: string[];
   acquireNeeds?: (needs: string[]) => Promise<void> | void;
-  /** Optional resume state + owner/external answer for resumeAt node. */
+  /** ADR 0018: resolves `node.needs` to a concrete device + transport rung recorded in TraceEvent.placement. */
+  schedule?: PlacementScheduler;
   resume?: {
     suspension: Suspension;
     answer: JsonValue;
@@ -289,7 +357,7 @@ export type RunResult =
   | {
       status: "Partial";
       outputs: Record<string, JsonValue>;
-      shortfalls: string[];
+      shortfalls: Shortfall[];
       trace: TraceRecord;
     }
   | {
@@ -307,6 +375,7 @@ export type RunResult =
 
 export interface ItemResult {
   key: string;
+  index: number;
   status: "ok" | "skipped" | "failed";
   value?: JsonValue;
   reason?: string;

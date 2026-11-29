@@ -67,18 +67,19 @@ export function matchesCron(expr: string, date: Date): boolean {
  */
 export function createViaTaskExecutor(opts: {
   allowedTasks: string[];
-  runner?: (task: string, target?: string) => Promise<{ exitCode: number; stdout: string }>;
+  runner?: (task: string, device?: string) => Promise<{ exitCode: number; stdout: string }>;
 }): HostExecutor {
   const allowed = new Set(opts.allowedTasks);
-  return async ({ config, target }) => {
+  return async ({ config, placement }) => {
     const task = String(config.task ?? "");
     if (!task || !allowed.has(task)) {
       throw new Error(`via.task '${task}' is not in the allowlist.`);
     }
+    const device = placement?.device ?? "self";
     if (opts.runner) {
-      const res = await opts.runner(task, target);
+      const res = await opts.runner(task, device);
       if (res.exitCode !== 0) throw new Error(`via.task '${task}' failed with exit ${res.exitCode}`);
-      return { ok: true, task, target: target ?? "self", stdout: res.stdout };
+      return { ok: true, task, device, stdout: res.stdout };
     }
     const proc = Bun.spawn(["via", "run", task], { stdout: "pipe", stderr: "pipe" });
     const [stdout, stderr, exitCode] = await Promise.all([
@@ -89,6 +90,6 @@ export function createViaTaskExecutor(opts: {
     if (exitCode !== 0) {
       throw new Error(`via run ${task} exited ${exitCode}: ${stderr.trim()}`);
     }
-    return { ok: true, task, target: target ?? "self", stdout: stdout.trim() };
+    return { ok: true, task, device, stdout: stdout.trim() };
   };
 }

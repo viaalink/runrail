@@ -3,19 +3,19 @@ import suite from "../spec/v1/conformance/suite.json";
 import {
   canonicalJson,
   computeDocumentDigest,
+  type ExecutorDescriptor,
   type FlowDefinition,
   type HostExecutor,
   type JsonValue,
-  type OpSpec,
+  type Placement,
   replayFlow,
   runFlow,
-  sha256Digest,
+  sha256ValueDigest,
   validateAndPlan,
   verifyAccounting,
 } from "../src/index.ts";
 
-// Loaded directly from suite.json so every fixture is 100% self-contained
-const FIXTURE_REGISTRY = suite.fixtureRegistry.ops as unknown as Record<string, OpSpec>;
+const FIXTURE_REGISTRY = suite.fixtureRegistry.executors as unknown as Record<string, ExecutorDescriptor>;
 
 const MOCK_EXECUTORS: Record<string, HostExecutor> = {
   "mock.const": ({ config }) => (config.value ?? null) as JsonValue,
@@ -35,15 +35,31 @@ const MOCK_EXECUTORS: Record<string, HostExecutor> = {
     await new Promise((r) => setTimeout(r, Number(config.ms ?? 30)));
     return { ok: true };
   },
-  "mock.echo_target": ({ target }) => ({ target: target ?? "self" }),
-  // Note: mock.unimplemented_exec intentionally omitted to test missing_executor (Case 24)
+  "mock.echo_placement": ({ placement }) => ({
+    device: placement?.device ?? "self",
+    rung: placement?.rung ?? "local",
+  }),
+  "mock.lossy_filter": () => ({
+    value: [1, 2, 3, 4, 5, 6, 7],
+    extras: {
+      accountedIn: 10,
+      accountedOut: 7,
+      accountedDropped: 1,
+      accountedBecause: "1 duplicate removed (2 silently lost!)",
+    },
+  }),
 };
 
-describe("RFC 8785 (JCS) Cross-Language Digest & Layout-Exclusion Vectors", () => {
+const MOCK_SCHEDULER = (node: { needs?: string[] }): Placement =>
+  node.needs?.includes("llm.gpu")
+    ? { device: "desktop-rtx5070ti", rung: "nats-mesh" }
+    : { device: "local-host", rung: "local" };
+
+describe("RFC 8785 (JCS) & Merkle Shapes.document Vectors", () => {
   for (const vec of suite.jcsVectors) {
     test(`jcs:${vec.name}`, () => {
       expect(canonicalJson(vec.input)).toBe(vec.canonical);
-      expect(sha256Digest(vec.input)).toBe(vec.digest);
+      expect(sha256ValueDigest(vec.input)).toBe(vec.digest);
     });
   }
 
@@ -57,7 +73,7 @@ describe("RFC 8785 (JCS) Cross-Language Digest & Layout-Exclusion Vectors", () =
   });
 });
 
-describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} cases)`, () => {
+describe(`Reflow v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cases)`, () => {
   for (const tc of suite.cases) {
     test(`${tc.id} — ${tc.description}`, async () => {
       const flow = tc.flow as unknown as FlowDefinition;
@@ -83,9 +99,10 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
         expect(first.status).toBe("Suspended");
         if (first.status !== "Suspended") return;
 
+        // Mutate a demanded node so semantic Shapes.document changes
         const mutated: FlowDefinition = {
           ...flow,
-          nodes: [...flow.nodes, { type: "expr", id: "injected", expr: { sneaky: true } }],
+          nodes: flow.nodes.map((n) => (n.id === "apply" && n.type === "host" ? { ...n, retries: 3 } : n)),
         };
         const resumed = await runFlow(mutated, {
           registry: FIXTURE_REGISTRY,
@@ -94,9 +111,7 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
           resume: { suspension: first.suspension, answer: { ok: true } },
         });
         expect(resumed.status).toBe("Failed");
-        if (resumed.status === "Failed") {
-          expect(resumed.code).toBe("document_digest_mismatch");
-        }
+        if (resumed.status === "Failed") expect(resumed.code).toBe("document_digest_mismatch");
         return;
       }
 
@@ -105,6 +120,7 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
         executors: MOCK_EXECUTORS,
         subflows,
         env,
+        schedule: MOCK_SCHEDULER,
       });
 
       if ("testTamperedAccounting" in tc.expect && tc.expect.testTamperedAccounting) {
@@ -121,6 +137,7 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
         expect(res.status).toBe("Suspended");
         if (res.status !== "Suspended") return;
         expect(typeof res.suspension.suspendedAt).toBe("string");
+        expect(typeof res.suspension.resumeAt).toBe("number");
 
         if ("suspensionRedactedSecret" in tc.expect && tc.expect.suspensionRedactedSecret) {
           const serialized = JSON.stringify(res.suspension);
@@ -130,7 +147,7 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
         }
 
         if ("initialAwaitOutcome" in tc.expect) {
-          const ev = res.trace.events.find((e) => e.nodeId === res.suspension.resumeAt);
+          const ev = res.trace.events.find((e) => e.nodeId === res.suspension.atNodeId);
           expect(ev?.outcome.kind === "Skipped" ? `Skipped:${ev.outcome.reason}` : "").toBe(
             String(tc.expect.initialAwaitOutcome),
           );
@@ -151,9 +168,7 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
           },
         });
         expect(String(resumed.status)).toBe(String(tc.expect.resumedStatus));
-        if (resumed.status === "Ok") {
-          expect(verifyAccounting(resumed.trace).ok).toBe(true);
-        }
+        if (resumed.status === "Ok") expect(verifyAccounting(resumed.trace).ok).toBe(true);
         return;
       }
 
@@ -171,13 +186,9 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
 
       expect(String(res.status)).toBe(String(tc.expect.status));
       if (res.status === "Failed") {
-        if ("failCode" in tc.expect) {
-          expect(res.code).toBe(String(tc.expect.failCode));
-        }
+        if ("failCode" in tc.expect) expect(res.code).toBe(String(tc.expect.failCode));
         if ("accountingReasons" in tc.expect && tc.expect.accountingReasons && res.trace) {
-          expect(res.trace.accounting.reasons).toEqual(
-            tc.expect.accountingReasons as unknown as Record<string, number>,
-          );
+          expect(res.trace.accounting.reasons).toEqual(tc.expect.accountingReasons as unknown as Record<string, number>);
         }
         return;
       }
@@ -195,9 +206,7 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
         expect(res.trace.accounting.balanced).toBe(true);
       }
       if ("accountingReasons" in tc.expect && tc.expect.accountingReasons) {
-        expect(res.trace.accounting.reasons).toEqual(
-          tc.expect.accountingReasons as unknown as Record<string, number>,
-        );
+        expect(res.trace.accounting.reasons).toEqual(tc.expect.accountingReasons as unknown as Record<string, number>);
       }
       if ("executedNodeIds" in tc.expect && tc.expect.executedNodeIds) {
         expect(res.trace.events.map((e) => e.nodeId)).toEqual(tc.expect.executedNodeIds);
@@ -206,8 +215,7 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
         for (const [nodeId, expected] of Object.entries(tc.expect.nodeOutcomes)) {
           const ev = res.trace.events.find((e) => e.nodeId === nodeId);
           expect(ev).toBeDefined();
-          const actual =
-            ev!.outcome.kind === "Skipped" ? `Skipped:${ev!.outcome.reason}` : ev!.outcome.kind;
+          const actual = ev!.outcome.kind === "Skipped" ? `Skipped:${ev!.outcome.reason}` : ev!.outcome.kind;
           expect(actual).toBe(expected);
         }
       }
@@ -217,8 +225,16 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
           expect(sweep[k]?.status).toBe(st);
         }
       }
-      if ("shortfalls" in tc.expect && tc.expect.shortfalls && res.status === "Partial") {
-        expect(res.shortfalls).toEqual(tc.expect.shortfalls);
+      if ("shortfallWhys" in tc.expect && tc.expect.shortfallWhys && res.status === "Partial") {
+        expect(res.shortfalls.map((s) => s.why)).toEqual(tc.expect.shortfallWhys);
+      }
+      if ("expectLostShortfall" in tc.expect && tc.expect.expectLostShortfall && res.status === "Partial") {
+        expect(res.shortfalls.some((s) => s.lost === true)).toBe(true);
+        expect(res.trace.findings.some((f) => f.level === "Unaccounted")).toBe(true);
+      }
+      if ("expectedPlacement" in tc.expect && tc.expect.expectedPlacement) {
+        const ev = res.trace.events.find((e) => e.nodeId === "gpu_step");
+        expect(ev?.placement).toEqual(tc.expect.expectedPlacement as unknown as Placement);
       }
       if ("traceRedacted" in tc.expect && tc.expect.traceRedacted) {
         const serialized = JSON.stringify(res.trace);

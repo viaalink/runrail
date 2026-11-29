@@ -37,17 +37,17 @@ describe("@viaalink/reflow-triggers", () => {
     });
 
     const ok = await exec({
-      node: { type: "host", id: "reapply", op: "via.task" },
+      node: { type: "host", id: "reapply", kind: "via.task", needs: ["mesh.office:9003"] },
       inputs: {},
       config: { task: "digitale-kraamzorg-door" },
       env: {},
-      target: "office:9003",
+      placement: { device: "office:9003", rung: "nats-mesh" },
     });
     expect((ok as { ok: boolean }).ok).toBe(true);
 
     await expect(
       exec({
-        node: { type: "host", id: "bad", op: "via.task" },
+        node: { type: "host", id: "bad", kind: "via.task" },
         inputs: {},
         config: { task: "rm-rf-everything" },
         env: {},

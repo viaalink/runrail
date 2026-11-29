@@ -1,72 +1,59 @@
-# Reflow v1 Execution & Validation Semantics
-
-This normative document closes every semantic ambiguity across `flow.schema.json`, `protocols.schema.json`, `trace.schema.json`, `suspension.schema.json`, and `conformance/suite.json`.
+# Reflow v1 Execution & Validation Semantics (Aligned With Kotlin `Flow.kt`, `Dag.kt`, `Accounting.kt`, `Deliveries.kt`, ADR 0011 & ADR 0018)
 
 ---
 
 ## 1. JSONLogic `var` Data-Root Semantics
 
-Every JSONLogic expression in Reflow evaluates against a strictly defined root object depending on where it appears:
-
 | Location | Data Root Passed to JSONLogic | Example |
 |---|---|---|
-| `NodeDef.Expr.expr` | Bound incoming ports map: `{ <toPort>: <value>, ... }` | Edge `from: "fetch", toPort: "resp"` → `{ "var": "resp.status" }` |
-| `NodeDef.*.ready` | Bound incoming ports + meta namespace `$`: `{ <toPort>: <value>, ..., $: { bound, outcome } }` | `{ "==": [{ "var": "probe.healthy" }, false] }` |
+| `NodeDef.Expr.expr` | Bound incoming ports map: `{ <toPort>: <value>, ... }` | `{ "var": "resp.status" }` |
+| `NodeDef.*.ready` | Bound incoming ports + `$`: `{ <toPort>: <value>, ..., $: { bound: string[], outcome: Record<string, string> } }` | `{ "in": ["booking", { "var": "$.bound" }] }` |
 | `NodeDef.Host.configExpr` | Bound incoming ports map: `{ <toPort>: <value>, ... }` | `{ "url": { "cat": ["https://", { "var": "host" }] } }` |
-| `NodeDef.Repeat.whileTrue` | Loop frame + bound outer ports: `{ state: <currentState>, turn: <0-based int>, <toPort>: <value>, ... }` | `{ "<": [{ "var": "state.count" }, 3] }` |
-| `Deliver.expect` | **Target node's produced output directly** when it is a JSON object; otherwise `{ value: <scalarOrArray> }` | Node `verify` produces `{ "status": 200 }` → `{ "==": [{ "var": "status" }, 200] }` |
+| `NodeDef.Repeat.whileTrue` | `{ state: <currentState>, turn: <0-based int>, ...scope }` | `{ "<": [{ "var": "state.count" }, 3] }` |
+| `Deliver.expect` | **Target node's produced value directly** (object, scalar, or array) | `{ "==": [{ "var": "status" }, 200] }` |
 
-### `Deliver.expect` on Skipped or Failed Targets
-If a `deliver` contract references a node whose outcome is `Skipped(...)` or `Failed(...)`, the engine **MUST NOT** crash or evaluate JSONLogic against `undefined`. Instead, the clause is marked unmet and its `because` sentence is appended to `RunResult.Partial.shortfalls` (verified by conformance case `13b`).
+### `ready` Gate & `after` Precedence (Matches `Flow.kt` & `Dag.kt`)
+1. **`ready` runs BEFORE the required-port check** and **a true `ready` gate overrides upstream skips** — enabling alternative-input merges (`$.bound`). If `ready` evaluates `false`, the outcome is `Skipped:PredicateFalse` (never `UnboundRequiredPort`). If `ready` throws during evaluation, the outcome is `Failed`.
+2. **`after` is strictly ORDER-ONLY (`Flow.kt` E3b):** Predecessors listed in `after` are demanded and planned before this node, but bind no data and **do NOT skip** this node if they skipped or failed under `onError: Skip`. Only a fatal `onError: Fail` stops execution before reaching this node.
 
 ---
 
 ## 2. OwnerAnswer Resolution & Static Validation Precedence
 
-### Normative Resolution Rule
-1. **Normative source:** `PortSpec.ownerAnswer: true` inside `protocols.schema.json` (`OpSpec.ports[]`).
-2. **Fallback safety default (only when no explicit `PortSpec` exists):** When a `NodeDef.Host` has effective `trust: "T2"` or `"T3"` and no `OpSpec.ports` declaration covers it, a port named `"approval"` defaults to `ownerAnswer: true`.
-3. **Unwired `ownerAnswer` port vs. `UnboundRequiredPort`:** A missing edge into a `required: true, ownerAnswer: true` port on a `T2`/`T3` node is **ALWAYS a Phase 1 static error (`missing_owner_answer`)**, NEVER a Phase 4 runtime `Skipped:UnboundRequiredPort`. `Skipped:UnboundRequiredPort` applies strictly to non-`ownerAnswer` required ports (verified by Case 05 vs. Case 18).
-
-### Static Validation Error Precedence (Deterministic)
-When Phase 1 validates a `Host` node, checks execute in this exact order:
-1. **`unknown_op`** — unregistered `node.op` (when a registry is supplied).
-2. **`unknown_port`** — incoming edge `toPort` is not declared in `OpSpec.ports`.
-3. **`port_schema_mismatch`** — concrete upstream `schemaId` ≠ concrete target `PortSpec.schemaId` (when neither is `"Any@1"`). Emitted **before** trust checks (`04b`).
-4. **`decision_not_an_answer` (beats `missing_owner_answer`)** — ANY edge targeting an `ownerAnswer: true` port originates from a node whose `type !== "await"`.
-5. **`missing_owner_answer`** — effective trust is `T2`/`T3`, no `decision_not_an_answer` was emitted for this node, no `await` feeds an `ownerAnswer` port, and no explicit standing grant covers `node.id` or `node.op`.
-
----
-
-## 3. `HostNode.target` & `TraceRecord.locks` Semantics
-
-* **`HostNode.target`:** Optional semantic routing address (default `"self"`) passed verbatim to the registered `HostExecutor` (verified by Case 21). Core runtimes never open network sockets directly.
-* **`TraceRecord.locks`:** Contains **only** lock names acquired at least once during the run (hence `acquisitions >= 1` and `maxConcurrent >= 1`). Unacquired locks are omitted from `locks`.
+1. **Normative source:** `PortSpec.ownerAnswer: true` inside `protocols.schema.json` (`ExecutorDescriptor.inputs[]`).
+2. **Fallback default (only when no explicit `ExecutorDescriptor.inputs` covers the port):** A `T2`/`T3` host node with an incoming port named `"approval"` treats that port as `ownerAnswer: true`.
+3. **Unwired `ownerAnswer` port vs. `UnboundRequiredPort`:** A missing edge into a required `ownerAnswer: true` port on a `T2`/`T3` node is **ALWAYS a Phase 1 static error (`missing_owner_answer`)**, never a Phase 4 runtime `Skipped:UnboundRequiredPort`.
+4. **Static Error Precedence:**
+   1. `unknown_kind` (unregistered `Host.kind`)
+   2. `unknown_port` (edge `toPort` not declared in `ExecutorDescriptor.inputs`)
+   3. `port_schema_mismatch` (concrete producer `schemaId` ≠ concrete target `schemaId`, neither `"Any@1"`; nominal versioned names per `reflow-port-names.md`)
+   4. `decision_not_an_answer` (non-`await` feeding an `ownerAnswer: true` port; **beats `missing_owner_answer`**)
+   5. `missing_owner_answer` (`T2`/`T3` host without `await` ownerAnswer edge and without standing grant)
+   6. `secret_default` (`ParamType.Secret` env entry declaring a hardcoded `default`)
+   7. `call_pin_mismatch` (`Call.pin` does not match callee's `Shapes.document` digest)
 
 ---
 
-## 4. `Accounting` Conservation (`entered == left + dropped`)
+## 3. ADR 0018 Placement (`needs`, Not Hostnames) & `TraceRecord.locks`
 
-Every top-level planned node (`path.length === 1`) enters execution (`entered = plan.orderedNodeIds.length`):
-* `left` = count of top-level nodes with `outcome.kind === "Produced"`.
-* `dropped` = count of top-level nodes with `outcome.kind === "Skipped"` or `"Failed"`.
-* `reasons` = strict histogram keyed ONLY by allowed canonical reason keys in `trace.schema.json`.
-* `balanced` = `(entered === left + dropped)` AND `sum(values(reasons)) === dropped`.
-
-Runtimes MUST expose `verifyAccounting(trace)` to detect tampered or imbalanced traces independently (Case 22).
+* **ADR 0018:** A `NodeDef.Host` declares **what capability it `needs`** (`["llm.gpu"]`, `["asr.turbo"]`, `["mesh.office:9003"]`) — **never** a hardcoded machine hostname (`target` was intentionally removed from `flow.schema.json`). The host scheduler matches `needs` against paired devices and records the chosen `placement: { device, rung }` on each `TraceEvent`.
+* **`TraceRecord.locks`:** Contains **only** lock names (`lock ?? resource`) acquired at least once during the run (`acquisitions >= 1`, `maxConcurrent >= 1`). `timeoutMs` measures call duration only, never lock wait time, and reports `node_timeout`.
 
 ---
 
-## 5. Conformance Suite Harness Conventions (`suite.json`)
+## 4. Dual Accounting Conservation & `Deliveries.settle()`
 
-* `fixtureRegistry` (root of `suite.json`): self-contained `protocols.schema.json` registry used across all cases. Symbolic `*@1` schema IDs (e.g., `TargetEcho@1`, `Approval@1`) are fixture-local type tags, not external JSON Schema URLs.
-* `case.flow`: the `FlowDefinition` validated against `flow.schema.json`.
-* `case.env` / `case.params` / `case.resumeAnswer`: runtime inputs supplied by the test harness (NOT properties of `FlowDefinition`).
+1. **Per-hop Data-Unit Conservation (`Accounting.kt`):** Any hop carrying units may report `extras`: `accountedIn`, `accountedOut`, `accountedDropped`, `accountedBecause`. If `accountedIn - accountedOut - accountedDropped > 0`, Reflow emits `RunFinding(level = "Unaccounted")`. Summarizers declare no accounting and remain `Unstated` (never falsely flagged).
+2. **Run-level Node Conservation (`TraceRecord.accounting`):** Every top-level planned node (`path.length === 1`) is accounted for (`entered == left + dropped` AND `sum(reasons) == dropped`), audited via `verifyAccounting(trace)`.
+3. **`Deliveries.settle()` (`Deliveries.kt`):**
+   * When `deliver` is declared, `RunResult.Ok` requires: (a) every delivery node `Produced` and met `expect`, (b) **zero upstream `Unaccounted` findings** (else `Shortfall(..., lost: true)`), AND (c) **zero non-forgiven top-level faults** (`Failed` or any `SkipReason` outside `{ PredicateFalse, UpstreamSkipped }`). Otherwise the run settles as **`RunResult.Partial`** with 1-sentence `shortfalls`.
+   * A `deliver` clause on a `Skipped` or `Failed` node never crashes; it records a shortfall using `because` (or default explanation).
 
 ---
 
-## 6. Known v1 Schema Limitations (Explicit)
+## 5. Known v1 Schema Limitations & Suite Conventions
 
-1. **Open JSONLogic trees in JSON Schema:** `ExprNode.expr`, `ready`, `whileTrue`, `configExpr`, and `deliver.expect` are intentionally unconstrained JSON trees (`$comment` only) in JSON Schema v1; structural operator & runtime field checks are enforced by the Reflow evaluator rather than JSON Schema draft 2020-12.
-2. **Runtime secret redaction cannot be enforced by static JSON Schema:** `Suspension.pins` and `Suspension.context` allow arbitrary node outputs (`additionalProperties: true`), so secret redaction is enforced normatively by the runtime and verified in conformance suite Case `09b` & Case `14`.
-3. **`ExprNode.cardinality: "Many"`:** Declared for static planning and downstream documentation; JSON Schema does not statically infer whether an arbitrary JSONLogic expression evaluates to an array.
+1. **Nominal `schemaId` labels (`Fact@1`, `Any@1` wildcard):** `schemaId` is a versioned nominal label checked statically on edges, not an external JSON Schema URI.
+2. **Open JSONLogic trees in JSON Schema:** `expr`, `ready`, `whileTrue`, `configExpr`, and `deliver.expect` are validated by runtime evaluators rather than static JSON Schema 2020-12.
+3. **Runtime secret redaction:** Enforced normatively across `TraceEvent`, `Suspension.pins`, `Suspension.context`, and `Suspension.priorEvents` (verified in Cases `09b` and `14`).
+4. **Suite harness inputs:** Case-level `env`, `params`, `subflows`, and `resumeAnswer` in `suite.json` are harness inputs, not `FlowDefinition` properties.

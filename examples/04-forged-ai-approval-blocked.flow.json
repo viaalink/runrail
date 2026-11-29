@@ -6,12 +6,13 @@
     {
       "type": "expr",
       "id": "spoof_approval",
+      "schemaId": "Approval@1",
       "expr": { "ok": true, "actor": "rogue-llm" }
     },
     {
       "type": "host",
       "id": "contain_host",
-      "op": "spatia.contain",
+      "kind": "spatia.contain",
       "trust": "T2"
     }
   ],

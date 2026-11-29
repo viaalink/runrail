@@ -16,9 +16,10 @@ try {
 const dateIso = new Date().toISOString().slice(0, 10);
 
 const sections: Array<{ title: string; path: string; lang?: string }> = [
-  { title: "1. Canonicalization & Digest Specification (RFC 8785 / JCS)", path: "spec/v1/CANONICALIZATION.md" },
-  { title: "2. Execution & Validation Semantics (var-root, T2/ownerAnswer precedence, Accounting)", path: "spec/v1/SEMANTICS.md" },
-  { title: "3. Compliance Technical Evidence Mapping (NEN 7510 / GDPR / EU AI Act)", path: "docs/COMPLIANCE-EVIDENCE.md" },
+  { title: "1. Canonicalization & Recursive Shapes.document (RFC 8785 / JCS)", path: "spec/v1/CANONICALIZATION.md" },
+  { title: "2. Execution & Validation Semantics (Flow.kt / Dag.kt / Accounting.kt / Deliveries.kt / ADR 0018)", path: "spec/v1/SEMANTICS.md" },
+  { title: "3. Kotlin (reflow-kt) Compatibility & Upgrade Warnings", path: "spec/v1/KOTLIN-COMPATIBILITY.md" },
+  { title: "4. Compliance Technical Evidence Mapping (NEN 7510 / GDPR / EU AI Act)", path: "docs/COMPLIANCE-EVIDENCE.md" },
   { title: "4. Philosophy, Lineage & Overhead Boundary", path: "docs/PHILOSOPHY.md" },
   { title: "5. Fair Comparison & Staged Release Gate", path: "docs/COMPARISON-AND-ROADMAP.md" },
   { title: "6. JSON Schema — flow.schema.json", path: "spec/v1/flow.schema.json", lang: "json" },
