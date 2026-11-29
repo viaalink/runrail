@@ -458,7 +458,10 @@ footer {
       <a href="/spec/v1/CANONICALIZATION.md" target="_blank">Merkle JCS</a> &middot;
       <a href="/spec/v1/SEMANTICS.md" target="_blank">SEMANTICS.md</a> &middot;
       <a href="/spec/v1/KOTLIN-COMPATIBILITY.md" target="_blank">Kotlin Warnings</a> &middot;
-      <a href="/spec/v1/conformance/suite.json" target="_blank">suite.json (42+6)</a>
+      <a href="/spec/v1/conformance/suite.json" target="_blank">suite.json (42+6)</a> &middot;
+      <a href="/CONFORMANCE.md" target="_blank">CONFORMANCE.md</a> &middot;
+      <a href="/GOVERNANCE.md" target="_blank">GOVERNANCE.md</a> &middot;
+      <a href="/TRADEMARK.md" target="_blank">TRADEMARK.md</a> &middot;
       <a href="/bundle.md" target="_blank">AI Review Bundle</a>
     </span>
   </div>
@@ -483,6 +486,7 @@ footer {
       <a href="#philosophy">Philosophy</a>
       <a href="#ecosystem">Roadmap / Vision</a>
       <a href="#roadmap">Compare</a>
+      <a href="#governance">Conformance</a>
       <a class="btn" href="./reflow-mechanics.pdf" target="_blank">PDF</a>
       <button class="btn" id="themeToggle" type="button">Dark mode</button>
     </nav>
@@ -496,11 +500,11 @@ footer {
       <div class="eyebrow">Stage 0 Technical Review &middot; Pure, Replayable, Auditable Document Logic &middot; Known Limitations Documented</div>
       <h1>Auditable, deterministic AI &amp; MCP orchestration you can embed in 60 seconds.</h1>
       <p class="lead">
-        Reflow is a lightweight, embeddable workflow engine and canonical JSON contract (<code>reflow-spec/v1</code>). It validates ports, cycles, hardware locks, and human approval gates <em>before</em> running &mdash; producing a SHA-256 <code>Trace</code> you can replay offline in 20 ms. <strong>Shipped today:</strong> <code>spec/v1/</code> (16 conformance fixtures), <code>@viaalink/reflow</code> (<code>/</code>, <code>/mcp</code>, <code>/triggers</code>), and production <code>reflow-kt</code> inside Viaalink Mobile. <em>Reflow Studio and <code>@viaalink/sdk</code> are explicitly marked as Roadmap / Vision below.</em>
+        Reflow is a lightweight, embeddable workflow engine and canonical JSON contract (<code>reflow-spec/v1</code>). It validates ports, cycles, hardware locks, and human approval gates <em>before</em> running &mdash; producing a SHA-256 <code>Trace</code> you can replay offline in 20 ms. <strong>Shipped today (pre-release):</strong> <code>spec/v1/</code> (42 flow conformance cases + 6 RFC 8785 / Merkle vectors), <code>@viaalink/reflow</code> (<code>/</code>, <code>/mcp</code>, <code>/triggers</code>), extracted JVM <code>reflow-kt</code> (PR #1 passing 42+6), and governance docs (<code>CONFORMANCE.md</code>, <code>GOVERNANCE.md</code>, <code>TRADEMARK.md</code>). <em>No runtime displays the public conformance mark until public v1.0 launch; Reflow Studio expansion and <code>@viaalink/sdk</code> are Roadmap / Vision below.</em>
       </p>
       <div class="hero-pills">
-        <span class="pill ok">42 Conformance Cases + 6 JCS/Merkle Vectors Passing (CI)</span>
-        <span class="pill ok">Kotlin Schema-Compatible Today · W1 Digest Parity (fnv1a64 → sha256) Tracked</span>
+        <span class="pill ok">reflow-ts: 42/42 Cases + 6/6 JCS/Merkle Passing (Private CI)</span>
+        <span class="pill ok">reflow-kt PR #1: 42/42 Cases + 6/6 JCS/Merkle + W1 Guard Passing (Gradle)</span>
         <span class="pill ok">Per-Hop Accounting (Accounting.kt) + Deliveries.settle()</span>
         <span class="pill danger">Unforgeable ownerAnswer (decision_not_an_answer)</span>
         <span class="pill">ADR 0018: needs + Trace placement (no hostnames)</span>
@@ -1154,29 +1158,94 @@ if (res.status === "Ok") {
     <div class="grid-4" style="margin-top:20px;">
       <div class="card ok-left" style="padding:16px 18px;">
         <div class="eyebrow" style="color:var(--ok);">Stage 0 &middot; YOU ARE HERE</div>
-        <h3>Private Spec Review</h3>
-        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Review <code>viaalink/reflow</code> (private), this portal, the 5-page PDF, and the 16-case conformance suite.</p>
+        <h3>Private Spec &amp; Kotlin PR Review</h3>
+        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Review <code>viaalink/reflow</code> (private), this portal, the 5-page PDF, the 42+6 conformance suite, Governance/Trademark docs, and <code>kwuite/reflow-kt</code> PR #1.</p>
       </div>
       <div class="card navy-left" style="padding:16px 18px;">
-        <div class="eyebrow">Stage 1 &middot; NEXT</div>
+        <div class="eyebrow">Stage 1 &middot; NEXT (ON YOUR SIGN-OFF)</div>
         <h3>Adapt &amp; Validate SPATIA</h3>
-        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Wire <code>@viaalink/reflow</code> into SPATIA for active self-heal (multi-node recovery, storage recovery, GPU lock) and measure real improvement.</p>
+        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Wire <code>@viaalink/reflow</code> into SPATIA for private active-response playbooks (multi-node recovery, storage recovery, GPU lock) and measure real improvement.</p>
       </div>
       <div class="card" style="padding:16px 18px;">
         <div class="eyebrow">Stage 2 &middot; CROSS-SUITE</div>
-        <h3>Align Other Projects</h3>
-        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Sync <code>reflow-kt</code> (<code>+target</code>, <code>+trust</code>), close Door 4 NATS MCP auth, wire <code>via</code> CLI &amp; <code>asd-manager</code>.</p>
+        <h3>Consume reflow-kt &amp; Harden Mesh</h3>
+        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Consume extracted <code>reflow-kt</code> inside Android app (<code>EXTRACTION.md</code> Step 5), close Door 4 NATS MCP auth (W6), wire <code>reflow-py</code> conformance CI &amp; <code>via</code> CLI.</p>
       </div>
       <div class="card" style="padding:16px 18px;">
         <div class="eyebrow">Stage 3 &middot; LAUNCH</div>
-        <h3>Reflow Studio &amp; Release</h3>
-        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Ship visual <strong>Reflow Studio</strong> (browser canvas + replay debugger + phone approvals) &amp; open-source <code>viaalink/reflow</code>.</p>
+        <h3>Reflow Studio &amp; Public v1.0</h3>
+        <p style="font-size:13px;color:var(--dim);margin:4px 0 0;">Publish public CI runs, activate the <strong>Reflow-Spec Conformant v1</strong> register, expand <strong>Reflow Studio</strong>, and launch clean public <code>viaalink/reflow</code> v1.0.</p>
       </div>
     </div>
   </section>
 
+  <!-- ═══════════════════ 9. GOVERNANCE, TRADEMARK & LIVE CONFORMANCE REGISTER ═══════════════════ -->
+  <section id="governance">
+    <div class="eyebrow">Open Standard Governance &middot; Honest Per-Runtime Conformance Register (CONFORMANCE.md &sect;3)</div>
+    <h2>Governance, Trademark &amp; Verified Conformance Status Today</h2>
+    <p class="lead">
+      The specification (<code>reflow-spec/v1</code>, CC-BY-4.0 prose + MIT schemas/code) is open for unrestricted adoption and forks. Only the <strong>&ldquo;Reflow-Spec Conformant v1&rdquo;</strong> mark is gated &mdash; and strictly by passing the unmodified canonical suite with verifiable CI evidence. <strong>An implementation with open gaps (or pre-release without a public CI run) MUST NOT display the conformance mark.</strong>
+    </p>
+
+    <div class="table-wrap" style="margin-top:16px;">
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th style="width:18%">Runtime</th>
+            <th style="width:24%">Status Today (Verified Truth)</th>
+            <th style="width:26%">Evidence</th>
+            <th style="width:32%">Open Gaps Before Public Conformance Mark</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong><code>reflow-ts</code></strong><br/><span style="font-size:11.5px;color:var(--dim);"><code>@viaalink/reflow</code></span></td>
+            <td class="col-reflow"><strong>Pre-release &mdash; 42/42 cases + 6/6 JCS/Merkle passing</strong><br/><span style="font-size:11.5px;color:var(--dim);">Mark withheld until public v1.0 launch</span></td>
+            <td>Private GitHub Actions <code>Reflow CI</code> (<code>bun test</code>: 54 pass, 0 fail, 221 assertions)</td>
+            <td>Public CI run required at public v1.0 launch</td>
+          </tr>
+          <tr>
+            <td><strong><code>reflow-kt</code></strong><br/><span style="font-size:11.5px;color:var(--dim);"><a href="https://github.com/kwuite/reflow-kt/pull/1" target="_blank">kwuite/reflow-kt PR #1</a></span></td>
+            <td class="col-reflow"><strong>PR #1 passing 42/42 cases + 6/6 JCS/Merkle + W1 guard</strong><br/><span style="font-size:11.5px;color:var(--dim);">Pure JVM <code>ink.viaal.reflow</code>, zero Android deps</span></td>
+            <td><code>./gradlew clean test</code> + GitHub Actions <code>Reflow Kotlin CI</code> on PR #1 (commit <code>4e451f7</code>)</td>
+            <td>Pending PR #1 merge to <code>main</code>, repo move to <code>viaalink/reflow-kt</code>, and public CI at v1.0 launch</td>
+          </tr>
+          <tr>
+            <td><strong><code>reflow-kt</code> (app embedded)</strong><br/><span style="font-size:11.5px;color:var(--dim);"><code>ext/viaalink</code></span></td>
+            <td><strong>Not conformant yet</strong><br/><span style="font-size:11.5px;color:var(--dim);">100% schema-compatible; not yet digest-conformant</span></td>
+            <td><code>just check-kotlin</code> (2/2 Android fixtures pass schema check, 4 warnings)</td>
+            <td>Consume extracted <code>reflow-kt</code> artifact (<code>EXTRACTION.md</code> Step 5) + close W6 (Door 4 NATS MCP unauthenticated dispatch)</td>
+          </tr>
+          <tr>
+            <td><strong><code>reflow-py</code></strong><br/><span style="font-size:11.5px;color:var(--dim);"><code>kwuite/reflow-py</code></span></td>
+            <td><strong>Not conformant yet</strong><br/><span style="font-size:11.5px;color:var(--dim);">Suite status unpublished</span></td>
+            <td>None yet</td>
+            <td>Wire <code>spec/v1/conformance/suite.json</code> into pytest CI and publish a passing run</td>
+          </tr>
+          <tr>
+            <td><strong><code>reflow-go</code></strong><br/><span style="font-size:11.5px;color:var(--dim);">Edge sensor</span></td>
+            <td><strong>Planned</strong></td>
+            <td>&mdash;</td>
+            <td>Planned for Stage 3</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="hero-pills" style="margin-top:16px;">
+      <a class="btn" href="/CONFORMANCE.md" target="_blank">CONFORMANCE.md</a>
+      <a class="btn" href="/GOVERNANCE.md" target="_blank">GOVERNANCE.md</a>
+      <a class="btn" href="/TRADEMARK.md" target="_blank">TRADEMARK.md</a>
+      <a class="btn" href="/spec/v1/KOTLIN-COMPATIBILITY.md" target="_blank">KOTLIN-COMPATIBILITY.md</a>
+      <a class="btn" href="/LICENSE" target="_blank">LICENSE (MIT)</a>
+      <a class="btn" href="/LICENSE-SPEC" target="_blank">LICENSE-SPEC (CC-BY-4.0)</a>
+      <a class="btn" href="/NOTICE" target="_blank">NOTICE</a>
+      <a class="btn primary" href="https://github.com/kwuite/reflow-kt/pull/1" target="_blank">Review reflow-kt PR #1 &rarr;</a>
+    </div>
+  </section>
+
   <footer>
-    <span><strong>viaalink/reflow</strong> &middot; Spec <code>v1.0.0-alpha.1</code> &middot; 2026-11-29 &middot; Designed by Kelvin R. Wuite &middot; MIT Core</span>
+    <span><strong>viaalink/reflow</strong> &middot; Spec <code>v1.0.0-alpha.1</code> (<code>reflow-spec/v1 R1</code>) &middot; 2026-11-29 &middot; Designed by Kelvin R. Wuite &middot; MIT Core + CC-BY-4.0 Spec</span>
     <span>Private Review Only (<code>noindex</code>) &middot; Run locally: <code>just spec-serve</code> &middot; Checks: <code>just check</code></span>
   </footer>
 </main>

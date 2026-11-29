@@ -42,10 +42,21 @@ const server = Bun.serve({
     let pathname = decodeURIComponent(url.pathname);
     if (pathname === "/") pathname = "/index.html";
 
-    // Allow read-only inspection of canonical schemas & examples under /spec/ and /examples/
+    const ROOT_PUBLIC_FILES = new Set([
+      "/TRADEMARK.md",
+      "/GOVERNANCE.md",
+      "/CONFORMANCE.md",
+      "/LICENSE",
+      "/LICENSE-SPEC",
+      "/NOTICE",
+    ]);
+
+    // Allow read-only inspection of canonical schemas, governance docs & examples
     let filePath: string;
     if (pathname === "/bundle.md") {
       filePath = join(REPO_ROOT, "dist", "reflow-spec-review-bundle.md");
+    } else if (ROOT_PUBLIC_FILES.has(pathname)) {
+      filePath = join(REPO_ROOT, pathname.slice(1));
     } else if (pathname.startsWith("/spec/")) {
       filePath = join(REPO_ROOT, "spec", pathname.slice("/spec/".length));
     } else if (pathname.startsWith("/examples/")) {

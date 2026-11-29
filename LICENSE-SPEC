@@ -1,0 +1,15 @@
+Creative Commons Attribution 4.0 International (CC-BY-4.0)
+
+Copyright (c) 2026 Kelvin R. Wuite / Viaalink
+
+The normative specification documents under `spec/v1/*.md`
+(`CANONICALIZATION.md`, `SEMANTICS.md`, `KOTLIN-COMPATIBILITY.md`) and
+governance documents (`GOVERNANCE.md`, `CONFORMANCE.md`) are licensed under
+the Creative Commons Attribution 4.0 International License.
+
+To view a copy of this license, visit:
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Code and JSON Schemas remain licensed under the MIT License (see LICENSE).
+Trademark and conformance mark rights are not granted by this license (see
+TRADEMARK.md).
