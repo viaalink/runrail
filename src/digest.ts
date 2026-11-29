@@ -1,16 +1,19 @@
 import { createHash } from "node:crypto";
 import type { BodyFlow, FlowDefinition, JsonValue, NodeDef } from "./types.ts";
 
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 /**
  * Deterministic RFC 8785 (JCS) canonical JSON serialization:
  * - No insignificant whitespace
  * - Object keys sorted by UTF-16 code unit order
- * - `-0` normalized to `0`
+ * - `-0` normalized to `0`; non-finite numbers rejected
  * Identical across TypeScript, Kotlin, Go, and Python runtimes.
  */
 export function canonicalJson(value: unknown): string {
   if (value === null) return "null";
   if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new Error("RFC 8785 JCS forbids NaN and Infinity");
     return Object.is(value, -0) ? "0" : String(value);
   }
   if (typeof value !== "object") {
@@ -22,7 +25,7 @@ export function canonicalJson(value: unknown): string {
   const obj = value as Record<string, unknown>;
   const keys = Object.keys(obj)
     .filter((k) => obj[k] !== undefined)
-    .sort();
+    .sort(cmp);
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(",")}}`;
 }
 
@@ -40,14 +43,11 @@ export function sha256ValueDigest(value: unknown): string {
 
 function canonicalBody(body: BodyFlow): BodyFlow {
   return {
-    nodes: [...body.nodes].map(canonicalNode).sort((a, b) => a.id.localeCompare(b.id)),
+    nodes: [...body.nodes].map(canonicalNode).sort((a, b) => cmp(a.id, b.id)),
     edges: [...body.edges].sort(
-      (a, b) =>
-        a.from.localeCompare(b.from) ||
-        a.to.localeCompare(b.to) ||
-        a.toPort.localeCompare(b.toPort),
+      (a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.toPort, b.toPort),
     ),
-    targets: [...body.targets].sort(),
+    targets: [...body.targets].sort(cmp),
   };
 }
 
@@ -73,7 +73,7 @@ export function computeNodeShapes(flow: FlowDefinition): Record<string, string> 
       flow.edges
         .filter((e) => e.to === n.id)
         .map((e) => ({ from: e.from, toPort: e.toPort }))
-        .sort((a, b) => a.from.localeCompare(b.from) || a.toPort.localeCompare(b.toPort)),
+        .sort((a, b) => cmp(a.from, b.from) || cmp(a.toPort, b.toPort)),
     );
   }
   const out: Record<string, string> = {};
@@ -87,7 +87,7 @@ export function computeNodeShapes(flow: FlowDefinition): Record<string, string> 
     open.add(id);
     const own = canonicalJson(canonicalNode(node));
     const up = (feeders.get(id) ?? []).map((f) => `${f.toPort}<-${shape(f.from)}`).join(",");
-    const order = [...(node.after ?? [])].sort().map((dep) => `after<-${shape(dep)}`).join(",");
+    const order = [...(node.after ?? [])].sort(cmp).map((dep) => `after<-${shape(dep)}`).join(",");
     open.delete(id);
     const res = sha256Digest(order ? `${own}|${up}|${order}` : `${own}|${up}`);
     out[id] = res;
@@ -139,12 +139,12 @@ export function computeDocumentDigest(
 ): string {
   const shapes = computeNodeShapes(flow);
   const targetsPart = [...flow.targets]
-    .sort()
+    .sort(cmp)
     .map((t) => `${t}=${shapes[t] ?? sha256Digest(`missing:${t}`)}`)
     .join(",");
 
   const callsPart = [...reachableCallsIn(flow)]
-    .sort()
+    .sort(cmp)
     .map((name) => {
       if (open.has(name)) return `${name}=${sha256Digest(`cycle:${name}`)}`;
       const callee = subflows?.[name];
@@ -158,12 +158,12 @@ export function computeDocumentDigest(
     .join(",");
 
   const deliverStr = [...(flow.deliver ?? [])]
-    .sort((a, b) => a.node.localeCompare(b.node))
+    .sort((a, b) => cmp(a.node, b.node))
     .map((d) => `${d.node}:${d.expect !== undefined ? canonicalJson(d.expect) : ""}:${d.because ?? ""}`)
     .join(",");
   const deliverPart = deliverStr ? `|deliver:${deliverStr}` : "";
 
-  const outputsEntries = Object.entries(flow.outputs ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  const outputsEntries = Object.entries(flow.outputs ?? {}).sort(([a], [b]) => cmp(a, b));
   const outputsPart = outputsEntries.length
     ? `|outputs:${outputsEntries.map(([k, v]) => `${k}=${v}`).join(",")}`
     : "";
@@ -171,7 +171,7 @@ export function computeDocumentDigest(
   const reqEnv = (flow.env ?? [])
     .filter((e) => e.required === true)
     .map((e) => e.name)
-    .sort()
+    .sort(cmp)
     .join(",");
   const envPart = reqEnv ? `|env:${reqEnv}` : "";
 

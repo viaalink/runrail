@@ -10,6 +10,7 @@ import {
   type Placement,
   replayFlow,
   runFlow,
+  sha256Digest,
   sha256ValueDigest,
   validateAndPlan,
   verifyAccounting,
@@ -22,6 +23,15 @@ const MOCK_EXECUTORS: Record<string, HostExecutor> = {
   "mock.fail": ({ config }) => {
     throw new Error(String(config.message ?? "forced failure"));
   },
+  "mock.custom_err": () => {
+    const err = new Error("Custom database timeout") as Error & { code: string };
+    err.code = "custom_db_timeout";
+    throw err;
+  },
+  "mock.secret_consumer": ({ inputs }) => ({
+    receivedLiveSecret: inputs.secret === "sk-live-rebind-secret",
+    echoed: inputs.secret ?? null,
+  }),
   "mock.t2_action": ({ inputs }) => ({
     executed: true,
     approvedBy: (inputs.approval as Record<string, JsonValue>)?.actor ?? "owner",
@@ -65,6 +75,10 @@ describe("RFC 8785 (JCS) & Merkle Shapes.document Vectors", () => {
 
   test(`jcs:${suite.documentDigestExclusionVector.name}`, () => {
     const v = suite.documentDigestExclusionVector;
+    // Independently verify every intermediate Merkle preimage
+    expect(canonicalJson(v.flowA.nodes[0])).toBe(v.intermediates.ownInput);
+    expect(sha256Digest(v.intermediates.nodePreimage)).toBe(v.intermediates.nodeShape);
+    expect(sha256Digest(v.intermediates.documentPreimage)).toBe(v.expectedDigest);
     const dA = computeDocumentDigest(v.flowA as unknown as FlowDefinition);
     const dB = computeDocumentDigest(v.flowB as unknown as FlowDefinition);
     expect(dA).toBe(v.expectedDigest);
@@ -140,9 +154,31 @@ describe(`Reflow v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} case
         expect(typeof res.suspension.resumeAt).toBe("number");
 
         if ("suspensionRedactedSecret" in tc.expect && tc.expect.suspensionRedactedSecret) {
+          const secretStr = String(tc.expect.suspensionRedactedSecret);
           const serialized = JSON.stringify(res.suspension);
-          expect(serialized).not.toContain(String(tc.expect.suspensionRedactedSecret));
+          expect(serialized).not.toContain(secretStr);
           expect(serialized).toContain("[REDACTED:Secret]");
+          if (!("verifyResumeSecretRebind" in tc.expect && tc.expect.verifyResumeSecretRebind)) {
+            return;
+          }
+          const resumed = await runFlow(flow, {
+            registry: FIXTURE_REGISTRY,
+            executors: MOCK_EXECUTORS,
+            env,
+            resume: {
+              suspension: res.suspension,
+              answer: ("resumeAnswer" in tc ? tc.resumeAnswer : { ok: true }) as JsonValue,
+            },
+          });
+          expect(String(resumed.status)).toBe(String(tc.expect.resumedStatus));
+          if (resumed.status === "Ok") {
+            expect(verifyAccounting(resumed.trace).ok).toBe(true);
+            const out = resumed.outputs.use_secret as Record<string, JsonValue>;
+            expect(out.receivedLiveSecret).toBe(true);
+            const traceJson = JSON.stringify(resumed.trace);
+            expect(traceJson).not.toContain(secretStr);
+            expect(traceJson).toContain("[REDACTED:Secret]");
+          }
           return;
         }
 
@@ -230,7 +266,14 @@ describe(`Reflow v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} case
       }
       if ("expectLostShortfall" in tc.expect && tc.expect.expectLostShortfall && res.status === "Partial") {
         expect(res.shortfalls.some((s) => s.lost === true)).toBe(true);
+        expect(res.trace.shortfalls.some((s) => s.lost === true)).toBe(true);
         expect(res.trace.findings.some((f) => f.level === "Unaccounted")).toBe(true);
+      }
+      if ("expectedEventCode" in tc.expect && tc.expect.expectedEventCode) {
+        for (const [nodeId, expectedCode] of Object.entries(tc.expect.expectedEventCode)) {
+          const ev = res.trace.events.find((e) => e.nodeId === nodeId);
+          expect(ev?.outcome.kind === "Failed" ? ev.outcome.code : "").toBe(String(expectedCode));
+        }
       }
       if ("expectedPlacement" in tc.expect && tc.expect.expectedPlacement) {
         const ev = res.trace.events.find((e) => e.nodeId === "gpu_step");

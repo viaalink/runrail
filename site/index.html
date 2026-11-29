@@ -458,7 +458,8 @@ footer {
       <a href="/spec/v1/CANONICALIZATION.md" target="_blank">Merkle JCS</a> &middot;
       <a href="/spec/v1/SEMANTICS.md" target="_blank">SEMANTICS.md</a> &middot;
       <a href="/spec/v1/KOTLIN-COMPATIBILITY.md" target="_blank">Kotlin Warnings</a> &middot;
-      <a href="/spec/v1/conformance/suite.json" target="_blank">suite.json (35+4)</a>
+      <a href="/spec/v1/conformance/suite.json" target="_blank">suite.json (42+6)</a>
+      <a href="/bundle.md" target="_blank">AI Review Bundle</a>
     </span>
   </div>
 </div>
@@ -498,8 +499,8 @@ footer {
         Reflow is a lightweight, embeddable workflow engine and canonical JSON contract (<code>reflow-spec/v1</code>). It validates ports, cycles, hardware locks, and human approval gates <em>before</em> running &mdash; producing a SHA-256 <code>Trace</code> you can replay offline in 20 ms. <strong>Shipped today:</strong> <code>spec/v1/</code> (16 conformance fixtures), <code>@viaalink/reflow</code> (<code>/</code>, <code>/mcp</code>, <code>/triggers</code>), and production <code>reflow-kt</code> inside Viaalink Mobile. <em>Reflow Studio and <code>@viaalink/sdk</code> are explicitly marked as Roadmap / Vision below.</em>
       </p>
       <div class="hero-pills">
-        <span class="pill ok">35 Conformance Cases + 4 JCS/Merkle Vectors Passing (CI)</span>
-        <span class="pill ok">Kotlin Flow.kt Wire-Compatible (0 Fixture Errors + 4 Upgrade Warnings)</span>
+        <span class="pill ok">42 Conformance Cases + 6 JCS/Merkle Vectors Passing (CI)</span>
+        <span class="pill ok">Kotlin Schema-Compatible Today · W1 Digest Parity (fnv1a64 → sha256) Tracked</span>
         <span class="pill ok">Per-Hop Accounting (Accounting.kt) + Deliveries.settle()</span>
         <span class="pill danger">Unforgeable ownerAnswer (decision_not_an_answer)</span>
         <span class="pill">ADR 0018: needs + Trace placement (no hostnames)</span>
@@ -574,7 +575,7 @@ footer {
             <img class="ic25 only-dark" src="./assets/icons/dark/key.webp" alt="Spec" />
             <div><span class="pill ok">spec/v1/ (Shared Once)</span><h3 style="margin-top:4px;">Contract + Suite</h3></div>
           </div>
-          <p style="margin:0;">4 canonical JSON Schemas + 16 executable conformance fixtures shared across TS, Kotlin, Python &amp; Go.</p>
+          <p style="margin:0;">4 canonical JSON Schemas + 42 executable conformance cases + 6 RFC 8785 / Merkle digest vectors shared across TS, Kotlin, Python &amp; Go.</p>
         </div>
         <div class="feat-card" style="box-shadow:none;background:var(--paper);">
           <div class="feat-head">
@@ -964,7 +965,7 @@ const result = await runFlow(crossAppFlow, {
         <div class="tl-item" style="border-color:var(--ok);background:var(--ok-soft);">
           <div class="tl-ver" style="color:var(--ok);">NOW &middot; viaalink/reflow v1</div>
           <b>The Canonical Contract + Studio Core</b>
-          <p>The missing asset both READMEs named: canonical JSON schemas, 16-case conformance suite, <code>reflow-ts</code>, <code>reflow-mcp</code>, <code>reflow-triggers</code>, and this private spec portal.</p>
+          <p>The missing asset both READMEs named: canonical JSON schemas, 42-case conformance suite + 6 RFC 8785 / Merkle vectors, <code>@viaalink/reflow</code> (<code>/mcp</code>, <code>/triggers</code>), <code>KOTLIN-COMPATIBILITY.md</code>, and this private spec portal.</p>
         </div>
       </div>
     </div>
@@ -991,7 +992,7 @@ const result = await runFlow(crossAppFlow, {
   <!-- ═══════════════════ 4. 7 PRIMITIVES & CONFORMANCE SUITE ═══════════════════ -->
   <section id="primitives">
     <div class="eyebrow">Code Is The Documentation &middot; Flow.kt &harr; flow.schema.json &harr; reflow-ts</div>
-    <h2>The 7 Reflow Node Primitives &amp; 16-Fixture Conformance Gate</h2>
+    <h2>The 7 Reflow Node Primitives &amp; 42-Case Conformance Gate</h2>
     <p class="lead">
       Every workflow compiles down to these 7 sealed types (only +2 optional fields <code>target</code> &amp; <code>trust</code> added to <code>NodeDef.Host</code> so existing Android digests stay byte-identical).
     </p>
@@ -1001,7 +1002,7 @@ const result = await runFlow(crossAppFlow, {
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
         <div>
           <div class="eyebrow">Cross-Language CI Gate &middot; RFC 8785 JCS + Self-Contained Registry</div>
-          <h3>35 Executable Conformance Cases + 4 JCS / Merkle Vectors (<code>spec/v1/conformance/suite.json</code>)</h3>
+          <h3>42 Executable Conformance Cases + 6 JCS / Merkle Vectors (<code>spec/v1/conformance/suite.json</code>)</h3>
         </div>
         <a class="btn" href="/spec/v1/conformance/suite.json" target="_blank">Inspect Raw suite.json</a>
       </div>
@@ -1422,22 +1423,25 @@ const PRIMITIVES = [
     kt: `data class Repeat(\n  val id: String, val maxTurns: Int,\n  val whileTrue: JsonLogic,\n  val onExhausted: OnExhausted = OnExhausted.Fail,\n  val body: FlowBody\n) : NodeDef` },
   { type: "call", icon: "mcp-a", title: "NodeDef.Call",
     desc: "Invokes another reusable Reflow flow by flowId + pinned version, inheriting static port checking, nested trace paths, and deliver verification.",
-    kt: `data class Call(\n  val id: String, val flowId: String,\n  val version: Int? = null\n) : NodeDef` }
+    kt: `data class Call(\n  val id: String, val flow: String,\n  val output: String? = null, val pin: String? = null\n) : NodeDef` }
 ];
 
 const CONFORMANCE_NAMES = [
-  "jcs:sorted-keys-and-nested", "jcs:unicode-and-numbers", "jcs:minimal-flow-shape", "jcs:merkle-excludes-layout-version-trigger-drafts",
+  "jcs:sorted-keys-and-nested", "jcs:unicode-and-numbers", "jcs:minimal-flow-shape",
+  "jcs:rfc8785-number-edge-cases", "jcs:rfc8785-utf16-code-unit-key-sort", "jcs:merkle-excludes-layout-version-trigger-drafts",
   "01-happy-linear", "02-demand-driven-pruning", "03-cycle-rejected-statically",
   "04-forged-owner-answer-rejected", "04b-schema-mismatch-beats-trust-check", "05-t2-without-owner-answer-rejected", "06-missing-required-env-rejected",
   "07-ready-predicate-skip-and-propagation", "08-on-error-skip-propagates-upstream-failed",
-  "09-await-suspend-minimal-pins-and-resume", "09b-suspension-redacts-secrets", "10-resume-rejects-mutated-document-digest",
-  "11-forEach-keyed-item-result", "12a-repeat-early-exit", "12b-repeat-exhausted-fail", "12c-repeat-exhausted-stop",
+  "09-await-suspend-minimal-pins-and-resume", "09b-suspension-redacts-secrets", "09c-resume-rebinds-secret-param", "10-resume-rejects-mutated-document-digest",
+  "11-forEach-keyed-item-result", "11b-foreach-on-item-error-fail", "11c-foreach-carry-limit-and-index",
+  "12a-repeat-early-exit", "12b-repeat-exhausted-fail", "12c-repeat-exhausted-stop", "12d-repeat-custom-statename-and-scope",
   "13-deliver-ok-vs-partial-shortfalls", "13b-deliver-on-skipped-target", "14-secret-redaction-in-trace",
-  "15-resource-lock-serializes-and-recorded-in-trace", "16-deterministic-replay-matches-outputs-digest",
+  "15-resource-lock-serializes-and-recorded-in-trace", "15b-resource-serializes-and-lock-overrides-resource", "16-deterministic-replay-matches-outputs-digest",
   "17-unbound-param-skip", "18-unbound-required-port-skip", "19-unknown-kind-rejected",
   "20-port-schema-mismatch-rejected", "21-adr0018-needs-placement-recorded-in-trace", "22-accounting-imbalance-detected",
-  "23-foreach-not-array-failed", "24-missing-executor-failed", "25-subflow-suspended-failed", "26-unknown-subflow-rejected",
-  "27-per-hop-accounting-loss-downgrades-deliver", "28-after-order-only-does-not-skip", "29-ready-true-overrides-upstream-skip", "30-secret-default-rejected"
+  "23-foreach-not-array-failed", "24-missing-executor-failed", "25-subflow-suspended-failed", "26-unknown-subflow-rejected", "26b-call-pin-mismatch-rejected",
+  "27-per-hop-accounting-loss-downgrades-deliver", "28-after-order-only-does-not-skip", "29-ready-true-overrides-upstream-skip", "30-secret-default-rejected",
+  "31-custom-failed-code-normalizes-in-accounting"
 ];
 
 let currentScenarioKey = "dkz";

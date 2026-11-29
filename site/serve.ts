@@ -44,7 +44,9 @@ const server = Bun.serve({
 
     // Allow read-only inspection of canonical schemas & examples under /spec/ and /examples/
     let filePath: string;
-    if (pathname.startsWith("/spec/")) {
+    if (pathname === "/bundle.md") {
+      filePath = join(REPO_ROOT, "dist", "reflow-spec-review-bundle.md");
+    } else if (pathname.startsWith("/spec/")) {
       filePath = join(REPO_ROOT, "spec", pathname.slice("/spec/".length));
     } else if (pathname.startsWith("/examples/")) {
       filePath = join(REPO_ROOT, pathname.slice(1));

@@ -31,29 +31,43 @@
    5. `missing_owner_answer` (`T2`/`T3` host without `await` ownerAnswer edge and without standing grant)
    6. `secret_default` (`ParamType.Secret` env entry declaring a hardcoded `default`)
    7. `call_pin_mismatch` (`Call.pin` does not match callee's `Shapes.document` digest)
+5. **`unknown_subflow` Phase 1 vs. Phase 4 Resolution Rule:**
+   * If a `FlowResolver` / `subflows` map IS supplied to `validateFlow` (which `runFlow` always passes when `subflows` is configured), an unresolvable `Call.flow` is a **Phase 1 static error (`valid: false`, `code: "unknown_subflow"`)** (Case `26`).
+   * If no `FlowResolver` is supplied at static validation time (e.g., standalone flow linting without a catalog) and execution reaches `Call` without a registered callee, **Phase 4 fails the node with `Failed:unknown_subflow`**.
+6. **`Repeat.maxTurns` Default & Lint Recommendation:**
+   * Omitting `maxTurns` defaults to `10` (Kotlin `Flow.kt` parity), preserving the hard termination guarantee. Authoring tools and linters SHOULD emit a non-fatal info warning when `maxTurns` is omitted so self-correcting loops are not unintentionally truncated at 10 turns.
 
 ---
 
 ## 3. ADR 0018 Placement (`needs`, Not Hostnames) & `TraceRecord.locks`
 
 * **ADR 0018:** A `NodeDef.Host` declares **what capability it `needs`** (`["llm.gpu"]`, `["asr.turbo"]`, `["mesh.office:9003"]`) — **never** a hardcoded machine hostname (`target` was intentionally removed from `flow.schema.json`). The host scheduler matches `needs` against paired devices and records the chosen `placement: { device, rung }` on each `TraceEvent`.
-* **`TraceRecord.locks`:** Contains **only** lock names (`lock ?? resource`) acquired at least once during the run (`acquisitions >= 1`, `maxConcurrent >= 1`). `timeoutMs` measures call duration only, never lock wait time, and reports `node_timeout`.
+* **`TraceRecord.locks`:** Contains **only** lock names (`lock ?? resource`) acquired at least once during the run (`acquisitions >= 1`, `maxConcurrent >= 1`). `lock` overrides `resource` when both are specified (Case `15b`). `timeoutMs` measures call duration only, never lock wait time, and reports `node_timeout`.
 
 ---
 
-## 4. Dual Accounting Conservation & `Deliveries.settle()`
+## 4. Dual Accounting Conservation, Normalization & `Deliveries.settle()`
 
-1. **Per-hop Data-Unit Conservation (`Accounting.kt`):** Any hop carrying units may report `extras`: `accountedIn`, `accountedOut`, `accountedDropped`, `accountedBecause`. If `accountedIn - accountedOut - accountedDropped > 0`, Reflow emits `RunFinding(level = "Unaccounted")`. Summarizers declare no accounting and remain `Unstated` (never falsely flagged).
-2. **Run-level Node Conservation (`TraceRecord.accounting`):** Every top-level planned node (`path.length === 1`) is accounted for (`entered == left + dropped` AND `sum(reasons) == dropped`), audited via `verifyAccounting(trace)`.
-3. **`Deliveries.settle()` (`Deliveries.kt`):**
+1. **Per-hop Data-Unit Conservation (`Accounting.kt`):** Any hop carrying units may report `extras`: `accountedIn`, `accountedOut`, `accountedDropped`, `accountedBecause`. If `accountedIn - accountedOut - accountedDropped > 0`, Reflow emits `RunFinding(level = "Unaccounted")`. Summarizers declare no accounting and remain `Unstated` (never falsely flagged). Per-hop `findings` are collected across **both** top-level and nested (`forEach` / `repeat` / `call`) hops, identified by their full structural `path`.
+2. **Run-level Node Conservation Scope (`TraceRecord.accounting`):** `entered`, `left`, `dropped`, and `reasons` count **top-level planned nodes (`path.length === 1`)** only. Composite nodes (`forEach`, `repeat`, `call`) count as **1** top-level node each in the outer `accounting` ledger (while their nested child events remain present in `trace.events` under multi-segment paths `[seq, idx, childSeq]`). Conservation requires `entered == left + dropped` AND `sum(reasons) == dropped`, audited via `verifyAccounting(trace)`.
+3. **`Failed.code` Normalization Into Closed `accounting.reasons`:** `TraceEvent.outcome.code` is an open non-empty string so executors can report domain-specific error codes (e.g. `http_503`, `disk_full`). When bucketing into the closed `TraceRecord.accounting.reasons` histogram (`additionalProperties: false`), any built-in failure code (`host_error`, `node_timeout`, `repeat_exhausted`, `foreach_not_array`, `foreach_item_failed`, `missing_executor`, `unknown_subflow`, `subflow_suspended`) maps to `Failed:<code>`; **any custom/unknown executor error code MUST normalize to `Failed:host_error`**, while the raw code remains preserved verbatim in `TraceEvent.outcome.code`.
+4. **`Deliveries.settle()` (`Deliveries.kt`) & `TraceRecord.shortfalls`:**
    * When `deliver` is declared, `RunResult.Ok` requires: (a) every delivery node `Produced` and met `expect`, (b) **zero upstream `Unaccounted` findings** (else `Shortfall(..., lost: true)`), AND (c) **zero non-forgiven top-level faults** (`Failed` or any `SkipReason` outside `{ PredicateFalse, UpstreamSkipped }`). Otherwise the run settles as **`RunResult.Partial`** with 1-sentence `shortfalls`.
+   * All `shortfalls` (including `lost: true`) are persisted directly inside **`TraceRecord.shortfalls`** (`trace.schema.json`) so auditors can verify `Partial` settlement and silent-loss detection from the trace artifact alone.
    * A `deliver` clause on a `Skipped` or `Failed` node never crashes; it records a shortfall using `because` (or default explanation).
 
 ---
 
-## 5. Known v1 Schema Limitations & Suite Conventions
+## 5. Secret Lifecycle (Redaction, Resume Re-Binding & Digest Entropy)
+
+1. **Redaction Across Trace & Suspension:** Every `ParamType.Secret` value is redacted to `"[REDACTED:Secret]"` across `TraceEvent.outcome.value`, `Suspension.pins`, `Suspension.context`, and `Suspension.priorEvents` (Cases `09b` and `14`).
+2. **Secret Re-Binding on `resume()`:** Because `Suspension.pins` intentionally scrubs secrets before persistence, a post-`await` node that consumes an upstream `ParamNode` (type `Secret`) MUST NOT receive the literal string `"[REDACTED:Secret]"`. When `runFlow(..., { resume, env, params })` is called, the runtime **re-hydrates every pinned `ParamNode` from the live `params` / `env` supplied at resume time** in memory before executing remaining nodes, while continuing to redact all resulting `TraceEvent` values (Case `09c`). Note: if a *non-param* upstream node computed a derived value containing a secret and crossed an `await` boundary, that secret is redacted in `Suspension.pins` and cannot be reconstructed — flows SHOULD wire `ParamNode(Secret)` directly to the post-`await` consumer.
+3. **Digest-Over-Secret Confirmation-Attack Limitation:** `TraceEvent.outcome.digest` hashes the raw value so replay can verify equality without storing plaintext. If a `ParamType.Secret` holds **low-entropy data** (e.g., a 4-digit PIN or small enum), an attacker with read access to `TraceRecord` can perform an offline dictionary/confirmation attack against `outcome.digest`. Normative operational requirement: `ParamType.Secret` inputs MUST carry high cryptographic entropy (≥ 128 bits, such as API tokens/keys); low-entropy sensitive PII/PINs must be wrapped with a high-entropy salt or kept outside `TraceRecord` export.
+
+---
+
+## 6. Known v1 Schema Limitations & Suite Conventions
 
 1. **Nominal `schemaId` labels (`Fact@1`, `Any@1` wildcard):** `schemaId` is a versioned nominal label checked statically on edges, not an external JSON Schema URI.
 2. **Open JSONLogic trees in JSON Schema:** `expr`, `ready`, `whileTrue`, `configExpr`, and `deliver.expect` are validated by runtime evaluators rather than static JSON Schema 2020-12.
-3. **Runtime secret redaction:** Enforced normatively across `TraceEvent`, `Suspension.pins`, `Suspension.context`, and `Suspension.priorEvents` (verified in Cases `09b` and `14`).
-4. **Suite harness inputs:** Case-level `env`, `params`, `subflows`, and `resumeAnswer` in `suite.json` are harness inputs, not `FlowDefinition` properties.
+3. **Suite harness inputs:** Case-level `env`, `params`, `subflows`, and `resumeAnswer` in `suite.json` are harness inputs, not `FlowDefinition` properties.

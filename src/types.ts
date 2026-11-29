@@ -260,6 +260,7 @@ export interface TraceRecord {
   outputsDigest: string;
   events: TraceEvent[];
   findings: RunFinding[];
+  shortfalls: Shortfall[];
   accounting: AccountingSummary;
   locks: Record<string, LockMetrics>;
 }

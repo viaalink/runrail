@@ -127,6 +127,17 @@ function computeFindings(events: TraceEvent[]): RunFinding[] {
   return findings;
 }
 
+const KNOWN_FAILURE_CODES = new Set([
+  "host_error",
+  "node_timeout",
+  "repeat_exhausted",
+  "foreach_not_array",
+  "foreach_item_failed",
+  "missing_executor",
+  "unknown_subflow",
+  "subflow_suspended",
+]);
+
 function computeAccounting(entered: number, events: TraceEvent[]): AccountingSummary {
   let left = 0;
   let dropped = 0;
@@ -141,7 +152,8 @@ function computeAccounting(entered: number, events: TraceEvent[]): AccountingSum
       reasons[key] = (reasons[key] ?? 0) + 1;
     } else {
       dropped++;
-      const key = `Failed:${ev.outcome.code}`;
+      const normalized = KNOWN_FAILURE_CODES.has(ev.outcome.code) ? ev.outcome.code : "host_error";
+      const key = `Failed:${normalized}`;
       reasons[key] = (reasons[key] ?? 0) + 1;
     }
   }
@@ -196,6 +208,7 @@ function makeTrace(
   secretValues: Set<string>,
   outputs: Record<string, JsonValue>,
   locks: Record<string, LockMetrics>,
+  shortfalls: Shortfall[] = [],
 ): TraceRecord {
   const sorted = redactEvents(events, secretValues);
   return {
@@ -205,6 +218,7 @@ function makeTrace(
     outputsDigest: sha256ValueDigest(outputs),
     events: sorted,
     findings: computeFindings(sorted),
+    shortfalls,
     accounting: computeAccounting(enteredCount, sorted),
     locks,
   };
@@ -337,7 +351,15 @@ export async function runFlow(
       resumedNodes.add(ev.nodeId);
     }
     for (const [k, v] of Object.entries(susp.pins)) {
-      values.set(k, v);
+      const pinnedNode = byId.get(k);
+      if (pinnedNode?.type === "param") {
+        // Re-bind ParamNode values (especially ParamType.Secret) from live params/env at resume time
+        // so redacted Suspension.pins never pass "[REDACTED:Secret]" into downstream nodes.
+        const liveVal = opts.params?.[pinnedNode.name] ?? resolvedEnv[pinnedNode.name];
+        values.set(k, liveVal !== undefined ? liveVal : v);
+      } else {
+        values.set(k, v);
+      }
       resumedNodes.add(k);
     }
     const answerOutcome: NodeOutcome = {
@@ -522,6 +544,10 @@ export async function runFlow(
           const indexName = node.indexName ?? "index";
           const keyedResults: Record<string, JsonValue> = {};
           const listResults: JsonValue[] = [];
+          const carried: Record<string, JsonValue> = {};
+          for (const c of node.carry ?? []) {
+            if (bound[c] !== undefined) carried[c] = bound[c]!;
+          }
           let producedCount = 0;
 
           for (let idx = 0; idx < slice.length; idx++) {
@@ -541,6 +567,7 @@ export async function runFlow(
             };
             const bodyParams: Record<string, JsonValue> = {
               ...(opts.params ?? {}),
+              ...carried,
               [itemName]: item,
               [indexName]: idx,
             };
@@ -553,6 +580,7 @@ export async function runFlow(
               [...nodePath, idx],
             );
 
+            let itemFailedReason: string | null = null;
             if (subRes.status === "Ok" || subRes.status === "Partial") {
               events.push(...subRes.trace.events);
               const primaryTarget = node.body.targets[0]!;
@@ -560,7 +588,8 @@ export async function runFlow(
                 (e) => e.nodeId === primaryTarget && e.path.length === nodePath.length + 2,
               );
               if (targetEv?.outcome.kind === "Failed") {
-                const ir: ItemResult = { key: itemKey, index: idx, status: "failed", reason: targetEv.outcome.message };
+                itemFailedReason = targetEv.outcome.message;
+                const ir: ItemResult = { key: itemKey, index: idx, status: "failed", reason: itemFailedReason };
                 keyedResults[itemKey] = ir as unknown as JsonValue;
               } else if (targetEv?.outcome.kind === "Skipped") {
                 const ir: ItemResult = { key: itemKey, index: idx, status: "skipped", reason: targetEv.outcome.reason };
@@ -571,15 +600,37 @@ export async function runFlow(
                 const ir: ItemResult = { key: itemKey, index: idx, status: "ok", value: val };
                 keyedResults[itemKey] = ir as unknown as JsonValue;
                 listResults.push(val);
+                for (const c of node.carry ?? []) {
+                  if (subRes.outputs[c] !== undefined) {
+                    carried[c] = subRes.outputs[c]!;
+                  } else if (val && typeof val === "object" && !Array.isArray(val) && c in val) {
+                    carried[c] = (val as Record<string, JsonValue>)[c]!;
+                  }
+                }
               }
             } else {
+              itemFailedReason = subRes.status === "Failed" ? subRes.message : "suspended";
               const ir: ItemResult = {
                 key: itemKey,
                 index: idx,
                 status: "failed",
-                reason: subRes.status === "Failed" ? subRes.message : "suspended",
+                reason: itemFailedReason,
               };
               keyedResults[itemKey] = ir as unknown as JsonValue;
+            }
+
+            if (itemFailedReason !== null && node.onItemError === "Fail") {
+              const outcome: NodeOutcome = {
+                kind: "Failed",
+                code: "foreach_item_failed",
+                message: `ForEach '${nodeId}' aborted at item '${itemKey}': ${itemFailedReason}`,
+              };
+              outcomes.set(nodeId, outcome);
+              events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
+              if ((node.onError ?? "Fail") === "Fail") {
+                levelState.fatalError = { code: outcome.code, message: outcome.message };
+              }
+              return;
             }
           }
 
@@ -618,9 +669,17 @@ export async function runFlow(
               edges: node.body.edges,
               targets: node.body.targets,
             };
+            const bodyParams: Record<string, JsonValue> = {
+              ...(opts.params ?? {}),
+              [stateName]: state,
+              [indexName]: turn,
+            };
+            for (const sc of node.scope ?? []) {
+              if (bound[sc] !== undefined) bodyParams[sc] = bound[sc]!;
+            }
             const subRes = await runFlow(
               bodyFlow,
-              { ...opts, params: { ...(opts.params ?? {}), [stateName]: state, [indexName]: turn }, resume: undefined },
+              { ...opts, params: bodyParams, resume: undefined },
               [...nodePath, turn],
             );
             if (subRes.status === "Failed") {
@@ -779,7 +838,11 @@ export async function runFlow(
               outcome,
             });
           } else {
-            const code = lastErr instanceof NodeTimeoutError ? lastErr.code : "host_error";
+            const customCode =
+              lastErr && typeof lastErr === "object" && "code" in lastErr && typeof (lastErr as { code?: unknown }).code === "string"
+                ? (lastErr as { code: string }).code
+                : undefined;
+            const code = lastErr instanceof NodeTimeoutError ? lastErr.code : (customCode ?? "host_error");
             const msg = lastErr instanceof Error ? lastErr.message : String(lastErr);
             const outcome: NodeOutcome = { kind: "Failed", code, message: msg };
             outcomes.set(nodeId, outcome);
@@ -872,6 +935,7 @@ export async function runFlow(
     );
 
     if (shortfalls.length > 0 || otherFaults.length > 0) {
+      trace.shortfalls = shortfalls;
       return { status: "Partial", outputs, shortfalls, trace };
     }
   }

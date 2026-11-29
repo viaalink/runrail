@@ -1,6 +1,6 @@
 {
   "specVersion": "reflow-spec/v1",
-  "description": "Self-contained Kotlin-wire-compatible cross-language conformance suite (35 flow cases + 4 RFC 8785 JCS / Merkle Shapes.document vectors). Aligned 1:1 with Flow.kt, Dag.kt, Shapes.kt, Accounting.kt, Deliveries.kt, Suspension.kt, ADR 0011 & ADR 0018.",
+  "description": "Self-contained Kotlin-wire-compatible cross-language conformance suite (42 flow cases + 6 RFC 8785 JCS / Merkle Shapes.document vectors). Aligned 1:1 with Flow.kt, Dag.kt, Shapes.kt, Accounting.kt, Deliveries.kt, Suspension.kt, ADR 0011 & ADR 0018.",
   "fixtureRegistry": {
     "executors": {
       "mock.const": {
@@ -14,6 +14,21 @@
         "trust": "T0",
         "inputs": [],
         "output": { "name": "out", "schemaId": "Any@1" }
+      },
+      "mock.custom_err": {
+        "kind": "mock.custom_err",
+        "trust": "T0",
+        "inputs": [],
+        "output": { "name": "out", "schemaId": "Any@1" }
+      },
+      "mock.secret_consumer": {
+        "kind": "mock.secret_consumer",
+        "trust": "T2",
+        "inputs": [
+          { "name": "approval", "schemaId": "Approval@1", "optional": false, "ownerAnswer": true },
+          { "name": "secret", "schemaId": "Secret@1", "optional": false }
+        ],
+        "output": { "name": "out", "schemaId": "ActionResult@1" }
       },
       "mock.t2_action": {
         "kind": "mock.t2_action",
@@ -80,11 +95,23 @@
       "input": { "id": "conf.jcs", "version": 1, "nodes": [{ "type": "expr", "id": "ok", "expr": true }], "edges": [], "targets": ["ok"] },
       "canonical": "{\"edges\":[],\"id\":\"conf.jcs\",\"nodes\":[{\"expr\":true,\"id\":\"ok\",\"type\":\"expr\"}],\"targets\":[\"ok\"],\"version\":1}",
       "digest": "sha256:cb3be3b28c5d7416bcee7acc891d3843494aefdb3a0dc0d63e877e353441b3e8"
+    },
+    {
+      "name": "rfc8785-number-edge-cases",
+      "input": { "maxSafe": 9007199254740991, "sciLarge": 1e+21, "sciSmall": 1e-7, "fixedSmall": 0.000001, "negZero": 0, "pi": 3.141592653589793, "wholeFloat": 1 },
+      "canonical": "{\"fixedSmall\":0.000001,\"maxSafe\":9007199254740991,\"negZero\":0,\"pi\":3.141592653589793,\"sciLarge\":1e+21,\"sciSmall\":1e-7,\"wholeFloat\":1}",
+      "digest": "sha256:94c7a6106f9b73d5790dc115342e209c1db546c11f05dbdbf43c1214aac757a3"
+    },
+    {
+      "name": "rfc8785-utf16-code-unit-key-sort",
+      "input": { "\uE000": "pua-uE000", "\uD834\uDD1E": "clef-u1D11E", "b": "ascii-b", "A": "ascii-A" },
+      "canonical": "{\"A\":\"ascii-A\",\"b\":\"ascii-b\",\"\uD834\uDD1E\":\"clef-u1D11E\",\"\uE000\":\"pua-uE000\"}",
+      "digest": "sha256:c393ce8f8849d2456837623018313ad41989e3b616c0a964f2d243b348bb0e38"
     }
   ],
   "documentDigestExclusionVector": {
     "name": "merkle-shapes-excludes-layout-version-trigger-description-and-drafts",
-    "description": "Two FlowDefinitions differing in visual `layout`, `version`, `trigger`, `description`, and unreachable draft nodes MUST produce the exact same recursive Merkle Shapes.document `documentDigest`.",
+    "description": "Two FlowDefinitions differing in visual `layout`, `version`, `trigger`, `description`, and unreachable draft nodes MUST produce the exact same recursive Merkle Shapes.document `documentDigest`. Intermediate preimages are included verbatim for independent verification.",
     "flowA": {
       "id": "conf.jcs",
       "version": 1,
@@ -107,6 +134,16 @@
       "edges": [],
       "targets": ["ok"],
       "layout": { "ok": { "x": 480, "y": 310 } }
+    },
+    "intermediates": {
+      "ownInput": "{\"expr\":true,\"id\":\"ok\",\"type\":\"expr\"}",
+      "upInput": "",
+      "orderInput": "",
+      "nodePreimage": "{\"expr\":true,\"id\":\"ok\",\"type\":\"expr\"}|",
+      "nodeShape": "sha256:8b0259c06c811f10c9ef1e9ee749b919cdbf25ee69176d6923ea4f606ac8b647",
+      "targetsPart": "ok=sha256:8b0259c06c811f10c9ef1e9ee749b919cdbf25ee69176d6923ea4f606ac8b647",
+      "callsPart": "",
+      "documentPreimage": "document|conf.jcs|ok=sha256:8b0259c06c811f10c9ef1e9ee749b919cdbf25ee69176d6923ea4f606ac8b647|"
     },
     "expectedDigest": "sha256:5de292c2d3c5ea90d7c51af4287783f2b4956e35f5d1f91e581464c978b913f8"
   },
@@ -728,6 +765,218 @@
         "targets": ["p"]
       },
       "expect": { "valid": false, "errorCode": "secret_default" }
+    },
+    {
+      "id": "09c-resume-rebinds-secret-param",
+      "description": "SEMANTICS §5.2: Suspension redacts Secret param across pins/context/priorEvents, and resume() re-binds live Secret from env so post-await consumer receives live value while final trace stays redacted.",
+      "env": { "API_KEY": "sk-live-rebind-secret" },
+      "flow": {
+        "id": "conf.secret-resume-rebind",
+        "version": 1,
+        "env": [{ "name": "API_KEY", "type": "Secret", "required": true }],
+        "nodes": [
+          { "type": "param", "id": "sec", "name": "API_KEY", "schemaId": "Secret@1" },
+          { "type": "await", "id": "ask", "schemaId": "Approval@1", "awaiting": "owner_confirm", "context": ["sec"] },
+          { "type": "host", "id": "use_secret", "kind": "mock.secret_consumer", "trust": "T2" }
+        ],
+        "edges": [
+          { "from": "sec", "to": "ask", "toPort": "sec" },
+          { "from": "ask", "to": "use_secret", "toPort": "approval" },
+          { "from": "sec", "to": "use_secret", "toPort": "secret" }
+        ],
+        "targets": ["use_secret"]
+      },
+      "resumeAnswer": { "ok": true, "actor": "kelvin" },
+      "expect": {
+        "valid": true,
+        "initialStatus": "Suspended",
+        "suspensionRedactedSecret": "sk-live-rebind-secret",
+        "verifyResumeSecretRebind": true,
+        "resumedStatus": "Ok"
+      }
+    },
+    {
+      "id": "11b-foreach-on-item-error-fail",
+      "description": "ForEach with onItemError='Fail' aborts the loop on the first failed item with Failed:foreach_item_failed.",
+      "flow": {
+        "id": "conf.foreach-fail-item",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "hosts", "kind": "mock.const", "config": { "value": ["good", "bad-host", "never-runs"] } },
+          {
+            "type": "forEach",
+            "id": "sweep",
+            "over": "items",
+            "onItemError": "Fail",
+            "collect": "List",
+            "body": {
+              "nodes": [
+                { "type": "param", "id": "h", "name": "item", "schemaId": "Text@1" },
+                { "type": "host", "id": "ping", "kind": "mock.ping_host" }
+              ],
+              "edges": [{ "from": "h", "to": "ping", "toPort": "host" }],
+              "targets": ["ping"]
+            }
+          }
+        ],
+        "edges": [{ "from": "hosts", "to": "sweep", "toPort": "items" }],
+        "targets": ["sweep"]
+      },
+      "expect": { "valid": true, "status": "Failed", "failCode": "foreach_item_failed", "accountingReasons": { "Failed:foreach_item_failed": 1 } }
+    },
+    {
+      "id": "11c-foreach-carry-limit-and-index",
+      "description": "ForEach honors limit, scope, indexName, and carry state threading across iterations.",
+      "flow": {
+        "id": "conf.foreach-carry-limit",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "nums", "kind": "mock.const", "config": { "value": [10, 20, 30, 40] } },
+          { "type": "host", "id": "init_acc", "kind": "mock.const", "config": { "value": 5 } },
+          { "type": "host", "id": "mult", "kind": "mock.const", "config": { "value": 2 } },
+          {
+            "type": "forEach",
+            "id": "fold",
+            "over": "items",
+            "limit": 2,
+            "itemName": "x",
+            "indexName": "pos",
+            "scope": ["mult"],
+            "carry": ["acc"],
+            "collect": "List",
+            "body": {
+              "nodes": [
+                { "type": "param", "id": "px", "name": "x", "schemaId": "Int@1" },
+                { "type": "param", "id": "ppos", "name": "pos", "schemaId": "Int@1" },
+                { "type": "param", "id": "pacc", "name": "acc", "schemaId": "Int@1" },
+                { "type": "param", "id": "pmult", "name": "mult", "schemaId": "Int@1" },
+                {
+                  "type": "expr",
+                  "id": "step",
+                  "inputs": ["x", "pos", "acc", "mult"],
+                  "expr": { "acc": { "+": [{ "var": "acc" }, { "*": [{ "var": "x" }, { "var": "mult" }] }, { "var": "pos" }] } }
+                }
+              ],
+              "edges": [
+                { "from": "px", "to": "step", "toPort": "x" },
+                { "from": "ppos", "to": "step", "toPort": "pos" },
+                { "from": "pacc", "to": "step", "toPort": "acc" },
+                { "from": "pmult", "to": "step", "toPort": "mult" }
+              ],
+              "targets": ["step"]
+            }
+          }
+        ],
+        "edges": [
+          { "from": "nums", "to": "fold", "toPort": "items" },
+          { "from": "init_acc", "to": "fold", "toPort": "acc" },
+          { "from": "mult", "to": "fold", "toPort": "mult" }
+        ],
+        "targets": ["fold"]
+      },
+      "expect": { "valid": true, "status": "Ok", "outputs": { "fold": [{ "acc": 25 }, { "acc": 66 }] } }
+    },
+    {
+      "id": "12d-repeat-custom-statename-and-scope",
+      "description": "Repeat honors custom stateName, indexName, and scope variable forwarding.",
+      "flow": {
+        "id": "conf.repeat-custom-state",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "start", "kind": "mock.const", "config": { "value": 1 } },
+          { "type": "host", "id": "delta", "kind": "mock.const", "config": { "value": 3 } },
+          {
+            "type": "repeat",
+            "id": "loop",
+            "seed": "seed",
+            "stateName": "cur",
+            "indexName": "stepIdx",
+            "scope": ["delta"],
+            "whileTrue": { "<": [{ "var": "cur" }, 7] },
+            "maxTurns": 5,
+            "body": {
+              "nodes": [
+                { "type": "param", "id": "pcur", "name": "cur", "schemaId": "Int@1" },
+                { "type": "param", "id": "pdelta", "name": "delta", "schemaId": "Int@1" },
+                { "type": "expr", "id": "inc", "inputs": ["cur", "delta"], "expr": { "+": [{ "var": "cur" }, { "var": "delta" }] } }
+              ],
+              "edges": [
+                { "from": "pcur", "to": "inc", "toPort": "cur" },
+                { "from": "pdelta", "to": "inc", "toPort": "delta" }
+              ],
+              "targets": ["inc"]
+            }
+          }
+        ],
+        "edges": [
+          { "from": "start", "to": "loop", "toPort": "seed" },
+          { "from": "delta", "to": "loop", "toPort": "delta" }
+        ],
+        "targets": ["loop"]
+      },
+      "expect": { "valid": true, "status": "Ok", "outputs": { "loop": 7 } }
+    },
+    {
+      "id": "15b-resource-serializes-and-lock-overrides-resource",
+      "description": "SEMANTICS §3: `resource` serializes when `lock` is absent, and explicit `lock` overrides `resource` so both nodes share the `gpu` lock.",
+      "flow": {
+        "id": "conf.resource-and-lock-override",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "r1", "kind": "mock.slow_gpu", "resource": "gpu", "config": { "ms": 20 } },
+          { "type": "host", "id": "r2", "kind": "mock.slow_gpu", "resource": "cpu", "lock": "gpu", "config": { "ms": 20 } }
+        ],
+        "edges": [],
+        "targets": ["r1", "r2"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "lockMetrics": { "gpu": { "acquisitions": 2, "maxConcurrent": 1 } }
+      }
+    },
+    {
+      "id": "26b-call-pin-mismatch-rejected",
+      "description": "SEMANTICS §2.4(7): Call.pin digest mismatch against the callee's recursive Merkle Shapes.document fails statically with call_pin_mismatch.",
+      "flow": {
+        "id": "conf.call-pin-mismatch",
+        "version": 1,
+        "nodes": [
+          { "type": "call", "id": "sub", "flow": "sub.pinned", "pin": "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+        ],
+        "edges": [],
+        "targets": ["sub"]
+      },
+      "subflows": {
+        "sub.pinned": {
+          "id": "sub.pinned",
+          "version": 1,
+          "nodes": [{ "type": "expr", "id": "ok", "expr": true }],
+          "edges": [],
+          "targets": ["ok"]
+        }
+      },
+      "expect": { "valid": false, "errorCode": "call_pin_mismatch" }
+    },
+    {
+      "id": "31-custom-failed-code-normalizes-in-accounting",
+      "description": "SEMANTICS §4.3: Custom executor Failed.code ('custom_db_timeout') is preserved in TraceEvent.outcome.code while normalizing into Failed:host_error in the closed accounting.reasons histogram.",
+      "flow": {
+        "id": "conf.custom-err-normalize",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "boom", "kind": "mock.custom_err", "onError": "Skip" },
+          { "type": "host", "id": "ok", "kind": "mock.const", "config": { "value": "done" } }
+        ],
+        "edges": [],
+        "targets": ["boom", "ok"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "expectedEventCode": { "boom": "custom_db_timeout" },
+        "accountingReasons": { "Failed:host_error": 1 }
+      }
     }
   ]
 }

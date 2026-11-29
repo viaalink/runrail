@@ -16,13 +16,13 @@ In both `reflow-py` and `reflow-kt`, the final section said the same thing:
 
 | Module / Subpath | Status | Purpose |
 |---|---|---|
-| [`spec/v1/`](./spec/v1) (`@viaalink/reflow/spec/*`) | **Shipped (CI-verified)** | Canonical `flow`, `protocols`, `trace`, and `suspension` JSON Schemas + **16-fixture cross-language Conformance Suite** |
+| [`spec/v1/`](./spec/v1) (`@viaalink/reflow/spec/*`) | **Shipped (CI-verified)** | Canonical `flow`, `protocols`, `trace`, and `suspension` JSON Schemas + **42-case Conformance Suite + 6 RFC 8785 / Merkle vectors** |
 | [`src/`](./src) (`@viaalink/reflow`) | **Shipped (CI-verified)** | Zero-dependency TypeScript/Bun/Browser engine (`validate`, `plan`, `run`, `suspend/resume`, `replay`, `Accounting`, `mermaid`, CLI) |
 | [`src/mcp/`](./src/mcp) (`@viaalink/reflow/mcp`) | **Shipped (CI-verified)** | Drop-in `mcp.json` bridge (`mcp.call`), `tools/list` → `PortSpec` schema import, automatic `T2` + `ownerAnswer` safety policy |
 | [`src/triggers/`](./src/triggers) (`@viaalink/reflow/triggers`) | **Shipped (CI-verified)** | Declarative `trigger: { on, match }` event router, cron matcher, and allowlisted zero-shell `via.task` executor |
 | [`site/`](./site) | **Private Review (`127.0.0.1`)** | Stage 0 review portal, Interactive 3-Scenario Engine Simulator, and 5-page PDF booklet (`noindex`; requires SSO/auth if ever hosted remotely) |
 
-> **Honest Scope:** `reflow-ts`, `spec/v1`, `/mcp`, and `/triggers` are real, tested code today. **Reflow Studio**, **`@viaalink/sdk`**, **`reflow-go`**, and cross-app mix-and-match are explicitly **Roadmap / Vision** items — not shipped in `v1.0.0-alpha.1`.
+> **Honest Scope & Kotlin Parity:** `reflow-ts`, `spec/v1`, `/mcp`, and `/triggers` are real, tested code today (**54 tests / 221 assertions passing**). Kotlin (`reflow-kt` in `ext/viaalink`) is **100% schema-compatible** with existing Android flows, while **digest parity** (`fnv1a64` → RFC 8785 `sha256`, **W1**) and W2–W7 upgrades are tracked explicitly in [`spec/v1/KOTLIN-COMPATIBILITY.md`](./spec/v1/KOTLIN-COMPATIBILITY.md). Cross-app mix-and-match, **`@viaalink/sdk`**, and **`reflow-go`** are Roadmap / Vision items.
 
 ---
 
@@ -30,7 +30,8 @@ In both `reflow-py` and `reflow-kt`, the final section said the same thing:
 
 ```bash
 bun install
-just check        # Strict TypeScript check + 22 tests (16 conformance + MCP + triggers) + 5 golden flows
+just check        # Strict TypeScript check + 54 tests (42 conformance + 6 digest vectors + MCP + triggers) + 5 golden flows + Kotlin fixture check
+just spec-bundle  # Generates dist/reflow-spec-review-bundle.md (+ commit-stamped copy) for parallel AI review
 just spec-serve   # Opens the private Viaalink Spec & Interactive Mechanics Portal on http://127.0.0.1:7390
 ```
 

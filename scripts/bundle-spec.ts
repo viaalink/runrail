@@ -18,15 +18,15 @@ const dateIso = new Date().toISOString().slice(0, 10);
 const sections: Array<{ title: string; path: string; lang?: string }> = [
   { title: "1. Canonicalization & Recursive Shapes.document (RFC 8785 / JCS)", path: "spec/v1/CANONICALIZATION.md" },
   { title: "2. Execution & Validation Semantics (Flow.kt / Dag.kt / Accounting.kt / Deliveries.kt / ADR 0018)", path: "spec/v1/SEMANTICS.md" },
-  { title: "3. Kotlin (reflow-kt) Compatibility & Upgrade Warnings", path: "spec/v1/KOTLIN-COMPATIBILITY.md" },
+  { title: "3. Kotlin (reflow-kt) Compatibility, W1 Migration & Wire Changes", path: "spec/v1/KOTLIN-COMPATIBILITY.md" },
   { title: "4. Compliance Technical Evidence Mapping (NEN 7510 / GDPR / EU AI Act)", path: "docs/COMPLIANCE-EVIDENCE.md" },
-  { title: "4. Philosophy, Lineage & Overhead Boundary", path: "docs/PHILOSOPHY.md" },
-  { title: "5. Fair Comparison & Staged Release Gate", path: "docs/COMPARISON-AND-ROADMAP.md" },
-  { title: "6. JSON Schema — flow.schema.json", path: "spec/v1/flow.schema.json", lang: "json" },
-  { title: "7. JSON Schema — protocols.schema.json", path: "spec/v1/protocols.schema.json", lang: "json" },
-  { title: "8. JSON Schema — trace.schema.json", path: "spec/v1/trace.schema.json", lang: "json" },
-  { title: "9. JSON Schema — suspension.schema.json", path: "spec/v1/suspension.schema.json", lang: "json" },
-  { title: "10. Self-Contained Conformance Suite & RFC 8785 JCS Vectors (suite.json)", path: "spec/v1/conformance/suite.json", lang: "json" },
+  { title: "5. Philosophy, Lineage & Overhead Boundary", path: "docs/PHILOSOPHY.md" },
+  { title: "6. Fair Comparison & Staged Release Gate", path: "docs/COMPARISON-AND-ROADMAP.md" },
+  { title: "7. JSON Schema — flow.schema.json", path: "spec/v1/flow.schema.json", lang: "json" },
+  { title: "8. JSON Schema — protocols.schema.json", path: "spec/v1/protocols.schema.json", lang: "json" },
+  { title: "9. JSON Schema — trace.schema.json", path: "spec/v1/trace.schema.json", lang: "json" },
+  { title: "10. JSON Schema — suspension.schema.json", path: "spec/v1/suspension.schema.json", lang: "json" },
+  { title: "11. Self-Contained Conformance Suite & RFC 8785 JCS Vectors (suite.json)", path: "spec/v1/conformance/suite.json", lang: "json" },
 ];
 
 const parts: string[] = [
@@ -59,6 +59,10 @@ for (const sec of sections) {
 
 const outDir = join(ROOT, "dist");
 mkdirSync(outDir, { recursive: true });
+const payload = parts.join("\n");
 const outFile = join(outDir, "reflow-spec-review-bundle.md");
-writeFileSync(outFile, parts.join("\n"), "utf8");
-console.log(`Bundled ${sections.length} files -> ${outFile} (${(Buffer.byteLength(parts.join("\n")) / 1024).toFixed(1)} KB)`);
+const stampedFile = join(outDir, `reflow-spec-review-bundle-${gitSha}.md`);
+writeFileSync(outFile, payload, "utf8");
+writeFileSync(stampedFile, payload, "utf8");
+const kb = (Buffer.byteLength(payload) / 1024).toFixed(1);
+console.log(`Bundled ${sections.length} files -> ${outFile} & ${stampedFile} (${kb} KB)`);
