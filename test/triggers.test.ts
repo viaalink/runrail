@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { FlowDefinition } from "../../reflow-ts/src/types.ts";
-import { createViaTaskExecutor, matchesCron, TriggerRouter } from "../src/index.ts";
+import type { FlowDefinition } from "../src/types.ts";
+import { createViaTaskExecutor, matchesCron, TriggerRouter } from "../src/triggers/index.ts";
 
 describe("@viaalink/reflow-triggers", () => {
   test("routes SPATIA service.down events to matching flows", () => {

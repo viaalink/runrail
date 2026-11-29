@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { type FlowDefinition, runFlow, validateAndPlan } from "../../reflow-ts/src/index.ts";
+import { type FlowDefinition, runFlow, validateAndPlan } from "../src/index.ts";
 import {
   classifyMcpToolTrust,
   createMcpExecutor,
   type McpToolDef,
   mcpToolsToOpSpecs,
-} from "../src/index.ts";
+} from "../src/mcp/index.ts";
 
 const SAMPLE_TOOLS: McpToolDef[] = [
   {

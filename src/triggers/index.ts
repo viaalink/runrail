@@ -1,4 +1,4 @@
-import type { FlowDefinition, HostExecutor, JsonValue, TriggerSpec } from "../../reflow-ts/src/types.ts";
+import type { FlowDefinition, HostExecutor, JsonValue, TriggerSpec } from "../types.ts";
 
 export interface IncomingEvent {
   on: string;

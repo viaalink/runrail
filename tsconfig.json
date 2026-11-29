@@ -13,8 +13,8 @@
     "allowImportingTsExtensions": true
   },
   "include": [
-    "packages/*/src/**/*.ts",
-    "packages/*/test/**/*.ts",
+    "src/**/*.ts",
+    "test/**/*.ts",
     "site/serve.ts"
   ]
 }

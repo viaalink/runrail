@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import suite from "../../reflow-spec/v1/conformance/suite.json";
+import suite from "../spec/v1/conformance/suite.json";
 import {
   type FlowDefinition,
   type HostExecutor,

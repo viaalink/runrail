@@ -4,7 +4,7 @@ import type {
   OpSpec,
   PortSpec,
   TrustTier,
-} from "../../reflow-ts/src/types.ts";
+} from "../types.ts";
 
 export interface McpServerConfig {
   command?: string;

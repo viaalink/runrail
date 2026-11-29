@@ -53,7 +53,7 @@ Keep every `HostExecutor` small, stateless, and focused strictly on its single c
 
 ---
 
-## 3. Drop-In `mcp.json` Integration (`@viaalink/reflow-mcp`)
+## 3. Drop-In `mcp.json` Integration (`@viaalink/reflow/mcp`)
 
 Why maintain 400 bespoke n8n connector packages when MCP provides one JSON-RPC 2.0 protocol (`tools/list` + `tools/call`)?
 
@@ -66,7 +66,7 @@ Why maintain 400 bespoke n8n connector packages when MCP provides one JSON-RPC 2
 
 ### Why MCP Inside Reflow Is Safer Than Raw MCP Agents
 ```ts
-import { mcpToolsToOpSpecs, createMcpExecutor } from "@viaalink/reflow-mcp";
+import { mcpToolsToOpSpecs, createMcpExecutor } from "@viaalink/reflow/mcp";
 
 // 1. Auto-import MCP server's tools/list schemas into Reflow's static PortSpec registry
 //    -> destructiveHint=true or mutating verbs automatically get trust="T2" + ownerAnswer=true!
@@ -83,7 +83,7 @@ const mcpExec = createMcpExecutor(mcpJsonConfig);
 
 1. **Always enforce `ownerAnswer` on T2/T3 ports:** Never grant `standingGrants` globally — scope standing grants strictly to explicit `(flowId, nodeId)` pairs after owner opt-in.
 2. **Authenticate NATS MCP doors:** As documented in Viaalink's internal `mcp-access-control.md` audit, never dispatch NATS `mcp.request` subjects as an unauthenticated `"local"` caller. Require a signed key profile / capability token on every mesh hop.
-3. **Allowlist `via.task` names:** `@viaalink/reflow-triggers` executes `via run <task>` using explicit `Bun.spawn` argv (never `sh -c`) and rejects any task not in `allowedTasks`.
+3. **Allowlist `via.task` names:** `@viaalink/reflow/triggers` executes `via run <task>` using explicit `Bun.spawn` argv (never `sh -c`) and rejects any task not in `allowedTasks`.
 4. **Never resume against mutated documents:** Reflow automatically enforces `suspension.documentDigest === plan.documentDigest` (`document_digest_mismatch`). Never bypass this check.
 
 ---
@@ -92,6 +92,6 @@ const mcpExec = createMcpExecutor(mcpJsonConfig);
 
 Be completely transparent in public docs:
 * **Protocol compatibility ≠ zero-click OAuth:** Users still provide API keys / OAuth tokens per MCP server (stored cleanly via `ParamType.Secret` or Viaalink Desktop's OAuth UI).
-* **MCP covers Actions & Reads, not Triggers:** Inbound webhooks, cron schedules, and SPATIA/NATS events live in `@viaalink/reflow-triggers` (`trigger: { on, match, cron }`).
+* **MCP covers Actions & Reads, not Triggers:** Inbound webhooks, cron schedules, and SPATIA/NATS events live in `@viaalink/reflow/triggers` (`trigger: { on, match, cron }`).
 * **Community MCP output schemas vary:** Inputs are strictly validated against `inputSchema`; text outputs are wrapped cleanly in `McpResult@1` (auto-parsing JSON into `.json` when valid).
 * **Golden Flows matter most:** Always ship runnable, tested flows (`examples/`) so any developer experiences static validation, `decision_not_an_answer`, suspend/resume, and replay in under 60 seconds.

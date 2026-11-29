@@ -1,11 +1,11 @@
 # Reflow Canonical Specification (`reflow-spec/v1`)
 
-Machine-readable JSON Schemas live in [`packages/reflow-spec/v1/`](../packages/reflow-spec/v1/):
-* [`flow.schema.json`](../packages/reflow-spec/v1/flow.schema.json)
-* [`protocols.schema.json`](../packages/reflow-spec/v1/protocols.schema.json)
-* [`trace.schema.json`](../packages/reflow-spec/v1/trace.schema.json)
-* [`suspension.schema.json`](../packages/reflow-spec/v1/suspension.schema.json)
-* [`conformance/suite.json`](../packages/reflow-spec/v1/conformance/suite.json) (16 executable cross-language fixtures)
+Machine-readable JSON Schemas live in [`spec/v1/`](../spec/v1/):
+* [`flow.schema.json`](../spec/v1/flow.schema.json)
+* [`protocols.schema.json`](../spec/v1/protocols.schema.json)
+* [`trace.schema.json`](../spec/v1/trace.schema.json)
+* [`suspension.schema.json`](../spec/v1/suspension.schema.json)
+* [`conformance/suite.json`](../spec/v1/conformance/suite.json) (16 executable cross-language fixtures)
 
 ---
 
@@ -47,7 +47,7 @@ Machine-readable JSON Schemas live in [`packages/reflow-spec/v1/`](../packages/r
 
 ## 4. Conformance Contract (`suite.json`)
 
-Every runtime implementation (`reflow-ts`, `reflow-kt`, `reflow-py`, `reflow-go`) must pass all 16 fixtures in [`suite.json`](../packages/reflow-spec/v1/conformance/suite.json) in CI before release:
+Every runtime implementation (`reflow-ts`, `reflow-kt`, `reflow-py`, `reflow-go`) must pass all 16 fixtures in [`suite.json`](../spec/v1/conformance/suite.json) in CI before release:
 
 1. `01-happy-linear`
 2. `02-demand-driven-pruning`

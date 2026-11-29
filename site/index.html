@@ -492,7 +492,7 @@ footer {
       <div class="eyebrow">Pure, Replayable, Auditable Document Logic &middot; Zero Weak Spots in v1</div>
       <h1>One static JSON contract. Four runtimes. Built to power Reflow Studio.</h1>
       <p class="lead">
-        This private spec portal transfers <strong>all</strong> Reflow knowledge &mdash; the canonical <code>reflow-spec/v1</code> schemas, 16-fixture cross-language conformance suite, <code>@viaalink/reflow</code> TypeScript engine, <code>@viaalink/reflow-mcp</code> auto-safety bridge, <code>@viaalink/reflow-triggers</code>, full developer philosophy, and lineage &mdash; so we can review it cleanly before adapting SPATIA and the rest of the Viaalink Suite.
+        This private spec portal transfers <strong>all</strong> Reflow knowledge &mdash; <strong>1 shared language-agnostic spec (<code>spec/v1/</code>) + 1 single install per language</strong> (<code>@viaalink/reflow</code> with tree-shakeable <code>/</code>, <code>/mcp</code>, and <code>/triggers</code> subpaths), 16-fixture conformance suite, full developer philosophy, and lineage &mdash; so we can review it cleanly before adapting SPATIA and the rest of the Viaalink Suite.
       </p>
       <div class="hero-pills">
         <span class="pill ok">16 / 16 Cross-Language Conformance Cases Passing</span>
@@ -563,39 +563,39 @@ footer {
         </div>
       </div>
 
-      <!-- All 4 Weak Spots Closed in Release 1 -->
+      <!-- 1 Shared Spec + 1 Package Per Language (Subpath Exports) -->
       <div class="grid-4" style="margin-top:22px;">
         <div class="feat-card" style="box-shadow:none;background:var(--paper);">
           <div class="feat-head">
             <img class="ic25 only-light" src="./assets/icons/light/key.webp" alt="Spec" />
             <img class="ic25 only-dark" src="./assets/icons/dark/key.webp" alt="Spec" />
-            <div><span class="pill ok">@viaalink/reflow-spec</span><h3 style="margin-top:4px;">Contract + Suite</h3></div>
+            <div><span class="pill ok">spec/v1/ (Shared Once)</span><h3 style="margin-top:4px;">Contract + Suite</h3></div>
           </div>
-          <p style="margin:0;">4 canonical JSON Schemas + 16 executable conformance fixtures so TS, Kotlin, Python &amp; Go never drift.</p>
+          <p style="margin:0;">4 canonical JSON Schemas + 16 executable conformance fixtures shared across TS, Kotlin, Python &amp; Go.</p>
         </div>
         <div class="feat-card" style="box-shadow:none;background:var(--paper);">
           <div class="feat-head">
             <img class="ic25 only-light" src="./assets/icons/light/desktop.webp" alt="TS Engine" />
             <img class="ic25 only-dark" src="./assets/icons/dark/desktop.webp" alt="TS Engine" />
-            <div><span class="pill ok">@viaalink/reflow</span><h3 style="margin-top:4px;">Zero-Dep Engine</h3></div>
+            <div><span class="pill ok">@viaalink/reflow</span><h3 style="margin-top:4px;">Pure Core Engine</h3></div>
           </div>
-          <p style="margin:0;">Installable Bun/TS library + CLI with Replay mode, Accounting conservation, minimal Suspension &amp; Mermaid export.</p>
+          <p style="margin:0;">1 install (<code>bun add @viaalink/reflow</code>). Zero deps, works in Browser/Bun/Node with Replay, Accounting &amp; CLI.</p>
         </div>
         <div class="feat-card" style="box-shadow:none;background:var(--paper);">
           <div class="feat-head">
             <img class="ic25 only-light" src="./assets/icons/light/mcp-a.webp" alt="MCP" />
             <img class="ic25 only-dark" src="./assets/icons/dark/mcp-a.webp" alt="MCP" />
-            <div><span class="pill ok">@viaalink/reflow-mcp</span><h3 style="margin-top:4px;">Drop-In mcp.json</h3></div>
+            <div><span class="pill ok">@viaalink/reflow/mcp</span><h3 style="margin-top:4px;">Drop-In mcp.json</h3></div>
           </div>
-          <p style="margin:0;">Auto-syncs <code>tools/list</code> into static <code>PortSpec</code>s and enforces <code>T2 + ownerAnswer</code> on destructive tools.</p>
+          <p style="margin:0;">Subpath export: auto-syncs <code>tools/list</code> into static <code>PortSpec</code>s &amp; enforces <code>T2 + ownerAnswer</code> on destructive tools.</p>
         </div>
         <div class="feat-card" style="box-shadow:none;background:var(--paper);">
           <div class="feat-head">
             <img class="ic25 only-light" src="./assets/icons/light/relay.webp" alt="Triggers" />
             <img class="ic25 only-dark" src="./assets/icons/dark/relay.webp" alt="Triggers" />
-            <div><span class="pill ok">@viaalink/reflow-triggers</span><h3 style="margin-top:4px;">Events &amp; via.task</h3></div>
+            <div><span class="pill ok">@viaalink/reflow/triggers</span><h3 style="margin-top:4px;">Events &amp; via.task</h3></div>
           </div>
-          <p style="margin:0;">Declarative <code>trigger: { on, match }</code> router, cron matcher, webhook bridge &amp; allowlisted <code>via.yaml</code> executor.</p>
+          <p style="margin:0;">Subpath export: declarative <code>trigger: { on, match }</code> router, cron matcher &amp; allowlisted <code>via.yaml</code> executor.</p>
         </div>
       </div>
     </div>
@@ -998,7 +998,7 @@ const result = await runFlow(crossAppFlow, {
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
         <div>
           <div class="eyebrow">Weak Spot #2 Eliminated &middot; CI Gate for TS, Kotlin, Python &amp; Go</div>
-          <h3>16 Executable Conformance Fixtures (<code>packages/reflow-spec/v1/conformance/suite.json</code>)</h3>
+          <h3>16 Executable Conformance Fixtures (<code>spec/v1/conformance/suite.json</code>)</h3>
         </div>
         <a class="btn" href="/spec/v1/conformance/suite.json" target="_blank">Inspect Raw suite.json</a>
       </div>
@@ -1008,7 +1008,7 @@ const result = await runFlow(crossAppFlow, {
 
   <!-- ═══════════════════ 5. 100+ MCP INTEGRATIONS ═══════════════════ -->
   <section id="mcp">
-    <div class="eyebrow">Weak Spot #4 &amp; Ecosystem Multiplier &middot; @viaalink/reflow-mcp</div>
+    <div class="eyebrow">Weak Spot #4 &amp; Ecosystem Multiplier &middot; @viaalink/reflow/mcp</div>
     <h2>Why One Op (<code>mcp.call</code>) Unlocks 100+ / 1,000+ Safe Integrations</h2>
     <p class="lead">
       Instead of hand-maintaining 400 bespoke n8n connector packages, Reflow implements one JSON-RPC 2.0 MCP bridge reading standard <code>mcp.json</code> &mdash; and upgrades MCP with static schema checks and automatic <code>ownerAnswer</code> protection.
@@ -1066,7 +1066,7 @@ const result = await runFlow(crossAppFlow, {
       <div class="card">
         <h3>Embed Reflow in Any Bun / Node / Browser Project</h3>
         <pre class="code-block" style="margin-top:10px;">import { validateAndPlan, runFlow, replayFlow } from "@viaalink/reflow";
-import { mcpToolsToOpSpecs, createMcpExecutor } from "@viaalink/reflow-mcp";
+import { mcpToolsToOpSpecs, createMcpExecutor } from "@viaalink/reflow/mcp";
 
 // 1. Auto-import MCP server schemas (destructive tools auto-require ownerAnswer!)
 const registry = mcpToolsToOpSpecs("github", githubToolsList);
@@ -1092,7 +1092,7 @@ if (res.status === "Ok") {
         <h3>Honest Expectations (What You &amp; Open-Source Users Get)</h3>
         <ul style="margin:10px 0 0;padding-left:18px;font-size:13.8px;color:var(--dim);display:flex;flex-direction:column;gap:9px;">
           <li><strong style="color:var(--text);">Protocol compatibility &ne; zero-click OAuth:</strong> Users still supply API keys / OAuth tokens per MCP server (stored safely as <code>ParamType.Secret</code>, redacted from traces automatically).</li>
-          <li><strong style="color:var(--text);">MCP = Actions &amp; Reads, Triggers = <code>@viaalink/reflow-triggers</code>:</strong> Inbound webhooks, cron schedules, NATS events, and SPATIA monitors live cleanly in the declarative <code>trigger</code> layer.</li>
+          <li><strong style="color:var(--text);">MCP = Actions &amp; Reads, Triggers = <code>@viaalink/reflow/triggers</code>:</strong> Inbound webhooks, cron schedules, NATS events, and SPATIA monitors live cleanly in the declarative <code>trigger</code> layer.</li>
           <li><strong style="color:var(--text);">Loose MCP text outputs handled cleanly:</strong> <code>mcp.call</code> wraps every server response in a predictable <code>McpResult@1</code> envelope (<code>{ ok, server, tool, content, json, isError }</code>).</li>
           <li><strong style="color:var(--text);">5 Golden Flows shipped in <code>examples/</code>:</strong> <code>dkz-studio</code> self-heal, <code>nas-mount</code> self-heal, GitHub PR approve/merge, forged AI approval proof, and bounded fleet sweep &mdash; all CI-validated.</li>
         </ul>
