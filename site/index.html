@@ -3,7 +3,26 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Reflow v1 — Private Spec, Philosophy &amp; Interactive Mechanics · Viaalink</title>
+<title>Reflow — Auditable, Deterministic AI &amp; MCP Automation Engine · Viaalink</title>
+<meta name="description" content="Reflow is the open, auditable, deterministic workflow engine powering how Viaalink works with AI and MCP across Mobile, Desktop, Social, SPATIA, healthcare, and your own compute mesh." />
+<link rel="canonical" href="https://viaalink.com/frameworks/reflow" />
+<meta property="og:title" content="Reflow — Auditable, Deterministic AI &amp; MCP Automation Engine · Viaalink" />
+<meta property="og:description" content="Pure, replayable document logic with static validation, unforgeable human approval (ownerAnswer), Accounting conservation, and 1,000+ MCP integrations." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://viaalink.com/frameworks/reflow" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Viaalink Reflow",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux, macOS, Windows, Android, Web",
+  "url": "https://viaalink.com/frameworks/reflow",
+  "license": "https://opensource.org/licenses/MIT",
+  "creator": { "@type": "Organization", "name": "Viaalink", "url": "https://viaalink.com" },
+  "description": "Pure, replayable, auditable workflow engine for AI, MCP, and multi-device automation with static validation, unforgeable human approval, and cryptographic trace replay."
+}
+</script>
 <style>
 @font-face {
   font-family: "Space Grotesk";
@@ -433,7 +452,7 @@ footer {
 
 <div class="private-ribbon">
   <div class="private-ribbon-inner">
-    <span>PRIVATE PRE-RELEASE SPEC PORTAL &middot; <strong>viaalink/reflow</strong> (GitHub Private) &middot; 16/16 Conformance Fixtures Passing</span>
+    <span>PRIVATE PRE-RELEASE &middot; Preview for <strong>viaalink.com/frameworks/reflow</strong> &middot; <strong>viaalink/reflow</strong> (Private GitHub) &middot; 16/16 Conformance Passing</span>
     <span>
       <a href="./reflow-mechanics.pdf" target="_blank">Download 5-Page PDF</a> &middot;
       <a href="/spec/v1/flow.schema.json" target="_blank">flow.schema.json</a> &middot;
@@ -449,17 +468,18 @@ footer {
       <img class="brand-wordmark only-dark" src="./assets/brand/logo-wordmark-dark.svg" alt="Viaalink" />
       <span class="brand-divider"></span>
       <span class="brand-title">Reflow</span>
-      <span class="brand-badge">reflow-spec/v1 · PRIVATE</span>
+      <span class="brand-badge">viaalink.com/frameworks/reflow</span>
     </div>
     <nav class="nav-links">
       <a href="#overview">Overview</a>
+      <a href="#auditability">Audit &amp; Sectors</a>
+      <a href="#ecosystem">Viaalink &amp; SDK</a>
       <a href="#simulator">Live Simulator</a>
-      <a href="#philosophy">Philosophy &amp; Lineage</a>
-      <a href="#primitives">7 Primitives</a>
+      <a href="#philosophy">Philosophy</a>
+      <a href="#primitives">Spec</a>
       <a href="#mcp">100+ MCPs</a>
-      <a href="#developers">Developers</a>
-      <a href="#roadmap">Compare &amp; Studio</a>
-      <a class="btn" href="./reflow-mechanics.pdf" target="_blank">PDF Booklet</a>
+      <a href="#roadmap">Roadmap</a>
+      <a class="btn" href="./reflow-mechanics.pdf" target="_blank">PDF</a>
       <button class="btn" id="themeToggle" type="button">Dark mode</button>
     </nav>
   </div>
@@ -577,6 +597,205 @@ footer {
           </div>
           <p style="margin:0;">Declarative <code>trigger: { on, match }</code> router, cron matcher, webhook bridge &amp; allowlisted <code>via.yaml</code> executor.</p>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 1B. AUDITABILITY, DETERMINISM & REAL-WORLD SECTORS ═══════════════════ -->
+  <section id="auditability">
+    <div class="eyebrow">The AI &amp; MCP Trust USP &middot; Why Viaalink Built Its Own Engine</div>
+    <h2>Ask yourself: how traceable is your code after execution?</h2>
+    <p class="lead">
+      AI and MCP tool-calling are creeping into healthcare, finance, legal, security, and everyday apps. Ordinary code and generic workflow tools leave scattered text logs you cannot verify or reproduce. <strong>Reflow makes auditability and determinism structural properties of the engine itself.</strong>
+    </p>
+
+    <div class="table-wrap">
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th style="width:24%">Post-Execution Audit Question</th>
+            <th style="width:36%">Ordinary AI / MCP / n8n Code</th>
+            <th style="width:40%">With Reflow (<code>reflow-spec/v1</code>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Which exact version of the logic ran?</strong></td>
+            <td><span class="no">Unknown</span> &mdash; code or canvas changed later; logs carry no semantic hash.</td>
+            <td class="col-reflow"><span class="yes">Provable</span> &mdash; every run stamps SHA-256 <code>documentDigest</code> over the semantic <code>FlowDefinition</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Why did step 5 run or get skipped?</strong></td>
+            <td><span class="no">Guesswork</span> &mdash; grep through unstructured logs and hope nothing returned <code>null</code>.</td>
+            <td class="col-reflow"><span class="yes">Typed</span> &mdash; explicit <code>NodeOutcome</code> + <code>SkipReason</code> (<code>PredicateFalse</code>, <code>UpstreamSkipped</code>, <code>Awaiting</code>).</td>
+          </tr>
+          <tr>
+            <td><strong>Were any patient/client records silently dropped?</strong></td>
+            <td><span class="no">Unchecked</span> &mdash; a swallowed error or partial loop drops items quietly.</td>
+            <td class="col-reflow"><span class="yes">Conserved</span> &mdash; engine enforces <code>Accounting</code> (<code>entered == left + dropped</code>) + keyed <code>ItemResult@1</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Did a real human approve the sensitive action?</strong></td>
+            <td><span class="no">Forgeable</span> &mdash; an AI or JS node can pass <code>{ approved: true }</code>.</td>
+            <td class="col-reflow"><span class="yes">Unforgeable</span> &mdash; static validator rejects any non-<code>await</code> feeding <code>ownerAnswer</code> (<code>decision_not_an_answer</code>).</td>
+          </tr>
+          <tr>
+            <td><strong>Can you reproduce the exact decision 6 months later?</strong></td>
+            <td><span class="no">No</span> &mdash; APIs changed, LLMs drifted, timing races differ.</td>
+            <td class="col-reflow"><span class="yes">20 ms Replay</span> &mdash; path-ordered <code>TraceEvent</code> + per-hop SHA-256 <code>Digest</code> replays deterministically offline.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-3">
+      <div class="feat-card ok-left">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/shield.webp" alt="Healthcare" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/shield.webp" alt="Healthcare" />
+          <div><span class="pill ok">Medical &amp; Patient Apps</span><h3>Patients &amp; Care Providers</h3></div>
+        </div>
+        <p>In healthcare (such as <strong>Digitale Kraamzorg</strong>, triage, and clinical notes), AI can assist safely without silent failures:</p>
+        <ul>
+          <li><strong>Zero silent record drops</strong> via <code>Accounting</code> conservation.</li>
+          <li><strong>Mandatory clinician sign-off</strong> (<code>ownerAnswer</code>) before any clinical mutation or patient message leaves the system.</li>
+          <li><strong>NEN 7510 / GDPR / EU AI Act ready</strong> with replayable, secret-redacted traces.</li>
+        </ul>
+      </div>
+
+      <div class="feat-card navy-left">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/report.webp" alt="Enterprise" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/report.webp" alt="Enterprise" />
+          <div><span class="pill">Legal, Finance &amp; B2B Clients</span><h3>Auditable Enterprise AI</h3></div>
+        </div>
+        <p>Give clients, auditors, and compliance officers proof instead of promises when AI touches MCP tools:</p>
+        <ul>
+          <li><strong>Byte-identical replay</strong> proves which inputs produced which decision months later.</li>
+          <li><strong><code>deliver</code> outcome contracts</strong> verify goals and name every gap in plain English.</li>
+          <li><strong><code>ParamType.Secret</code></strong> prevents tokens &amp; sensitive keys from ever entering audit logs.</li>
+        </ul>
+      </div>
+
+      <div class="feat-card">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/phone.webp" alt="Customers" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/phone.webp" alt="Customers" />
+          <div><span class="pill">Everyday Customers &amp; Teams</span><h3>Local-First Control</h3></div>
+        </div>
+        <p>Automations run on <em>your</em> own phone, desktop, or server &mdash; never trapped in a cloud SaaS bill:</p>
+        <ul>
+          <li><strong>One tap on Viaalink Mobile</strong> approves sensitive work across all your machines.</li>
+          <li><strong>Zero runaway AI loops</strong> &mdash; bounded <code>repeat(maxTurns)</code> guarantees termination.</li>
+          <li><strong>Your hardware, your data</strong> &mdash; local GPU &amp; ASR serialized cleanly via <code>lock</code>.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 1C. REFLOW INSIDE EVERY VIAALINK PROJECT + @viaalink/sdk ═══════════════════ -->
+  <section id="ecosystem">
+    <div class="eyebrow">One Engine Behind Every Viaalink App &middot; Mix &amp; Match Without Limits</div>
+    <h2>How Reflow Powers Viaalink Today &mdash; And Expands Into <code>@viaalink/sdk</code></h2>
+    <p class="lead">
+      Every Viaalink app speaks the same <code>reflow-spec/v1</code> contract. We are expanding Reflow project by project until users can write flows across <strong>all</strong> Viaalink apps &mdash; and register their own devices as a programmatic compute mesh via <code>@viaalink/sdk</code>.
+    </p>
+
+    <div class="grid-3">
+      <div class="feat-card">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/phone.webp" alt="Viaalink Mobile" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/phone.webp" alt="Viaalink Mobile" />
+          <div><span class="pill ok">Live in Production (reflow-kt)</span><h3>Viaalink Mobile &amp; Notetaker</h3></div>
+        </div>
+        <p>Captures voice &amp; meetings, runs local ASR under <code>lock="asr"</code>, generates structured minutes, and acts as your biometric <code>ownerAnswer</code> approval device for every flow in your fleet.</p>
+      </div>
+
+      <div class="feat-card">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/desktop.webp" alt="Viaalink Desktop" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/desktop.webp" alt="Viaalink Desktop" />
+          <div><span class="pill">Compute Hub &amp; Studio Host</span><h3>Viaalink Desktop</h3></div>
+        </div>
+        <p>Provides local RTX GPU compute (<code>lock="gpu"</code>), hosts your local &amp; Office MCP servers, orchestrates local files/media, and will host the visual <strong>Reflow Studio</strong> drag-and-drop canvas.</p>
+      </div>
+
+      <div class="feat-card">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/globe.webp" alt="Viaalink Social" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/globe.webp" alt="Viaalink Social" />
+          <div><span class="pill">Publishing &amp; Community</span><h3>Viaalink Social</h3></div>
+        </div>
+        <p>Turns mentions, community posts, and content drafts into safe, human-approved workflows &mdash; AI drafts or moderates automatically (<code>T0</code>), while publishing waits on your tap (<code>ownerAnswer</code>).</p>
+      </div>
+
+      <div class="feat-card">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/shield.webp" alt="SPATIA" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/shield.webp" alt="SPATIA" />
+          <div><span class="pill ok">Stage 1 Target (reflow-ts)</span><h3>SPATIA Active Security</h3></div>
+        </div>
+        <p>Monitors services &amp; hosts, runs Tri-Brain forensics on Desktop GPU, enforces containment quorums, and heals outages (like <code>dkz-studio</code> &amp; <code>nas-mount</code>) across machines with auditable traces.</p>
+      </div>
+
+      <div class="feat-card">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/server.webp" alt="Digitale Kraamzorg" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/server.webp" alt="Digitale Kraamzorg" />
+          <div><span class="pill">Healthcare &amp; Verticals</span><h3>Digitale Kraamzorg &amp; Client Apps</h3></div>
+        </div>
+        <p>Powers domain-specific care and operations workflows where every AI summary, routing step, and clinician sign-off must remain provably traceable and replayable.</p>
+      </div>
+
+      <div class="feat-card">
+        <div class="feat-head">
+          <img class="ic25 only-light" src="./assets/icons/light/relay.webp" alt="via CLI &amp; Fleet" />
+          <img class="ic25 only-dark" src="./assets/icons/dark/relay.webp" alt="via CLI &amp; Fleet" />
+          <div><span class="pill">Zero-Port Mesh &amp; Edge</span><h3><code>via</code> CLI, Relay &amp; NAS Fleet</h3></div>
+        </div>
+        <p>Executes allowlisted <code>via.task</code> leaf commands on Proxmox/Linux/NAS over NATS without opening firewall ports, scaling down to 15 MB edge sensors with <code>reflow-go</code>.</p>
+      </div>
+    </div>
+
+    <!-- Mix & Match + @viaalink/sdk Vision -->
+    <div class="grid-2" style="margin-top:20px;">
+      <div class="card ok-left">
+        <div class="eyebrow" style="color:var(--ok);">The Mix-and-Match Endgame</div>
+        <h3>One Flow Crossing Mobile, Desktop GPU, Office MCP &amp; Social</h3>
+        <p style="font-size:13.8px;color:var(--dim);margin:6px 0 12px;">
+          Because every Viaalink app exposes typed Reflow capabilities, users aren&rsquo;t locked inside single-app silos:
+        </p>
+        <ol style="margin:0;padding-left:20px;font-size:13.5px;color:var(--dim);display:flex;flex-direction:column;gap:6px;">
+          <li><strong style="color:var(--text);">Viaalink Mobile</strong> finishes recording a meeting (<code>trigger: meeting.ended</code>).</li>
+          <li><strong style="color:var(--text);">Viaalink Desktop</strong> (<code>target: "desktop:gpu"</code>, <code>lock: "gpu"</code>) transcribes &amp; summarizes locally on your RTX GPU.</li>
+          <li><strong style="color:var(--text);">Office MCP</strong> (<code>mcp.call</code>) prepares Redmine/Linear tasks &amp; client notes.</li>
+          <li><strong style="color:var(--text);">Viaalink Social</strong> drafts an optional team/public update.</li>
+          <li><strong style="color:var(--text);">Viaalink Mobile</strong> pauses for one biometric <code>ownerAnswer</code> tap &mdash; then publishes &amp; saves the SHA-256 <code>Trace</code>.</li>
+        </ol>
+      </div>
+
+      <div class="card navy-left">
+        <div class="eyebrow">Programmatic Multi-Device Compute &middot; @viaalink/sdk</div>
+        <h3>Register Your Devices &amp; Dispatch Work Programmatically</h3>
+        <p style="font-size:13.5px;color:var(--dim);margin:4px 0 10px;">
+          Register Mobile, Desktop, Social, or Office servers once &mdash; then address any app or offload heavy AI/GPU compute to your own hardware over authenticated NATS mesh:
+        </p>
+        <pre class="code-block">import { ViaalinkSDK } from "@viaalink/sdk";
+import { runFlow } from "@viaalink/reflow";
+
+// Register your RTX workstation as a private compute + automation peer
+const sdk = await ViaalinkSDK.connect({ identityKey: process.env.VIAALINK_KEY });
+await sdk.registerDevice({
+  id: "desktop-rtx5070ti",
+  apps: ["desktop", "spatia", "social"],
+  capabilities: ["gpu", "asr", "mcp.office"],
+  locks: { gpu: { maxConcurrent: 1 } }
+});
+
+// Programmatically route Reflow steps to Mobile, Desktop GPU, Social, or NAS
+const result = await runFlow(crossAppFlow, {
+  executors: sdk.createReflowExecutors()
+});</pre>
       </div>
     </div>
   </section>

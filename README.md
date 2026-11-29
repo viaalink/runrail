@@ -35,6 +35,7 @@ just spec-serve   # Opens the private Viaalink Spec & Interactive Mechanics Port
 ## Knowledge Transfer & Documentation
 
 * [**Philosophy, Lineage & Developers**](./docs/PHILOSOPHY.md) — Pure, replayable document logic; `v0`→`v4` lineage (Kelvin R. Wuite, Max Sukhorukov, Alex Brechko); `reflow-py` vs `reflow-kt` vs `reflow-ts`; the Overhead Boundary Rule; Building Blocks; Accounting conservation (`entered == left + dropped`).
+* [**Viaalink Ecosystem, Auditability, Sectors & `@viaalink/sdk`**](./docs/VIAALINK-ECOSYSTEM-AND-SDK.md) — Traceability vs. ordinary AI/MCP code; impact for patients (medical apps), clients & enterprise; how Reflow powers every Viaalink app (Mobile, Desktop, Social, SPATIA, Digitale Kraamzorg, `via` fleet) and expands into cross-app mix-and-match + `@viaalink/sdk` device registration & distributed compute.
 * [**Canonical Specification (`reflow-spec/v1`)**](./docs/SPEC.md) — The 6-phase lifecycle, all 7 node primitives paired 1:1 with `Flow.kt` and `flow.schema.json`, `Suspension`, `Trace`, and `deliver` contracts.
 * [**Developer Guide & MCP Integration**](./docs/DEVELOPER-GUIDE.md) — Writing leaf Host Ops, dropping in `mcp.json`, automatic `T2` / `ownerAnswer` protection, time-travel replay debugging, closing unauthenticated doors, and honest caveats.
 * [**Comparison & Reflow Studio Roadmap**](./docs/COMPARISON-AND-ROADMAP.md) — Reflow vs. n8n, Temporal, Windmill, and raw `via.yaml`, plus the roadmap to **Reflow Studio** and SPATIA integration.
