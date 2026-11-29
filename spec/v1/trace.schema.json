@@ -50,7 +50,7 @@
     },
     "locks": {
       "type": "object",
-      "description": "Observed per-lock serialization metrics proving mutual exclusion (maxConcurrent <= 1) directly in the trace.",
+      "description": "Observed per-lock serialization metrics proving mutual exclusion (maxConcurrent <= 1) directly in the trace. Contains ONLY lock names acquired at least once during the run.",
       "additionalProperties": {
         "type": "object",
         "required": ["acquisitions", "maxConcurrent"],

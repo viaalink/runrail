@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import suite from "../spec/v1/conformance/suite.json";
 import {
   canonicalJson,
+  computeDocumentDigest,
   type FlowDefinition,
   type HostExecutor,
   type JsonValue,
@@ -35,15 +36,25 @@ const MOCK_EXECUTORS: Record<string, HostExecutor> = {
     return { ok: true };
   },
   "mock.echo_target": ({ target }) => ({ target: target ?? "self" }),
+  // Note: mock.unimplemented_exec intentionally omitted to test missing_executor (Case 24)
 };
 
-describe("RFC 8785 (JCS) Cross-Language Digest Vectors", () => {
+describe("RFC 8785 (JCS) Cross-Language Digest & Layout-Exclusion Vectors", () => {
   for (const vec of suite.jcsVectors) {
     test(`jcs:${vec.name}`, () => {
       expect(canonicalJson(vec.input)).toBe(vec.canonical);
       expect(sha256Digest(vec.input)).toBe(vec.digest);
     });
   }
+
+  test(`jcs:${suite.documentDigestExclusionVector.name}`, () => {
+    const v = suite.documentDigestExclusionVector;
+    const dA = computeDocumentDigest(v.flowA as unknown as FlowDefinition);
+    const dB = computeDocumentDigest(v.flowB as unknown as FlowDefinition);
+    expect(dA).toBe(v.expectedDigest);
+    expect(dB).toBe(v.expectedDigest);
+    expect(dA).toBe(dB);
+  });
 });
 
 describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} cases)`, () => {
@@ -51,11 +62,17 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
     test(`${tc.id} — ${tc.description}`, async () => {
       const flow = tc.flow as unknown as FlowDefinition;
       const env = ("env" in tc ? tc.env : {}) as Record<string, JsonValue>;
-      const validation = validateAndPlan(flow, { registry: FIXTURE_REGISTRY, env });
+      const subflows = ("subflows" in tc ? tc.subflows : undefined) as
+        | Record<string, FlowDefinition>
+        | undefined;
+      const validation = validateAndPlan(flow, { registry: FIXTURE_REGISTRY, subflows, env });
 
       if (!tc.expect.valid) {
         expect(validation.valid).toBe(false);
         expect(validation.issues.some((i) => i.code === tc.expect.errorCode)).toBe(true);
+        if ("firstErrorCode" in tc.expect && tc.expect.firstErrorCode) {
+          expect(String(validation.issues[0]?.code)).toBe(String(tc.expect.firstErrorCode));
+        }
         return;
       }
 
@@ -83,17 +100,20 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
         return;
       }
 
-      const res = await runFlow(flow, { registry: FIXTURE_REGISTRY, executors: MOCK_EXECUTORS, env });
+      const res = await runFlow(flow, {
+        registry: FIXTURE_REGISTRY,
+        executors: MOCK_EXECUTORS,
+        subflows,
+        env,
+      });
 
       if ("testTamperedAccounting" in tc.expect && tc.expect.testTamperedAccounting) {
         expect(res.status).toBe("Ok");
         if (res.status !== "Ok") return;
         expect(verifyAccounting(res.trace).ok).toBe(true);
-        // Tamper with trace accounting (entered=5 vs left=1, dropped=0) and verify detection!
         const tampered = structuredClone(res.trace);
         tampered.accounting.entered = 5;
-        const check = verifyAccounting(tampered);
-        expect(check.ok).toBe(false);
+        expect(verifyAccounting(tampered).ok).toBe(false);
         return;
       }
 
@@ -101,6 +121,14 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
         expect(res.status).toBe("Suspended");
         if (res.status !== "Suspended") return;
         expect(typeof res.suspension.suspendedAt).toBe("string");
+
+        if ("suspensionRedactedSecret" in tc.expect && tc.expect.suspensionRedactedSecret) {
+          const serialized = JSON.stringify(res.suspension);
+          expect(serialized).not.toContain(String(tc.expect.suspensionRedactedSecret));
+          expect(serialized).toContain("[REDACTED:Secret]");
+          return;
+        }
+
         if ("initialAwaitOutcome" in tc.expect) {
           const ev = res.trace.events.find((e) => e.nodeId === res.suspension.resumeAt);
           expect(ev?.outcome.kind === "Skipped" ? `Skipped:${ev.outcome.reason}` : "").toBe(
@@ -145,6 +173,11 @@ describe(`Reflow v1 Self-Contained Conformance Suite (${suite.cases.length} case
       if (res.status === "Failed") {
         if ("failCode" in tc.expect) {
           expect(res.code).toBe(String(tc.expect.failCode));
+        }
+        if ("accountingReasons" in tc.expect && tc.expect.accountingReasons && res.trace) {
+          expect(res.trace.accounting.reasons).toEqual(
+            tc.expect.accountingReasons as unknown as Record<string, number>,
+          );
         }
         return;
       }

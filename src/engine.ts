@@ -422,6 +422,18 @@ export async function runFlow(
           for (const key of node.context ?? Object.keys(bound)) {
             if (bound[key] !== undefined) context[key] = redactValue(bound[key]!, secretValues);
           }
+          const redactedPriorEvents: TraceEvent[] = events.map((ev) =>
+            ev.outcome.kind === "Produced"
+              ? {
+                  ...ev,
+                  outcome: {
+                    kind: "Produced",
+                    value: redactValue(ev.outcome.value, secretValues),
+                    digest: ev.outcome.digest,
+                  },
+                }
+              : ev,
+          );
           levelState.suspendedHere = {
             flowId: flow.id,
             version: flow.version,
@@ -431,7 +443,7 @@ export async function runFlow(
             awaiting: node.awaiting ?? "approval",
             pins: redactedPins,
             context,
-            priorEvents: [...events],
+            priorEvents: redactedPriorEvents,
           };
           return;
         }

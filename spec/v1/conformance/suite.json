@@ -1,6 +1,6 @@
 {
   "specVersion": "reflow-spec/v1",
-  "description": "Self-contained cross-language conformance suite (22 flow cases + 3 RFC 8785 JCS digest vectors). Case-level `env`, `params`, and `resumeAnswer` are test-harness runtime inputs, not FlowDefinition fields (see SEMANTICS.md).",
+  "description": "Self-contained cross-language conformance suite (31 flow cases + 4 RFC 8785 JCS / documentDigest vectors covering every enum value and static precedence rule). Case-level `env`, `params`, `subflows`, and `resumeAnswer` are test-harness runtime inputs, not FlowDefinition fields (see SEMANTICS.md).",
   "fixtureRegistry": {
     "ops": {
       "mock.const": { "op": "mock.const", "trust": "T0", "ports": [], "outputSchemaId": "Any@1" },
@@ -27,7 +27,8 @@
         "outputSchemaId": "Int@1"
       },
       "mock.slow_gpu": { "op": "mock.slow_gpu", "trust": "T0", "ports": [], "outputSchemaId": "Gpu@1" },
-      "mock.echo_target": { "op": "mock.echo_target", "trust": "T0", "ports": [], "outputSchemaId": "TargetEcho@1" }
+      "mock.echo_target": { "op": "mock.echo_target", "trust": "T0", "ports": [], "outputSchemaId": "TargetEcho@1" },
+      "mock.unimplemented_exec": { "op": "mock.unimplemented_exec", "trust": "T0", "ports": [], "outputSchemaId": "Any@1" }
     }
   },
   "jcsVectors": [
@@ -50,6 +51,29 @@
       "digest": "sha256:cb3be3b28c5d7416bcee7acc891d3843494aefdb3a0dc0d63e877e353441b3e8"
     }
   ],
+  "documentDigestExclusionVector": {
+    "name": "layout-and-description-excluded",
+    "description": "Two FlowDefinitions differing ONLY in visual `layout` and `description` MUST produce the exact same Shapes.document `documentDigest`.",
+    "flowA": {
+      "id": "conf.jcs",
+      "version": 1,
+      "description": "Original wording",
+      "nodes": [{ "type": "expr", "id": "ok", "expr": true }],
+      "edges": [],
+      "targets": ["ok"],
+      "layout": { "ok": { "x": 10, "y": 20 } }
+    },
+    "flowB": {
+      "id": "conf.jcs",
+      "version": 1,
+      "description": "Edited prose after moving node on Reflow Studio canvas",
+      "nodes": [{ "type": "expr", "id": "ok", "expr": true }],
+      "edges": [],
+      "targets": ["ok"],
+      "layout": { "ok": { "x": 480, "y": 310 } }
+    },
+    "expectedDigest": "sha256:cb3be3b28c5d7416bcee7acc891d3843494aefdb3a0dc0d63e877e353441b3e8"
+  },
   "cases": [
     {
       "id": "01-happy-linear",
@@ -129,6 +153,25 @@
       "expect": {
         "valid": false,
         "errorCode": "decision_not_an_answer"
+      }
+    },
+    {
+      "id": "04b-schema-mismatch-beats-trust-check",
+      "description": "Precedence proof: wiring a Text@1 expr into mock.t2_action.approval (Approval@1, ownerAnswer=true) emits port_schema_mismatch as the first issue ahead of decision_not_an_answer.",
+      "flow": {
+        "id": "conf.precedence-schema-first",
+        "version": 1,
+        "nodes": [
+          { "type": "expr", "id": "bad_type", "schemaId": "Text@1", "expr": "yes" },
+          { "type": "host", "id": "mutate", "op": "mock.t2_action", "trust": "T2" }
+        ],
+        "edges": [{ "from": "bad_type", "to": "mutate", "toPort": "approval" }],
+        "targets": ["mutate"]
+      },
+      "expect": {
+        "valid": false,
+        "firstErrorCode": "port_schema_mismatch",
+        "errorCode": "port_schema_mismatch"
       }
     },
     {
@@ -272,6 +315,32 @@
       }
     },
     {
+      "id": "09b-suspension-redacts-secrets",
+      "description": "Suspending with a ParamType.Secret upstream of await redacts the raw secret in both Suspension.pins and Suspension.context.",
+      "flow": {
+        "id": "conf.suspend-secret-redact",
+        "version": 1,
+        "env": [{ "name": "SECRET_TOKEN", "type": "Secret", "required": true }],
+        "nodes": [
+          { "type": "param", "id": "sec", "name": "SECRET_TOKEN", "schemaId": "Secret@1" },
+          { "type": "await", "id": "ask", "schemaId": "Approval@1", "awaiting": "approval", "context": ["sec"] },
+          { "type": "host", "id": "apply", "op": "mock.t2_action", "trust": "T2" }
+        ],
+        "edges": [
+          { "from": "sec", "to": "ask", "toPort": "sec" },
+          { "from": "sec", "to": "apply", "toPort": "summary" },
+          { "from": "ask", "to": "apply", "toPort": "approval" }
+        ],
+        "targets": ["apply"]
+      },
+      "env": { "SECRET_TOKEN": "sk-never-persist-in-suspension" },
+      "expect": {
+        "valid": true,
+        "initialStatus": "Suspended",
+        "suspensionRedactedSecret": "sk-never-persist-in-suspension"
+      }
+    },
+    {
       "id": "10-resume-rejects-mutated-document-digest",
       "description": "Resuming a Suspension against a modified FlowDefinition fails with document_digest_mismatch.",
       "flow": {
@@ -386,7 +455,8 @@
       "expect": {
         "valid": true,
         "status": "Failed",
-        "failCode": "repeat_exhausted"
+        "failCode": "repeat_exhausted",
+        "accountingReasons": { "Failed:repeat_exhausted": 1 }
       }
     },
     {
@@ -446,6 +516,29 @@
         "valid": true,
         "status": "Partial",
         "shortfalls": ["Public endpoint must return HTTP 200 after remediation"]
+      }
+    },
+    {
+      "id": "13b-deliver-on-skipped-target",
+      "description": "A deliver contract targeting a Skipped:PredicateFalse node never crashes and emits RunResult.Partial with the clause shortfall.",
+      "flow": {
+        "id": "conf.deliver-skipped",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "gate", "op": "mock.const", "config": { "value": { "run": false } } },
+          { "type": "host", "id": "action", "op": "mock.const", "config": { "value": { "ok": true } }, "ready": { "==": [{ "var": "g.run" }, true] } }
+        ],
+        "edges": [{ "from": "gate", "to": "action", "toPort": "g" }],
+        "targets": ["action"],
+        "deliver": [
+          { "node": "action", "expect": { "==": [{ "var": "ok" }, true] }, "because": "Action did not run because gate predicate was false" }
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Partial",
+        "shortfalls": ["Action did not run because gate predicate was false"],
+        "accountingReasons": { "Skipped:PredicateFalse": 1 }
       }
     },
     {
@@ -613,6 +706,100 @@
       "expect": {
         "valid": true,
         "testTamperedAccounting": true
+      }
+    },
+    {
+      "id": "23-foreach-not-array-failed",
+      "description": "Passing a non-array into forEach.over fails with foreach_not_array and records Failed:foreach_not_array in accounting.reasons.",
+      "flow": {
+        "id": "conf.foreach-bad-input",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "scalar", "op": "mock.const", "config": { "value": "not-an-array" } },
+          {
+            "type": "forEach",
+            "id": "sweep",
+            "over": "items",
+            "body": {
+              "nodes": [{ "type": "param", "id": "h", "name": "item", "schemaId": "Text@1" }],
+              "edges": [],
+              "targets": ["h"]
+            }
+          }
+        ],
+        "edges": [{ "from": "scalar", "to": "sweep", "toPort": "items" }],
+        "targets": ["sweep"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "failCode": "foreach_not_array",
+        "accountingReasons": { "Failed:foreach_not_array": 1 }
+      }
+    },
+    {
+      "id": "24-missing-executor-failed",
+      "description": "Calling a registered op with no runtime executor fails with missing_executor and records Failed:missing_executor in accounting.reasons.",
+      "flow": {
+        "id": "conf.missing-exec",
+        "version": 1,
+        "nodes": [
+          { "type": "host", "id": "unwired", "op": "mock.unimplemented_exec" }
+        ],
+        "edges": [],
+        "targets": ["unwired"]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "failCode": "missing_executor",
+        "accountingReasons": { "Failed:missing_executor": 1 }
+      }
+    },
+    {
+      "id": "25-subflow-suspended-failed",
+      "description": "Calling a subflow via NodeDef.Call that pauses at await fails cleanly with subflow_suspended and records Failed:subflow_suspended in accounting.reasons.",
+      "flow": {
+        "id": "conf.subflow-suspends",
+        "version": 1,
+        "nodes": [
+          { "type": "call", "id": "invoke_child", "flowId": "child.awaits" }
+        ],
+        "edges": [],
+        "targets": ["invoke_child"]
+      },
+      "subflows": {
+        "child.awaits": {
+          "id": "child.awaits",
+          "version": 1,
+          "nodes": [{ "type": "await", "id": "pause", "schemaId": "Approval@1", "awaiting": "approval" }],
+          "edges": [],
+          "targets": ["pause"]
+        }
+      },
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "failCode": "subflow_suspended",
+        "accountingReasons": { "Failed:subflow_suspended": 1 }
+      }
+    },
+    {
+      "id": "26-unknown-subflow-rejected",
+      "description": "NodeDef.Call referencing an unregistered subflow fails statically in Phase 1 with unknown_subflow.",
+      "flow": {
+        "id": "conf.unknown-subflow",
+        "version": 1,
+        "nodes": [
+          { "type": "call", "id": "missing_child", "flowId": "does.not.exist" }
+        ],
+        "edges": [],
+        "targets": ["missing_child"]
+      },
+      "subflows": {},
+      "expect": {
+        "valid": false,
+        "errorCode": "unknown_subflow"
       }
     }
   ]

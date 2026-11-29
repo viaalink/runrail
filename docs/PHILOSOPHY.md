@@ -45,7 +45,9 @@ Every building block you write for SPATIA, Viaalink Notetaker, Digitale Kraamzor
 
 ---
 
-## 4. The Reflow Family & Lineage (History & Developers)
+## 4. The Reflow Family & Lineage (Historical Narrative — Non-Normative)
+
+> *Note: This section is historical context for contributors and reviewers, not part of the normative `reflow-spec/v1` contract.*
 
 Reflow did not appear overnight; it evolved across **five generations** of real production pain and honest lessons:
 
