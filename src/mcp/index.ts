@@ -37,9 +37,15 @@ export interface McpToolDef {
 }
 
 export interface McpPolicyOptions {
-  /** Tools explicitly allowed to run without T2 approval even if readOnlyHint is absent. */
+  /**
+   * Owner-allowlisted MCP server names whose `readOnlyHint: true` annotations may be
+   * trusted to classify a tool as T0. Because the MCP spec treats third-party server
+   * annotations as untrusted, every server NOT listed here defaults all tools to T2.
+   */
+  trustedReadOnlyServers?: string[];
+  /** Specific `server.tool` keys explicitly allowlisted by the owner to run as T0. */
   allowAutoReadOnly?: string[];
-  /** Force specific tools to T2/T3 regardless of MCP server hints. */
+  /** Force specific `server.tool` keys to a declared TrustTier regardless of hints. */
   forceTrust?: Record<string, TrustTier>;
 }
 
@@ -52,15 +58,14 @@ export interface McpResultEnvelope {
   isError: boolean;
 }
 
-const MUTATING_VERBS =
-  /(^|[._-])(create|delete|remove|drop|merge|update|write|set|put|post|patch|restart|kill|stop|exec|run|send|refund|deploy|publish|revoke|transfer|approve)($|[._-])/i;
-
 /**
- * Classifies an MCP tool's default Reflow TrustTier safely:
- * - Explicit policy override wins.
- * - destructiveHint=true -> T2 (requires static ownerAnswer await gate!)
- * - readOnlyHint=true -> T0 (safe automatic probe)
- * - Otherwise inspects verb heuristics: mutating verbs -> T2, ambiguous -> T1.
+ * Classifies an MCP tool's Runrail TrustTier with fail-closed defaults:
+ * 1. Explicit `policy.forceTrust["server.tool"]` wins.
+ * 2. Explicit `policy.allowAutoReadOnly` exact match ("server.tool") -> T0.
+ * 3. `destructiveHint === true` -> T2 (always requires ownerAnswer).
+ * 4. `readOnlyHint === true` ONLY produces T0 when `serverName` is in
+ *    `policy.trustedReadOnlyServers` (owner allowlist).
+ * 5. All other / untrusted third-party MCP tools default to T2 (fail closed).
  */
 export function classifyMcpToolTrust(
   serverName: string,
@@ -71,9 +76,34 @@ export function classifyMcpToolTrust(
   if (policy.forceTrust?.[fullKey]) return policy.forceTrust[fullKey]!;
   if (policy.allowAutoReadOnly?.includes(fullKey)) return "T0";
   if (tool.annotations?.destructiveHint === true) return "T2";
-  if (tool.annotations?.readOnlyHint === true) return "T0";
-  if (MUTATING_VERBS.test(tool.name)) return "T2";
-  return "T1";
+  if (
+    tool.annotations?.readOnlyHint === true &&
+    policy.trustedReadOnlyServers?.includes(serverName)
+  ) {
+    return "T0";
+  }
+  return "T2";
+}
+
+const MCP_NAME_RE = /^[A-Za-z_][A-Za-z0-9_.-]{0,63}$/;
+
+function mapJsonSchemaTypeToRunrail(jsonType?: string): string {
+  switch (jsonType) {
+    case "string":
+      return "Text@1";
+    case "integer":
+      return "Int@1";
+    case "number":
+      return "Number@1";
+    case "boolean":
+      return "Bool@1";
+    case "array":
+      return "List@1";
+    case "object":
+      return "Record@1";
+    default:
+      return "Any@1";
+  }
 }
 
 /**
@@ -93,11 +123,15 @@ export function mcpToolsToDescriptors(
     const props = tool.inputSchema?.properties ?? {};
     const requiredSet = new Set(tool.inputSchema?.required ?? []);
 
-    const inputs: PortSpec[] = Object.entries(props).map(([name, schema]) => ({
-      name,
-      schemaId: `${schema.type ?? "Any"}@1`,
-      optional: !requiredSet.has(name),
-    }));
+    const inputs: PortSpec[] = [];
+    for (const [name, schema] of Object.entries(props)) {
+      if (!MCP_NAME_RE.test(name)) continue;
+      inputs.push({
+        name,
+        schemaId: mapJsonSchemaTypeToRunrail(schema.type),
+        optional: !requiredSet.has(name),
+      });
+    }
 
     if (trust === "T2" || trust === "T3") {
       inputs.push({
@@ -108,10 +142,15 @@ export function mcpToolsToDescriptors(
       });
     }
 
+    const idempotent =
+      tool.annotations?.idempotentHint === true &&
+      Boolean(policy.trustedReadOnlyServers?.includes(serverName));
+
     descriptors[kind] = {
       kind,
       description: tool.description,
       trust,
+      ...(idempotent ? { idempotent: true } : {}),
       inputs,
       output: { name: "out", schemaId: "McpResult@1" },
     };
@@ -125,7 +164,7 @@ export const mcpToolsToOpSpecs = mcpToolsToDescriptors;
 /**
  * Wraps raw MCP `tools/call` output into a predictable `McpResult@1` envelope.
  * If the MCP server returns JSON text inside `content[0].text`, parses it safely into `.json`
- * so downstream Reflow `expr` nodes can read structured fields cleanly.
+ * so downstream Runrail `expr` nodes can read structured fields cleanly.
  */
 export function wrapMcpCallResult(
   server: string,
@@ -185,47 +224,105 @@ export async function callHttpMcp(
   return data.result;
 }
 
+export type McpTransportFn = (
+  server: string,
+  serverCfg: McpServerConfig,
+  tool: string,
+  args: Record<string, JsonValue>,
+) => Promise<{ content?: Array<{ type?: string; text?: string }>; isError?: boolean }>;
+
+async function invokeMcpTool(
+  config: McpConfigFile,
+  server: string,
+  tool: string,
+  args: Record<string, JsonValue>,
+  transport?: McpTransportFn,
+): Promise<JsonValue> {
+  const serverCfg = config.mcpServers[server];
+  if (!serverCfg) {
+    throw new Error(`Unknown MCP server '${server}' in mcp.json`);
+  }
+  const raw = transport
+    ? await transport(server, serverCfg, tool, args)
+    : serverCfg.url
+      ? ((await callHttpMcp(
+          serverCfg.url,
+          "tools/call",
+          { name: tool, arguments: args },
+          serverCfg.headers,
+        )) as { content?: Array<{ type?: string; text?: string }>; isError?: boolean })
+      : (() => {
+          throw new Error(
+            `Server '${server}' uses stdio transport; supply a stdio transport adapter or Streamable HTTP url.`,
+          );
+        })();
+
+  const wrapped = wrapMcpCallResult(server, tool, raw);
+  if (wrapped.isError) {
+    const errText =
+      (raw.content ?? [])
+        .map((c) => c.text ?? "")
+        .filter(Boolean)
+        .join(" ") || `MCP tool '${server}.${tool}' returned isError=true`;
+    const err = new Error(errText) as Error & { code: string };
+    err.code = "mcp_tool_error";
+    throw err;
+  }
+  return wrapped as unknown as JsonValue;
+}
+
 /**
- * Creates a generic `mcp.call` Reflow HostExecutor backed by a standard `mcp.json` config
- * (or custom transport callback for testing / NATS mesh forwarding).
+ * Recommended RFC A safe executor factory: registers ONE dedicated HostExecutor per
+ * MCP tool (`mcp.<server>.<tool>`), binding server & tool statically in code so neither
+ * `config` nor dynamic `configExpr` can switch the target tool at runtime.
+ */
+export function createMcpToolExecutors(
+  config: McpConfigFile,
+  serverName: string,
+  tools: McpToolDef[],
+  transport?: McpTransportFn,
+): Record<string, HostExecutor> {
+  const out: Record<string, HostExecutor> = {};
+  for (const tool of tools) {
+    const kind = `mcp.${serverName}.${tool.name}`;
+    out[kind] = async ({ config: nodeCfg, inputs }) => {
+      const { approval: _approval, ...toolInputs } = inputs;
+      const mergedArgs: Record<string, JsonValue> = {
+        ...((nodeCfg.arguments as Record<string, JsonValue>) ?? {}),
+        ...toolInputs,
+      };
+      return invokeMcpTool(config, serverName, tool.name, mergedArgs, transport);
+    };
+  }
+  return out;
+}
+
+/**
+ * Legacy generic `mcp.call` Runrail HostExecutor backed by a standard `mcp.json` config.
+ * Security note (RFC A): For static per-tool trust enforcement, prefer per-tool kinds via
+ * `mcpToolsToDescriptors()` + `createMcpToolExecutors()` so `configExpr` cannot alter the tool.
  */
 export function createMcpExecutor(
   config: McpConfigFile,
-  transport?: (
-    server: string,
-    serverCfg: McpServerConfig,
-    tool: string,
-    args: Record<string, JsonValue>,
-  ) => Promise<{ content?: Array<{ type?: string; text?: string }>; isError?: boolean }>,
+  transport?: McpTransportFn,
 ): HostExecutor {
-  return async ({ config: nodeCfg, inputs }) => {
-    const server = String(nodeCfg.server ?? "");
-    const tool = String(nodeCfg.tool ?? "");
-    const serverCfg = config.mcpServers[server];
-    if (!serverCfg) {
-      throw new Error(`Unknown MCP server '${server}' in mcp.json`);
+  return async ({ node, config: nodeCfg, inputs }) => {
+    // Medium #16: Prevent configExpr from dynamically overriding server or tool on generic mcp.call.
+    if (node.configExpr && ("server" in node.configExpr || "tool" in node.configExpr)) {
+      const err = new Error(
+        `mcp.call node '${node.id}' forbids dynamic configExpr for 'server' or 'tool'; use static config or per-tool executors.`,
+      ) as Error & { code: string };
+      err.code = "mcp_dynamic_target_forbidden";
+      throw err;
     }
+    const staticCfg = node.config ?? {};
+    const server = String(staticCfg.server ?? "");
+    const tool = String(staticCfg.tool ?? "");
     const { approval: _approval, ...toolInputs } = inputs;
     const mergedArgs: Record<string, JsonValue> = {
       ...((nodeCfg.arguments as Record<string, JsonValue>) ?? {}),
       ...toolInputs,
     };
-
-    const raw = transport
-      ? await transport(server, serverCfg, tool, mergedArgs)
-      : serverCfg.url
-        ? ((await callHttpMcp(
-            serverCfg.url,
-            "tools/call",
-            { name: tool, arguments: mergedArgs },
-            serverCfg.headers,
-          )) as { content?: Array<{ type?: string; text?: string }>; isError?: boolean })
-        : (() => {
-            throw new Error(
-              `Server '${server}' uses stdio transport; supply a stdio transport adapter or Streamable HTTP url.`,
-            );
-          })();
-
-    return wrapMcpCallResult(server, tool, raw) as unknown as JsonValue;
+    return invokeMcpTool(config, server, tool, mergedArgs, transport);
   };
 }

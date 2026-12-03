@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { FlowDefinition } from "../src/types.ts";
 import { createViaTaskExecutor, matchesCron, TriggerRouter } from "../src/triggers/index.ts";
 
-describe("@viaalink/reflow-triggers", () => {
+describe("@viaalink/runrail-triggers", () => {
   test("routes service.down events to matching flows", () => {
     const router = new TriggerRouter();
     const recoveryFlow: FlowDefinition = {

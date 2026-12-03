@@ -1,4 +1,4 @@
-name: Reflow CI
+name: Runrail CI
 
 on:
   push:

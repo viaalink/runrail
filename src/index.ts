@@ -2,13 +2,29 @@ export * from "./types.ts";
 export {
   canonicalJson,
   computeDocumentDigest,
+  computeDocumentPreimage,
   computeNodeShapes,
+  computeSuspensionDigest,
+  redactString,
   redactValue,
   sha256Digest,
   sha256ValueDigest,
+  signSuspensionHmac,
+  verifySuspensionHmac,
 } from "./digest.ts";
 export { evalJsonLogic, evalPredicate } from "./jsonlogic.ts";
-export { validateAndPlan } from "./validate.ts";
+export { assertValidHumanChannels, effectiveHostTrust, validateAndPlan, validateFlow } from "./validate.ts";
 export type { ValidateOptions } from "./validate.ts";
-export { replayFlow, runFlow, verifyAccounting } from "./engine.ts";
+export {
+  chainTraceEvents,
+  computeEventPreimage,
+  computeTracePreimage,
+  finalizeTrace,
+  stripEventDigest,
+  stripEventDigests,
+  verifyTrace,
+} from "./trace.ts";
+export type { VerifyTraceResult } from "./trace.ts";
+export { createCatalog, replayFlow, resumeFlow, runFlow, verifyAccounting } from "./engine.ts";
+export type { ReplayResult } from "./engine.ts";
 export { flowToMermaid } from "./mermaid.ts";

@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Validates real production Kotlin FlowDefinition JSON fixtures in `ext/viaalink`
- * against `reflow-spec/v1` and emits explicit update warnings for `reflow-kt`.
+ * against `runrail-spec/v1` and emits explicit update warnings for `runrail-kt`.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,7 +15,7 @@ const FIXTURE_CANDIDATES = [
   "local/reflow-lab/flows/Audio-reflow-transcribe.json",
 ];
 
-console.log("=== Reflow v1 <-> Kotlin (ext/viaalink) Compatibility Check ===");
+console.log("=== Runrail v1 <-> Kotlin (ext/viaalink) Compatibility Check ===");
 
 if (!existsSync(VIAALINK_ROOT)) {
   console.log(`WARN: ext/viaalink not found at ${VIAALINK_ROOT}; skipping live Kotlin fixture scan.`);
@@ -28,7 +28,7 @@ for (const rel of FIXTURE_CANDIDATES) {
   const full = join(VIAALINK_ROOT, rel);
   if (!existsSync(full)) continue;
   const flow = JSON.parse(readFileSync(full, "utf8")) as FlowDefinition;
-  const res = validateAndPlan(flow, { skipEnvCheck: true });
+  const res = validateAndPlan(flow, { skipEnvCheck: true, allowUnregisteredHosts: true });
   checked++;
   if (!res.valid) {
     console.error(`FAIL ${rel}: ${res.issues.map((i) => `[${i.code}] ${i.message}`).join("; ")}`);
@@ -49,7 +49,7 @@ const suspKt = join(VIAALINK_ROOT, "app/src/main/kotlin/host/asd/vialink/reflow/
 if (existsSync(traceKt)) {
   const src = readFileSync(traceKt, "utf8");
   if (src.includes("fnv1a64:")) {
-    warnings.push("[digest] Trace.kt Digest uses fnv1a64 — adopt RFC 8785 JCS + SHA-256 from com.viaalink.reflow for cross-runtime digest parity.");
+    warnings.push("[digest] Trace.kt Digest uses fnv1a64 — adopt RFC 8785 JCS + SHA-256 from com.viaalink.runrail for cross-runtime digest parity.");
   }
   if (!src.includes("placement")) {
     warnings.push("[trace] Trace.kt TraceEvent has no `placement` (ADR 0018) / `outputsDigest` / `locks` fields yet.");

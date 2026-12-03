@@ -1,6 +1,7 @@
 {
-  "specVersion": "reflow-spec/v1",
-  "description": "Self-contained Kotlin-wire-compatible cross-language conformance suite (42 flow cases + 6 RFC 8785 JCS / Merkle Shapes.document vectors). Aligned 1:1 with Flow.kt, Dag.kt, Shapes.kt, Accounting.kt, Deliveries.kt, Suspension.kt, ADR 0011 & ADR 0018.",
+  "specVersion": "runrail-spec/v1 R1c",
+  "description": "Self-contained Kotlin-wire-compatible cross-language conformance suite (136 flow cases covering baseline + RFC A–M + R1b/R1c security rules: single-use suspensions, fail-fast config check, runtime retry guard, structured pattern hints + 6 RFC 8785 JCS / Merkle Shapes.document JSON vectors).",
+  "defaultSuspensionSecret": "conformance-fixture-key",
   "fixtureRegistry": {
     "executors": {
       "mock.const": {
@@ -137,6 +138,138 @@
           "name": "out",
           "schemaId": "Any@1"
         }
+      },
+      "probe.http": {
+        "kind": "probe.http",
+        "trust": "T0",
+        "inputs": [
+          {
+            "name": "url",
+            "schemaId": "Any@1",
+            "optional": true
+          }
+        ],
+        "output": {
+          "name": "out",
+          "schemaId": "HttpStatus@1"
+        }
+      },
+      "service.restart": {
+        "kind": "service.restart",
+        "trust": "T2",
+        "inputs": [
+          {
+            "name": "service",
+            "schemaId": "Any@1",
+            "optional": true
+          },
+          {
+            "name": "approval",
+            "schemaId": "Approval@1",
+            "optional": false,
+            "ownerAnswer": true
+          }
+        ],
+        "output": {
+          "name": "out",
+          "schemaId": "Any@1"
+        }
+      },
+      "notify.log": {
+        "kind": "notify.log",
+        "trust": "T0",
+        "inputs": [
+          {
+            "name": "approval",
+            "schemaId": "Any@1",
+            "optional": true
+          }
+        ],
+        "output": {
+          "name": "out",
+          "schemaId": "Any@1"
+        }
+      },
+      "mock.echo_fail_secret": {
+        "kind": "mock.echo_fail_secret",
+        "trust": "T0",
+        "inputs": [
+          {
+            "name": "header",
+            "schemaId": "Any@1",
+            "optional": false
+          }
+        ],
+        "output": {
+          "name": "out",
+          "schemaId": "Any@1"
+        }
+      },
+      "mock.t1_versioned": {
+        "kind": "mock.t1_versioned",
+        "trust": "T1",
+        "version": "2.3.1",
+        "inputs": [
+          {
+            "name": "x",
+            "schemaId": "Any@1",
+            "optional": true
+          }
+        ],
+        "output": {
+          "name": "out",
+          "schemaId": "Any@1"
+        }
+      },
+      "mock.t2_idempotent": {
+        "kind": "mock.t2_idempotent",
+        "trust": "T2",
+        "idempotent": true,
+        "inputs": [
+          {
+            "name": "approval",
+            "schemaId": "Approval@1",
+            "optional": false,
+            "ownerAnswer": true
+          }
+        ],
+        "output": {
+          "name": "out",
+          "schemaId": "ActionResult@1"
+        }
+      },
+      "mock.t2_slow": {
+        "kind": "mock.t2_slow",
+        "trust": "T2",
+        "inputs": [
+          {
+            "name": "approval",
+            "schemaId": "Approval@1",
+            "optional": false,
+            "ownerAnswer": true
+          }
+        ],
+        "output": {
+          "name": "out",
+          "schemaId": "ActionResult@1"
+        }
+      },
+      "mock.t2_idempotent_fail": {
+        "kind": "mock.t2_idempotent_fail",
+        "trust": "T2",
+        "idempotent": true,
+        "inputs": [
+          {
+            "name": "approval",
+            "schemaId": "Approval@1",
+            "optional": false,
+            "ownerAnswer": true
+          }
+        ],
+        "output": {
+          "name": "out",
+          "schemaId": "ActionResult@1"
+        }
       }
     }
   },
@@ -200,7 +333,8 @@
         "wholeFloat": 1
       },
       "canonical": "{\"fixedSmall\":0.000001,\"maxSafe\":9007199254740991,\"negZero\":0,\"pi\":3.141592653589793,\"sciLarge\":1e+21,\"sciSmall\":1e-7,\"wholeFloat\":1}",
-      "digest": "sha256:94c7a6106f9b73d5790dc115342e209c1db546c11f05dbdbf43c1214aac757a3"
+      "digest": "sha256:94c7a6106f9b73d5790dc115342e209c1db546c11f05dbdbf43c1214aac757a3",
+      "inputText": "{\"wholeFloat\":1.0,\"negZero\":-0,\"sciSmall\":0.0000001,\"fixedSmall\":1e-6,\"sciLarge\":1e21,\"maxSafe\":9007199254740991,\"pi\":3.141592653589793}"
     },
     {
       "name": "rfc8785-utf16-code-unit-key-sort",
@@ -246,7 +380,7 @@
     "flowB": {
       "id": "conf.jcs",
       "version": 99,
-      "description": "Moved on Reflow Studio canvas + draft node added",
+      "description": "Moved on Runrail Studio canvas + draft node added",
       "trigger": {
         "on": "schedule.tick",
         "cron": "*/5 * * * *"
@@ -745,7 +879,7 @@
             "ready": {
               "==": [
                 {
-                  "var": "approval.ok"
+                  "var": "approval.approved"
                 },
                 true
               ]
@@ -779,7 +913,7 @@
         ]
       },
       "resumeAnswer": {
-        "ok": true,
+        "approved": true,
         "actor": "owner@mobile"
       },
       "expect": {
@@ -1797,7 +1931,7 @@
     },
     {
       "id": "26-unknown-subflow-rejected",
-      "description": "NodeDef.Call referencing an unregistered flow fails statically in Phase 1 with unknown_subflow.",
+      "description": "NodeDef.Call referencing an unregistered flow fails statically in Phase 1 with call_unresolved when a FlowResolver/subflows map is supplied.",
       "flow": {
         "id": "conf.unknown-subflow",
         "version": 1,
@@ -2109,8 +2243,8 @@
         ]
       },
       "resumeAnswer": {
-        "ok": true,
-        "actor": "kelvin"
+        "approved": true,
+        "actor": "owner@mobile"
       },
       "expect": {
         "valid": true,
@@ -2118,7 +2252,10 @@
         "suspensionRedactedSecret": "sk-live-rebind-secret",
         "verifyResumeSecretRebind": true,
         "resumedStatus": "Ok"
-      }
+      },
+      "humanChannels": [
+        "owner_confirm"
+      ]
     },
     {
       "id": "11b-foreach-on-item-error-fail",
@@ -2529,7 +2666,7 @@
     },
     {
       "id": "26b-call-pin-mismatch-rejected",
-      "description": "SEMANTICS §2.4(7): Call.pin digest mismatch against the callee's recursive Merkle Shapes.document fails statically with call_pin_mismatch.",
+      "description": "SEMANTICS §2.6(2): Call.pin digest mismatch against the callee's recursive Merkle Shapes.document fails statically with call_pin_mismatch.",
       "flow": {
         "id": "conf.call-pin-mismatch",
         "version": 1,
@@ -2605,6 +2742,4750 @@
         "accountingReasons": {
           "Failed:host_error": 1
         }
+      }
+    },
+    {
+      "id": "43a-trust-floor-omitted-node-trust",
+      "rfc": "A",
+      "description": "RFC A: Flow omits trust on a T2 executor kind (service.restart) — descriptor floor applies and statically rejects with missing_owner_answer.",
+      "flow": {
+        "id": "trust-floor-omitted",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "missing_owner_answer"
+      }
+    },
+    {
+      "id": "43b-trust-floor-explicit-downgrade",
+      "rfc": "A",
+      "description": "RFC A: Flow explicitly declares trust T0 on a T2 executor kind — downgrade is ignored (effectiveTrust = max(T2, T0) = T2) -> missing_owner_answer.",
+      "flow": {
+        "id": "trust-floor-downgrade",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "trust": "T0"
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "missing_owner_answer"
+      }
+    },
+    {
+      "id": "43c-trust-floor-forged-answer-without-node-trust",
+      "rfc": "A",
+      "description": "RFC A: AI expr feeds the ownerAnswer port of a T2 kind while node omits trust -> decision_not_an_answer (beats missing_owner_answer).",
+      "flow": {
+        "id": "trust-floor-forged",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "probe",
+            "kind": "probe.http"
+          },
+          {
+            "type": "expr",
+            "id": "ai_forge",
+            "expr": {
+              "obj": {
+                "approved": true
+              }
+            },
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ai_forge",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "decision_not_an_answer",
+        "firstErrorCode": "decision_not_an_answer"
+      }
+    },
+    {
+      "id": "43d-trust-floor-raise-allowed",
+      "rfc": "A",
+      "description": "RFC A positive control: Flow raises a T0 kind (notify.log) to T2 — raise is honoured and requires an await ownerAnswer -> missing_owner_answer.",
+      "flow": {
+        "id": "trust-floor-raise",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "log",
+            "kind": "notify.log",
+            "trust": "T2"
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "log"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "missing_owner_answer"
+      }
+    },
+    {
+      "id": "43e-trust-floor-valid-with-await",
+      "rfc": "A",
+      "description": "RFC A positive control: T2 kind without node trust, approval wired from await -> valid, suspends awaiting owner and resumes cleanly.",
+      "flow": {
+        "id": "trust-floor-await",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "initialStatus": "Suspended",
+        "awaiting": "owner",
+        "resumedStatus": "Ok"
+      }
+    },
+    {
+      "id": "44a-secret-env-type-changes-digest",
+      "rfc": "B",
+      "description": "RFC B: Flipping env parameter type Secret -> Text changes documentDigest.",
+      "kind": "digestPair",
+      "flowA": {
+        "id": "secret-digest",
+        "version": 1,
+        "env": [
+          {
+            "name": "API_TOKEN",
+            "type": "Secret",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "param",
+            "id": "tok",
+            "name": "API_TOKEN",
+            "schemaId": "Any@1"
+          },
+          {
+            "type": "expr",
+            "id": "use",
+            "expr": {
+              "var": "token"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "tok",
+            "to": "use",
+            "toPort": "token"
+          }
+        ],
+        "targets": [
+          "use"
+        ]
+      },
+      "flowB": {
+        "id": "secret-digest",
+        "version": 1,
+        "env": [
+          {
+            "name": "API_TOKEN",
+            "type": "Text",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "param",
+            "id": "tok",
+            "name": "API_TOKEN",
+            "schemaId": "Any@1"
+          },
+          {
+            "type": "expr",
+            "id": "use",
+            "expr": {
+              "var": "token"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "tok",
+            "to": "use",
+            "toPort": "token"
+          }
+        ],
+        "targets": [
+          "use"
+        ]
+      },
+      "expect": {
+        "digestsEqual": false
+      }
+    },
+    {
+      "id": "44b-secret-optional-env-changes-digest",
+      "rfc": "B",
+      "description": "RFC B: A non-required Secret env param is still bound into documentDigest (|secrets: suffix ignores required).",
+      "kind": "digestPair",
+      "flowA": {
+        "id": "secret-optional",
+        "version": 1,
+        "env": [
+          {
+            "name": "WEBHOOK_KEY",
+            "type": "Secret"
+          }
+        ],
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "noop",
+            "expr": 1
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "noop"
+        ]
+      },
+      "flowB": {
+        "id": "secret-optional",
+        "version": 1,
+        "env": [
+          {
+            "name": "WEBHOOK_KEY",
+            "type": "Text"
+          }
+        ],
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "noop",
+            "expr": 1
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "noop"
+        ]
+      },
+      "expect": {
+        "digestsEqual": false
+      }
+    },
+    {
+      "id": "44c-secret-cosmetic-env-fields-invariant",
+      "rfc": "B",
+      "description": "RFC B: Cosmetic env fields (label, help, multiline, showWhen) on a Secret param do NOT change documentDigest.",
+      "kind": "digestPair",
+      "flowA": {
+        "id": "secret-cosmetic",
+        "version": 1,
+        "env": [
+          {
+            "name": "API_TOKEN",
+            "type": "Secret",
+            "required": true,
+            "label": "Token"
+          }
+        ],
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "noop",
+            "expr": 1
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "noop"
+        ]
+      },
+      "flowB": {
+        "id": "secret-cosmetic",
+        "version": 1,
+        "env": [
+          {
+            "name": "API_TOKEN",
+            "type": "Secret",
+            "required": true,
+            "label": "API-sleutel",
+            "help": "From vault",
+            "multiline": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "noop",
+            "expr": 1
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "noop"
+        ]
+      },
+      "expect": {
+        "digestsEqual": true
+      }
+    },
+    {
+      "id": "44d-secret-legacy-digest-stable",
+      "rfc": "B",
+      "description": "RFC B: Flows without any Secret env param keep their exact pre-RFC documentDigest (|secrets: omitted when empty).",
+      "kind": "digestLegacy",
+      "flow": {
+        "id": "no-secrets",
+        "version": 1,
+        "env": [
+          {
+            "name": "REGION",
+            "type": "Text",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "noop",
+            "expr": 1
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "noop"
+        ]
+      },
+      "expect": {
+        "documentPreimageEndsWith": "|env:REGION",
+        "documentPreimageNotContains": "|secrets:",
+        "expectedDigest": "sha256:1658b3477ab1ff4532d33e31f0a2f74f434fe2ebd21693186b014348c1cae712"
+      }
+    },
+    {
+      "id": "44e-secret-downgrade-blocks-resume",
+      "rfc": "B",
+      "description": "RFC B: Suspension created under a Secret env flow cannot resume under the same flow with the param downgraded to Text (document_digest_mismatch).",
+      "kind": "suspendResume",
+      "flow": {
+        "id": "secret-resume",
+        "version": 1,
+        "env": [
+          {
+            "name": "API_TOKEN",
+            "type": "Secret",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "param",
+            "id": "tok",
+            "name": "API_TOKEN",
+            "schemaId": "Any@1"
+          },
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "expr",
+            "id": "use",
+            "expr": {
+              "obj": {
+                "t": {
+                  "var": "token"
+                },
+                "ok": {
+                  "var": "approval.approved"
+                }
+              }
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "tok",
+            "to": "use",
+            "toPort": "token"
+          },
+          {
+            "from": "owner",
+            "to": "use",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "use"
+        ]
+      },
+      "env": {
+        "API_TOKEN": "tok_9f2c8e1a7b3d4c5e6f708192a3b4c5d6"
+      },
+      "resumeWith": {
+        "flowOverride": {
+          "env": [
+            {
+              "name": "API_TOKEN",
+              "type": "Text",
+              "required": true
+            }
+          ]
+        },
+        "resumeAnswer": {
+          "approved": true
+        }
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "pinsContain": "[REDACTED:Secret]",
+        "pinsMustNotContain": "tok_9f2c8e1a7b3d4c5e6f708192a3b4c5d6",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "document_digest_mismatch"
+      }
+    },
+    {
+      "id": "45a-webhook-await-rejected-for-owner-answer",
+      "rfc": "A",
+      "description": "RFC A+: An await node with awaiting='webhook' is an external channel and MUST NOT satisfy a human ownerAnswer port -> decision_not_an_answer.",
+      "flow": {
+        "id": "webhook-owner-answer",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "hook",
+            "schemaId": "Approval@1",
+            "awaiting": "webhook"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "hook",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "decision_not_an_answer"
+      }
+    },
+    {
+      "id": "45b-standing-grant-bound-to-node-shape",
+      "rfc": "A",
+      "description": "RFC A+: Standing grant keyed by shape(nodeId) authorizes the exact T2 node, and mutating node config invalidates the grant -> missing_owner_answer.",
+      "kind": "standingGrantShape",
+      "flow": {
+        "id": "grant-shape",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "restart"
+        ]
+      },
+      "mutatedFlow": {
+        "id": "grant-shape",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "primary-db"
+            }
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "restart"
+        ]
+      },
+      "grantNodeId": "restart",
+      "expect": {
+        "originalValid": true,
+        "mutatedValid": false,
+        "mutatedErrorCode": "missing_owner_answer",
+        "rawNodeIdGrantRejected": true
+      }
+    },
+    {
+      "id": "45c-call-cycle-mutual-recursion-rejected",
+      "rfc": "C",
+      "description": "RFC C: Mutually recursive subflow calls (flowA -> flowB -> flowA) fail Phase 1 statically with call_cycle.",
+      "flow": {
+        "id": "flowA",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "call",
+            "id": "call_b",
+            "flow": "flowB"
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "call_b"
+        ]
+      },
+      "subflows": {
+        "flowB": {
+          "id": "flowB",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "call",
+              "id": "call_a",
+              "flow": "flowA"
+            }
+          ],
+          "edges": [],
+          "targets": [
+            "call_a"
+          ]
+        }
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "call_cycle"
+      }
+    },
+    {
+      "id": "46a-outputs-only-node-changes-digest",
+      "rfc": "D",
+      "description": "RFC D: Mutating a node reachable ONLY through FlowDefinition.outputs (not targets) changes documentDigest.",
+      "kind": "digestPair",
+      "flowA": {
+        "id": "outputs-root",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "main",
+            "expr": "ok"
+          },
+          {
+            "type": "expr",
+            "id": "side_out",
+            "expr": "v1"
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "main"
+        ],
+        "outputs": {
+          "extra": "side_out"
+        }
+      },
+      "flowB": {
+        "id": "outputs-root",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "main",
+            "expr": "ok"
+          },
+          {
+            "type": "expr",
+            "id": "side_out",
+            "expr": "v2-tampered"
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "main"
+        ],
+        "outputs": {
+          "extra": "side_out"
+        }
+      },
+      "expect": {
+        "digestsEqual": false
+      }
+    },
+    {
+      "id": "46b-deliver-only-node-changes-digest",
+      "rfc": "D",
+      "description": "RFC D: Mutating a node reachable ONLY through FlowDefinition.deliver (not targets) changes documentDigest.",
+      "kind": "digestPair",
+      "flowA": {
+        "id": "deliver-root",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "main",
+            "expr": "ok"
+          },
+          {
+            "type": "expr",
+            "id": "audit_check",
+            "expr": {
+              "obj": {
+                "ok": true
+              }
+            }
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "main"
+        ],
+        "deliver": [
+          {
+            "node": "audit_check",
+            "expect": {
+              "==": [
+                {
+                  "var": "ok"
+                },
+                true
+              ]
+            }
+          }
+        ]
+      },
+      "flowB": {
+        "id": "deliver-root",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "main",
+            "expr": "ok"
+          },
+          {
+            "type": "expr",
+            "id": "audit_check",
+            "expr": {
+              "obj": {
+                "ok": false
+              }
+            }
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "main"
+        ],
+        "deliver": [
+          {
+            "node": "audit_check",
+            "expect": {
+              "==": [
+                {
+                  "var": "ok"
+                },
+                true
+              ]
+            }
+          }
+        ]
+      },
+      "expect": {
+        "digestsEqual": false
+      }
+    },
+    {
+      "id": "47a-derived-secret-and-error-message-redacted",
+      "rfc": "E",
+      "description": "RFC E: Derived strings ('Bearer ' + secret) and Failed.message quoting a secret are both substring-redacted to [REDACTED:Secret] in Trace and RunResult.Failed.",
+      "kind": "secretRedactionCheck",
+      "flow": {
+        "id": "secret-derived-fail",
+        "version": 1,
+        "env": [
+          {
+            "name": "API_TOKEN",
+            "type": "Secret",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "param",
+            "id": "tok",
+            "name": "API_TOKEN",
+            "schemaId": "Text@1"
+          },
+          {
+            "type": "expr",
+            "id": "auth_header",
+            "inputs": [
+              "t"
+            ],
+            "expr": {
+              "cat": [
+                "Bearer ",
+                {
+                  "var": "t"
+                }
+              ]
+            }
+          },
+          {
+            "type": "host",
+            "id": "boom",
+            "kind": "mock.echo_fail_secret"
+          }
+        ],
+        "edges": [
+          {
+            "from": "tok",
+            "to": "auth_header",
+            "toPort": "t"
+          },
+          {
+            "from": "auth_header",
+            "to": "boom",
+            "toPort": "header"
+          }
+        ],
+        "targets": [
+          "boom"
+        ]
+      },
+      "env": {
+        "API_TOKEN": "tok_derived_8a7f9c2e1b4d6e0f3a5c7b9d"
+      },
+      "expect": {
+        "status": "Failed",
+        "mustNotContain": "tok_derived_8a7f9c2e1b4d6e0f3a5c7b9d",
+        "mustContain": "[REDACTED:Secret]"
+      }
+    },
+    {
+      "id": "48a-owner-denial-skips-gated-node",
+      "rfc": "F",
+      "description": "RFC F: A human answer { approved: false } skips the ownerAnswer consumer with Skipped:OwnerDenied; the T2 executor is never invoked and downstream consumers see UpstreamSkipped.",
+      "flow": {
+        "id": "owner-denied",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          },
+          {
+            "type": "expr",
+            "id": "verify",
+            "expr": {
+              "var": "restarted"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          },
+          {
+            "from": "restart",
+            "to": "verify",
+            "toPort": "restarted"
+          }
+        ],
+        "targets": [
+          "verify"
+        ]
+      },
+      "resumeAnswer": {
+        "approved": false,
+        "actor": "owner@mobile"
+      },
+      "expect": {
+        "valid": true,
+        "initialStatus": "Suspended",
+        "resumedStatus": "Partial",
+        "nodeOutcomes": {
+          "owner": "Produced",
+          "restart": "Skipped:OwnerDenied",
+          "verify": "Skipped:UpstreamSkipped"
+        },
+        "executedNodeIds": [
+          "owner"
+        ],
+        "accountingReasons": {
+          "Skipped:OwnerDenied": 1,
+          "Skipped:UpstreamSkipped": 1
+        },
+        "accountingBalanced": true
+      }
+    },
+    {
+      "id": "48b-owner-answer-missing-approved-rejected",
+      "rfc": "F",
+      "description": "RFC F: An answer without a boolean `approved` is not an Approval@1; resume() fails with invalid_owner_answer and nothing downstream runs.",
+      "kind": "suspendResume",
+      "flow": {
+        "id": "owner-answer-malformed",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "resumeWith": {
+        "resumeAnswer": {
+          "ok": true
+        }
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "invalid_owner_answer",
+        "executedNodeIds": []
+      }
+    },
+    {
+      "id": "48c-owner-answer-truthy-string-rejected",
+      "rfc": "F",
+      "description": "RFC F: `approved` must be a JSON boolean; truthy values such as \"yes\" or 1 are rejected with invalid_owner_answer (no JSONLogic truthiness on approvals).",
+      "kind": "suspendResume",
+      "flow": {
+        "id": "owner-answer-truthy",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "resumeWith": {
+        "resumeAnswer": {
+          "approved": "yes"
+        }
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "invalid_owner_answer",
+        "executedNodeIds": []
+      }
+    },
+    {
+      "id": "48d-ready-true-cannot-override-denial",
+      "rfc": "F",
+      "description": "RFC F: A `ready: true` gate overrides upstream skips (SEMANTICS §1) but MUST NOT override a denial; the denial check runs before `ready`.",
+      "flow": {
+        "id": "owner-denied-ready-true",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "ready": true
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "resumeAnswer": {
+        "approved": false
+      },
+      "expect": {
+        "valid": true,
+        "initialStatus": "Suspended",
+        "resumedStatus": "Partial",
+        "nodeOutcomes": {
+          "restart": "Skipped:OwnerDenied"
+        },
+        "executedNodeIds": [
+          "owner"
+        ]
+      }
+    },
+    {
+      "id": "49a-unregistered-await-channel-rejected",
+      "rfc": "G",
+      "description": "RFC G: Human channels are an allowlist. An await with an unregistered channel name feeding an ownerAnswer port fails with decision_not_an_answer.",
+      "flow": {
+        "id": "channel-unregistered",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "bot",
+            "schemaId": "Approval@1",
+            "awaiting": "agent_callback"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "bot",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "decision_not_an_answer"
+      }
+    },
+    {
+      "id": "49b-await-channel-case-variant-rejected",
+      "rfc": "G",
+      "description": "RFC G: Channel matching is exact and case-sensitive; \"Approval\" is not \"approval\" and is rejected.",
+      "flow": {
+        "id": "channel-case-variant",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "Approval"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "decision_not_an_answer"
+      }
+    },
+    {
+      "id": "49c-host-registered-human-channel-accepted",
+      "rfc": "G",
+      "description": "RFC G positive control: a channel the host registers in humanChannels may feed an ownerAnswer port.",
+      "flow": {
+        "id": "channel-registered",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "owner_confirm"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "humanChannels": [
+        "owner_confirm"
+      ],
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "initialStatus": "Suspended",
+        "resumedStatus": "Ok"
+      }
+    },
+    {
+      "id": "49d-registered-channel-does-not-leak",
+      "rfc": "G",
+      "description": "RFC G: Registering one human channel does not admit others; \"webhook\" stays rejected even when humanChannels is non-empty.",
+      "flow": {
+        "id": "channel-no-leak",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "hook",
+            "schemaId": "Approval@1",
+            "awaiting": "webhook"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "hook",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "humanChannels": [
+        "owner_confirm"
+      ],
+      "expect": {
+        "valid": false,
+        "errorCode": "decision_not_an_answer"
+      }
+    },
+    {
+      "id": "50a-t2-in-foreach-body-ungated-rejected",
+      "rfc": "H",
+      "description": "RFC H: Phase 1 recurses into forEach bodies; an ungated T2 host inside a body fails with missing_owner_answer.",
+      "flow": {
+        "id": "body-t2-foreach",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "services",
+            "kind": "mock.const",
+            "config": {
+              "value": [
+                "cache",
+                "primary-db"
+              ]
+            }
+          },
+          {
+            "type": "forEach",
+            "id": "restart_all",
+            "over": "items",
+            "body": {
+              "nodes": [
+                {
+                  "type": "param",
+                  "id": "svc",
+                  "name": "item",
+                  "schemaId": "Any@1"
+                },
+                {
+                  "type": "host",
+                  "id": "restart",
+                  "kind": "service.restart"
+                }
+              ],
+              "edges": [
+                {
+                  "from": "svc",
+                  "to": "restart",
+                  "toPort": "service"
+                }
+              ],
+              "targets": [
+                "restart"
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "services",
+            "to": "restart_all",
+            "toPort": "items"
+          }
+        ],
+        "targets": [
+          "restart_all"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "missing_owner_answer"
+      }
+    },
+    {
+      "id": "50b-scope-param-cannot-carry-approval-into-body",
+      "rfc": "H",
+      "description": "RFC H: One outer approval forwarded through `scope` arrives in the body as a param; a param feeding an ownerAnswer port is decision_not_an_answer (no silent batch approval).",
+      "flow": {
+        "id": "body-t2-scope-approval",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "services",
+            "kind": "mock.const",
+            "config": {
+              "value": [
+                "cache",
+                "primary-db"
+              ]
+            }
+          },
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "forEach",
+            "id": "restart_all",
+            "over": "items",
+            "scope": [
+              "approval"
+            ],
+            "body": {
+              "nodes": [
+                {
+                  "type": "param",
+                  "id": "svc",
+                  "name": "item",
+                  "schemaId": "Any@1"
+                },
+                {
+                  "type": "param",
+                  "id": "ok",
+                  "name": "approval",
+                  "schemaId": "Approval@1"
+                },
+                {
+                  "type": "host",
+                  "id": "restart",
+                  "kind": "service.restart"
+                }
+              ],
+              "edges": [
+                {
+                  "from": "svc",
+                  "to": "restart",
+                  "toPort": "service"
+                },
+                {
+                  "from": "ok",
+                  "to": "restart",
+                  "toPort": "approval"
+                }
+              ],
+              "targets": [
+                "restart"
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "services",
+            "to": "restart_all",
+            "toPort": "items"
+          },
+          {
+            "from": "owner",
+            "to": "restart_all",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart_all"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "decision_not_an_answer"
+      }
+    },
+    {
+      "id": "50c-t2-in-repeat-body-ungated-rejected",
+      "rfc": "H",
+      "description": "RFC H: Phase 1 recurses into repeat bodies; an ungated T2 host inside a body fails with missing_owner_answer.",
+      "flow": {
+        "id": "body-t2-repeat",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "init",
+            "kind": "mock.const",
+            "config": {
+              "value": "cache"
+            }
+          },
+          {
+            "type": "repeat",
+            "id": "retry_restart",
+            "seed": "seed",
+            "maxTurns": 3,
+            "whileTrue": false,
+            "body": {
+              "nodes": [
+                {
+                  "type": "param",
+                  "id": "st",
+                  "name": "state",
+                  "schemaId": "Any@1"
+                },
+                {
+                  "type": "host",
+                  "id": "restart",
+                  "kind": "service.restart"
+                }
+              ],
+              "edges": [
+                {
+                  "from": "st",
+                  "to": "restart",
+                  "toPort": "service"
+                }
+              ],
+              "targets": [
+                "restart"
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "init",
+            "to": "retry_restart",
+            "toPort": "seed"
+          }
+        ],
+        "targets": [
+          "retry_restart"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "missing_owner_answer"
+      }
+    },
+    {
+      "id": "50d-callee-param-cannot-carry-approval",
+      "rfc": "H",
+      "description": "RFC H: A subflow cannot contain await (await_in_call), so its T2 host takes approval from a callee param. That is a non-await source: validating the caller with the resolver fails with decision_not_an_answer, even though the caller wires a real await into the call.",
+      "flow": {
+        "id": "call-t2-approval-param",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "call",
+            "id": "do_restart",
+            "flow": "sub.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "do_restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "do_restart"
+        ]
+      },
+      "subflows": {
+        "sub.restart": {
+          "id": "sub.restart",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "param",
+              "id": "ok",
+              "name": "approval",
+              "schemaId": "Approval@1"
+            },
+            {
+              "type": "host",
+              "id": "restart",
+              "kind": "service.restart"
+            }
+          ],
+          "edges": [
+            {
+              "from": "ok",
+              "to": "restart",
+              "toPort": "approval"
+            }
+          ],
+          "targets": [
+            "restart"
+          ]
+        }
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "decision_not_an_answer"
+      }
+    },
+    {
+      "id": "50e-callee-ungated-t2-rejected-from-caller",
+      "rfc": "H",
+      "description": "RFC H: An ungated T2 host inside a resolved callee makes the CALLER invalid with missing_owner_answer (a T0-looking call node cannot hide a T2 action).",
+      "flow": {
+        "id": "call-t2-ungated",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "call",
+            "id": "do_restart",
+            "flow": "sub.restart.ungated"
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "do_restart"
+        ]
+      },
+      "subflows": {
+        "sub.restart.ungated": {
+          "id": "sub.restart.ungated",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "host",
+              "id": "restart",
+              "kind": "service.restart"
+            }
+          ],
+          "edges": [],
+          "targets": [
+            "restart"
+          ]
+        }
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "missing_owner_answer"
+      }
+    },
+    {
+      "id": "51a-env-name-with-pipe-rejected",
+      "rfc": "I",
+      "description": "RFC I: An env name containing the preimage delimiter `|` (here imitating a |secrets: suffix) fails Phase 1 with invalid_env_name.",
+      "flow": {
+        "id": "env-name-pipe",
+        "version": 1,
+        "env": [
+          {
+            "name": "A|secrets:TOKEN",
+            "type": "Text",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "noop",
+            "expr": 1
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "noop"
+        ]
+      },
+      "env": {
+        "A|secrets:TOKEN": "x"
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "invalid_env_name",
+        "firstErrorCode": "invalid_env_name"
+      }
+    },
+    {
+      "id": "51b-env-name-with-comma-rejected",
+      "rfc": "I",
+      "description": "RFC I: An env name containing the list separator `,` (\"A,B\" would hash like two params A and B) fails Phase 1 with invalid_env_name.",
+      "flow": {
+        "id": "env-name-comma",
+        "version": 1,
+        "env": [
+          {
+            "name": "A,B",
+            "type": "Text",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "noop",
+            "expr": 1
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "noop"
+        ]
+      },
+      "env": {
+        "A,B": "x"
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "invalid_env_name"
+      }
+    },
+    {
+      "id": "51c-env-name-pattern-positive-control",
+      "rfc": "I",
+      "description": "RFC I positive control: names matching ^[A-Za-z_][A-Za-z0-9_.-]{0,63}$ stay valid and keep the existing |env: preimage form.",
+      "kind": "digestLegacy",
+      "flow": {
+        "id": "env-name-ok",
+        "version": 1,
+        "env": [
+          {
+            "name": "_region.v2-eu",
+            "type": "Text",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "noop",
+            "expr": 1
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "noop"
+        ]
+      },
+      "expect": {
+        "documentPreimageEndsWith": "|env:_region.v2-eu",
+        "documentPreimageNotContains": "|secrets:"
+      }
+    },
+    {
+      "id": "51d-deliver-because-is-jcs-encoded",
+      "rfc": "I",
+      "description": "RFC I: `because` is free text and may contain , : | =. It is interpolated as JCS(because) so it cannot imitate another deliver entry or suffix.",
+      "kind": "digestLegacy",
+      "flow": {
+        "id": "because-encoded",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "main",
+            "expr": {
+              "obj": {
+                "ok": true
+              }
+            }
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "main"
+        ],
+        "deliver": [
+          {
+            "node": "main",
+            "because": "x,other=sha256:00::|env:FAKE"
+          }
+        ]
+      },
+      "expect": {
+        "documentPreimageEndsWith": "::\"x,other=sha256:00::|env:FAKE\"",
+        "documentPreimageNotContains": "::x,other="
+      }
+    },
+    {
+      "id": "51e-deliver-because-delimiters-change-digest",
+      "rfc": "I",
+      "description": "RFC I: Two flows whose `because` texts differ only in delimiter characters MUST have different documentDigests.",
+      "kind": "digestPair",
+      "flowA": {
+        "id": "because-pair",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "main",
+            "expr": {
+              "obj": {
+                "ok": true
+              }
+            }
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "main"
+        ],
+        "deliver": [
+          {
+            "node": "main",
+            "because": "a:b"
+          }
+        ]
+      },
+      "flowB": {
+        "id": "because-pair",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "main",
+            "expr": {
+              "obj": {
+                "ok": true
+              }
+            }
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "main"
+        ],
+        "deliver": [
+          {
+            "node": "main",
+            "because": "a\":\"b"
+          }
+        ]
+      },
+      "expect": {
+        "digestsEqual": false
+      }
+    },
+    {
+      "id": "52a-trace-chain-vector-intermediates",
+      "description": "ADR-0006 (RFC J): Hash-chained trace vector with every intermediate eventPreimage, eventDigest, tracePreimage, and traceDigest verifiable by hand via printf | sha256sum.",
+      "kind": "traceChainVector",
+      "flow": {
+        "id": "chain-vector",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "a",
+            "expr": 10
+          },
+          {
+            "type": "expr",
+            "id": "b",
+            "expr": {
+              "+": [
+                {
+                  "var": "x"
+                },
+                5
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b",
+            "toPort": "x"
+          }
+        ],
+        "targets": [
+          "b"
+        ]
+      },
+      "expect": {
+        "documentDigest": "sha256:c8c40353c03ca2480c22a8092527764302364addfae6b093051b07a775e0c5c7",
+        "eventPreimages": [
+          "event|sha256:c8c40353c03ca2480c22a8092527764302364addfae6b093051b07a775e0c5c7|{\"kind\":\"expr\",\"nodeId\":\"a\",\"outcome\":{\"digest\":\"sha256:4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5\",\"kind\":\"Produced\",\"value\":10},\"path\":[0]}",
+          "event|sha256:4e108de93c3c7ae6bfa2e7c416f0ea5e1373f9490170fcf1bc0efb19456b33d8|{\"kind\":\"expr\",\"nodeId\":\"b\",\"outcome\":{\"digest\":\"sha256:e629fa6598d732768f7c726b4b621285f9c3b85303900aa912017db7617d8bdb\",\"kind\":\"Produced\",\"value\":15},\"path\":[1]}"
+        ],
+        "eventDigests": [
+          "sha256:4e108de93c3c7ae6bfa2e7c416f0ea5e1373f9490170fcf1bc0efb19456b33d8",
+          "sha256:7eb0a1a126f8b1a7dfa7f67e6d968d5165a5f77c2d3e6154d49406ce46896c81"
+        ],
+        "tracePreimage": "trace|sha256:7eb0a1a126f8b1a7dfa7f67e6d968d5165a5f77c2d3e6154d49406ce46896c81|{\"accounting\":{\"balanced\":true,\"dropped\":0,\"entered\":2,\"left\":2,\"reasons\":{}},\"documentDigest\":\"sha256:c8c40353c03ca2480c22a8092527764302364addfae6b093051b07a775e0c5c7\",\"findings\":[],\"flowId\":\"chain-vector\",\"locks\":{},\"outputsDigest\":\"sha256:45430106a9435c66e87171c45cffcca5bb3f0152a13bffebf22c5d3c82118ed6\",\"shortfalls\":[],\"version\":1}",
+        "traceDigest": "sha256:e2306b709c015d0a230abff6bc1ab61e5be5f7060aed2c51c0f57de5f17083ad"
+      }
+    },
+    {
+      "id": "52b-trace-chain-detects-removed-event",
+      "description": "ADR-0006 (RFC J): Removing an event from a stored trace fails verifyTrace and replayFlow with trace_chain_mismatch.",
+      "kind": "traceTamper",
+      "tamper": "removeFirstEvent",
+      "flow": {
+        "id": "chain-remove",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "a",
+            "expr": 1
+          },
+          {
+            "type": "expr",
+            "id": "b",
+            "expr": {
+              "+": [
+                {
+                  "var": "x"
+                },
+                2
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "a",
+            "to": "b",
+            "toPort": "x"
+          }
+        ],
+        "targets": [
+          "b"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "replayFailCode": "trace_chain_mismatch"
+      }
+    },
+    {
+      "id": "52c-trace-chain-detects-edited-skip-reason",
+      "description": "ADR-0006 (RFC J): Editing a Skipped reason in a stored trace fails verifyTrace and replayFlow with trace_chain_mismatch.",
+      "kind": "traceTamper",
+      "tamper": "editSkipReason",
+      "flow": {
+        "id": "chain-edit-skip",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "flag",
+            "expr": false
+          },
+          {
+            "type": "expr",
+            "id": "gated",
+            "expr": 42,
+            "ready": {
+              "==": [
+                {
+                  "var": "flag"
+                },
+                true
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "flag",
+            "to": "gated",
+            "toPort": "flag"
+          }
+        ],
+        "targets": [
+          "gated"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "replayFailCode": "trace_chain_mismatch"
+      }
+    },
+    {
+      "id": "52d-redaction-taint-replay-unverifiable",
+      "description": "ADR-0006 (RFC J): Secret flowing through an expr marks events tainted: true; offline replay without secrets classifies them unverifiable with digestMatch: true and outputsDigest: unverifiable.",
+      "kind": "taintReplay",
+      "env": {
+        "API_KEY": "sk-secret-52d"
+      },
+      "flow": {
+        "id": "taint-direct",
+        "version": 1,
+        "env": [
+          {
+            "name": "API_KEY",
+            "type": "Secret",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "param",
+            "id": "key",
+            "name": "API_KEY",
+            "schemaId": "Text@1"
+          },
+          {
+            "type": "expr",
+            "id": "hdr",
+            "expr": {
+              "cat": [
+                "Bearer ",
+                {
+                  "var": "k"
+                }
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "key",
+            "to": "hdr",
+            "toPort": "k"
+          }
+        ],
+        "targets": [
+          "hdr"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "taintedNodeIds": [
+          "key",
+          "hdr"
+        ],
+        "unverifiableNodeIds": [
+          "key",
+          "hdr"
+        ],
+        "verified": 0,
+        "unverifiable": 2,
+        "mismatched": 0,
+        "digestMatch": true,
+        "outputsDigest": "unverifiable"
+      }
+    },
+    {
+      "id": "52e-taint-transitive-closure",
+      "description": "ADR-0006 (RFC J): A node downstream of a tainted node whose own output contains no secret substring is still unverifiable via transitive taint closure, while an independent untainted branch remains verified.",
+      "kind": "taintReplay",
+      "env": {
+        "API_KEY": "sk-secret-52e"
+      },
+      "flow": {
+        "id": "taint-closure",
+        "version": 1,
+        "env": [
+          {
+            "name": "API_KEY",
+            "type": "Secret",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "param",
+            "id": "key",
+            "name": "API_KEY",
+            "schemaId": "Text@1"
+          },
+          {
+            "type": "expr",
+            "id": "derived_bool",
+            "expr": {
+              "!=": [
+                {
+                  "var": "k"
+                },
+                ""
+              ]
+            }
+          },
+          {
+            "type": "expr",
+            "id": "clean_branch",
+            "expr": 99
+          }
+        ],
+        "edges": [
+          {
+            "from": "key",
+            "to": "derived_bool",
+            "toPort": "k"
+          }
+        ],
+        "targets": [
+          "derived_bool",
+          "clean_branch"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "taintedNodeIds": [
+          "key"
+        ],
+        "unverifiableNodeIds": [
+          "key",
+          "derived_bool"
+        ],
+        "verified": 1,
+        "unverifiable": 2,
+        "mismatched": 0,
+        "digestMatch": true,
+        "outputsDigest": "unverifiable"
+      }
+    },
+    {
+      "id": "52f-resumed-chain-matches-events",
+      "description": "ADR-0006 (RFC J): Suspension.priorEvents carry no eventDigest, and the finalized resumed trace chain equals chainTraceEvents over the same final events.",
+      "kind": "resumedChainCheck",
+      "flow": {
+        "id": "chain-resume",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "probe",
+            "kind": "probe.http"
+          },
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "probe",
+            "to": "ask",
+            "toPort": "probe"
+          },
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "resumeAnswer": {
+        "approved": true,
+        "actor": "owner@mobile"
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok"
+      }
+    },
+    {
+      "id": "53a-authorize-resume-deny-keeps-resumable",
+      "description": "ADR-0007 (RFC K): authorizeResume returning decision: false fails with resume_not_authorized, executes zero downstream nodes, and leaves the Suspension resumable.",
+      "kind": "authzResume",
+      "scenario": "denyThenAllow",
+      "flow": {
+        "id": "authz-resume-deny",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "denyCode": "resume_not_authorized",
+        "allowStatus": "Ok"
+      }
+    },
+    {
+      "id": "53b-authorize-resume-records-approver-and-replays-without-hook",
+      "description": "ADR-0007 (RFC K): authorizeResume allow records approver metadata on the await TraceEvent, and replayFlow succeeds without supplying any authz hook.",
+      "kind": "authzResume",
+      "scenario": "allowAndReplay",
+      "flow": {
+        "id": "authz-resume-approver",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "approverSubjectId": "alice@viaalink",
+        "policyVersion": "cedar-v1"
+      }
+    },
+    {
+      "id": "53c-authorize-resume-channel-mismatch",
+      "description": "ADR-0007 (RFC K): authorizeResume returning a channel different from Suspension.awaiting fails with resume_channel_mismatch.",
+      "kind": "authzResume",
+      "scenario": "channelMismatch",
+      "flow": {
+        "id": "authz-channel-mismatch",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "failCode": "resume_channel_mismatch"
+      }
+    },
+    {
+      "id": "53d-authorize-call-deny-policy-denied",
+      "description": "ADR-0007 (RFC K): authorizeCall deny on a T1 host with onError: Skip yields Failed:policy_denied, downstream UpstreamFailed, and balanced accounting.",
+      "kind": "authzCall",
+      "flow": {
+        "id": "authz-call-deny",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "step1",
+            "kind": "mock.t1_versioned",
+            "onError": "Skip"
+          },
+          {
+            "type": "expr",
+            "id": "step2",
+            "expr": {
+              "var": "v"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "step1",
+            "to": "step2",
+            "toPort": "v"
+          }
+        ],
+        "targets": [
+          "step2"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Partial",
+        "failCode": "policy_denied",
+        "downstreamSkip": "UpstreamFailed"
+      }
+    },
+    {
+      "id": "54a-suspension-gates-static-config",
+      "description": "ADR-0007 (RFC L): Static config on a gated T2 consumer appears in Suspension.gates with dynamic: false and shape(nodeId).",
+      "kind": "suspensionGates",
+      "flow": {
+        "id": "gates-static",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "gateNodeId": "restart",
+        "dynamic": false,
+        "config": {
+          "service": "cache"
+        }
+      }
+    },
+    {
+      "id": "54b-suspension-gates-pinned-config-expr-resolved",
+      "description": "ADR-0007 (RFC L): When all non-await inputs of a gated node are pinned at suspension time, configExpr is evaluated and stored in Suspension.gates.config with dynamic: false.",
+      "kind": "suspensionGates",
+      "flow": {
+        "id": "gates-resolved",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "target_svc",
+            "expr": "billing-db"
+          },
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval",
+            "after": [
+              "target_svc"
+            ]
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "configExpr": {
+              "service": {
+                "var": "service"
+              }
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "target_svc",
+            "to": "restart",
+            "toPort": "service"
+          },
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "gateNodeId": "restart",
+        "dynamic": false,
+        "config": {
+          "service": "billing-db"
+        }
+      }
+    },
+    {
+      "id": "54c-suspension-gates-unpinned-input-dynamic-true",
+      "description": "ADR-0007 (RFC L): When a gated node depends on a not-yet-run node at suspension time, Suspension.gates marks dynamic: true.",
+      "kind": "suspensionGates",
+      "flow": {
+        "id": "gates-dynamic",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval"
+          },
+          {
+            "type": "expr",
+            "id": "late_svc",
+            "expr": "payments-api",
+            "after": [
+              "ask"
+            ]
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "configExpr": {
+              "service": {
+                "var": "service"
+              }
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "late_svc",
+            "to": "restart",
+            "toPort": "service"
+          },
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "gateNodeId": "restart",
+        "dynamic": true
+      }
+    },
+    {
+      "id": "55a-executor-version-recorded-in-trace",
+      "description": "ADR-0007 (RFC M): ExecutorDescriptor.version is copied into TraceEvent.executor.version alongside executor-returned model metadata.",
+      "kind": "executorIdentity",
+      "tamperModel": false,
+      "flow": {
+        "id": "exec-version",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "call",
+            "kind": "mock.t1_versioned"
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "call"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "version": "2.3.1",
+        "model": "qwen2.5-7b-instruct"
+      }
+    },
+    {
+      "id": "55b-tampering-executor-model-breaks-trace-chain",
+      "description": "ADR-0007 (RFC M + ADR-0006): Editing TraceEvent.executor.model in a stored trace fails verifyTrace and replayFlow with trace_chain_mismatch.",
+      "kind": "executorIdentity",
+      "tamperModel": true,
+      "flow": {
+        "id": "exec-model-tamper",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "call",
+            "kind": "mock.t1_versioned"
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "call"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "replayFailCode": "trace_chain_mismatch"
+      }
+    },
+    {
+      "id": "56a-ready-true-cannot-replace-missing-approval",
+      "group": "critical-1",
+      "description": "A gated host needs a bound { approved: true } from a human await (or a covering grant) BEFORE `ready` is evaluated. Here the await is skipped by its own `ready: false`, so no approval is bound; `ready: true` on the T2 host MUST NOT let it run.",
+      "flow": {
+        "id": "ready-bypass",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1",
+            "ready": false
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "ready": true
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Partial",
+        "nodeOutcomes": {
+          "owner": "Skipped:PredicateFalse",
+          "restart": "Skipped:UpstreamSkipped"
+        },
+        "executedNodeIds": [],
+        "executorCallCounts": {
+          "service.restart": 0
+        },
+        "accountingBalanced": true
+      }
+    },
+    {
+      "id": "56b-ready-true-cannot-replace-missing-approval-raised-trust",
+      "group": "critical-1",
+      "description": "Same rule under the trust floor: a T0 kind raised to T2 by node.trust is gated at run time too. notify.log's `approval` port is not an ownerAnswer port, so Phase 1 MUST reject with missing_owner_answer rather than rely on the run-time check.",
+      "flow": {
+        "id": "ready-bypass-raised",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1",
+            "ready": false
+          },
+          {
+            "type": "host",
+            "id": "note",
+            "kind": "notify.log",
+            "trust": "T2",
+            "ready": true
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "note",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "note"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "missing_owner_answer"
+      }
+    },
+    {
+      "id": "56c-sibling-host-in-await-level-runs-once",
+      "group": "critical-2",
+      "kind": "levelSuspension",
+      "description": "The Suspension is built after every non-await node of the level has settled. A host in the same level as the await runs exactly once across run + resume, and its Produced event is in Suspension.priorEvents.",
+      "flow": {
+        "id": "sibling-once",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "side_probe",
+            "kind": "probe.http"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          },
+          {
+            "from": "side_probe",
+            "to": "restart",
+            "toPort": "service"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "resumeSequence": [
+        {
+          "answer": {
+            "approved": true
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "steps": [
+          {
+            "status": "Suspended",
+            "atNodeId": "ask",
+            "priorEventNodeIds": [
+              "side_probe"
+            ]
+          },
+          {
+            "status": "Ok"
+          }
+        ],
+        "executorCallCounts": {
+          "probe.http": 1,
+          "service.restart": 1
+        }
+      }
+    },
+    {
+      "id": "56d-two-awaits-same-level-asked-in-declaration-order",
+      "group": "critical-2 / ordering",
+      "kind": "levelSuspension",
+      "description": "Two awaits in one level are asked one at a time, in plan order. Within a level, plan order is declaration order in FlowDefinition.nodes, NOT lexical id order: `ask_b` is declared first and is asked first.",
+      "flow": {
+        "id": "two-awaits-order",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask_b",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "await",
+            "id": "ask_a",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "expr",
+            "id": "done",
+            "expr": {
+              "obj": {
+                "a": {
+                  "var": "a.approved"
+                },
+                "b": {
+                  "var": "b.approved"
+                }
+              }
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask_a",
+            "to": "done",
+            "toPort": "a"
+          },
+          {
+            "from": "ask_b",
+            "to": "done",
+            "toPort": "b"
+          }
+        ],
+        "targets": [
+          "done"
+        ]
+      },
+      "resumeSequence": [
+        {
+          "answer": {
+            "approved": true
+          }
+        },
+        {
+          "answer": {
+            "approved": false
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "steps": [
+          {
+            "status": "Suspended",
+            "atNodeId": "ask_b",
+            "priorEventNodeIds": []
+          },
+          {
+            "status": "Suspended",
+            "atNodeId": "ask_a",
+            "priorEventNodeIds": [
+              "ask_b"
+            ]
+          },
+          {
+            "status": "Ok",
+            "outputs": {
+              "done": {
+                "a": false,
+                "b": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "56e-deferred-await-leaves-no-event-in-first-suspension",
+      "group": "critical-2 / ordering",
+      "kind": "levelSuspension",
+      "description": "A deferred await has no outcome and no TraceEvent in the first Suspension. A stored Suspension that carries a priorEvent for the deferred await (digest recomputed by the attacker) is refused.",
+      "flow": {
+        "id": "two-awaits-forged",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask1",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "await",
+            "id": "ask2",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "expr",
+            "id": "done",
+            "expr": {
+              "and": [
+                {
+                  "var": "a.approved"
+                },
+                {
+                  "var": "b.approved"
+                }
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask1",
+            "to": "done",
+            "toPort": "a"
+          },
+          {
+            "from": "ask2",
+            "to": "done",
+            "toPort": "b"
+          }
+        ],
+        "targets": [
+          "done"
+        ]
+      },
+      "tamper": {
+        "op": "appendPriorEvent",
+        "event": {
+          "path": [
+            1
+          ],
+          "nodeId": "ask2",
+          "kind": "await",
+          "outcome": {
+            "kind": "Produced",
+            "value": {
+              "approved": true
+            }
+          }
+        },
+        "recomputeSuspensionDigest": true
+      },
+      "resumeSequence": [
+        {
+          "answer": {
+            "approved": true
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "steps": [
+          {
+            "status": "Suspended",
+            "atNodeId": "ask1"
+          },
+          {
+            "status": "Failed",
+            "code": "suspension_tampered"
+          }
+        ]
+      }
+    },
+    {
+      "id": "56f-missing-registry-fails-closed",
+      "group": "critical-3",
+      "description": "With no registry supplied, every host kind is unregistered and Phase 1 fails with unknown_kind. The harness MUST call validate/run with the registry argument omitted, not with an empty object.",
+      "registry": "omitted",
+      "flow": {
+        "id": "no-registry",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "unknown_kind",
+        "executorCallCounts": {
+          "service.restart": 0
+        }
+      }
+    },
+    {
+      "id": "56g-empty-registry-fails-closed",
+      "group": "critical-3",
+      "description": "An empty registry behaves the same as an omitted one.",
+      "registry": {},
+      "flow": {
+        "id": "empty-registry",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "unknown_kind"
+      }
+    },
+    {
+      "id": "56h-allow-unregistered-hosts-is-lint-only",
+      "group": "critical-3",
+      "description": "`allowUnregisteredHosts: true` is for offline linting. validate() may return valid, but run() MUST still refuse a flow whose host kinds are not in the registry.",
+      "registry": "omitted",
+      "validateOptions": {
+        "allowUnregisteredHosts": true
+      },
+      "flow": {
+        "id": "lint-only",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "runStatus": "Failed",
+        "runFailCode": "unknown_kind",
+        "executorCallCounts": {
+          "service.restart": 0
+        }
+      }
+    },
+    {
+      "id": "57a-suspension-hmac-vector",
+      "group": "critical-4",
+      "kind": "suspensionHmacVector",
+      "description": "Signature preimage is the UTF-8 bytes of the suspensionDigest string, including the `sha256:` prefix. Value format is `hmac-sha256:` + lowercase hex. Computed with Python hmac/hashlib, independent of runrail-ts.",
+      "input": {
+        "suspensionDigest": "sha256:abababababababababababababababababababababababababababababababab",
+        "secretUtf8": "conformance-fixture-key"
+      },
+      "expect": {
+        "signature": {
+          "alg": "hmac-sha256",
+          "value": "hmac-sha256:53f9c00e7fdbf160723711a5672f1e8f48cd52857cbb276c66fc65ff2b374201"
+        }
+      }
+    },
+    {
+      "id": "57b-pins-edited-digest-stale",
+      "group": "critical-4",
+      "kind": "suspensionTamper",
+      "description": "A pin is added to the stored Suspension without recomputing suspensionDigest.",
+      "flow": {
+        "id": "pins-edited-digest-stale",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "tamper": {
+        "op": "setPin",
+        "name": "injected",
+        "value": "evil"
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "suspension_tampered",
+        "executorCallCounts": {
+          "service.restart": 0
+        },
+        "suspensionStaysResumable": true
+      }
+    },
+    {
+      "id": "57c-pins-edited-digest-recomputed",
+      "group": "critical-4",
+      "kind": "suspensionTamper",
+      "description": "The attacker edits a pin AND recomputes the unkeyed suspensionDigest. Only the HMAC catches this; it is the case that shows the plain digest is not a security control.",
+      "flow": {
+        "id": "pins-edited-digest-recomputed",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "tamper": {
+        "op": "setPin",
+        "name": "service",
+        "value": "primary-db",
+        "recomputeSuspensionDigest": true
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "suspension_tampered",
+        "executorCallCounts": {
+          "service.restart": 0
+        },
+        "suspensionStaysResumable": true
+      }
+    },
+    {
+      "id": "57d-signature-removed",
+      "group": "critical-4",
+      "kind": "suspensionTamper",
+      "description": "The signature object is deleted from a Suspension that was written with a secret; resuming with the secret MUST fail rather than fall back to the unkeyed digest.",
+      "flow": {
+        "id": "signature-removed",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "tamper": {
+        "op": "deleteSignature"
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "suspension_tampered",
+        "executorCallCounts": {
+          "service.restart": 0
+        },
+        "suspensionStaysResumable": true
+      }
+    },
+    {
+      "id": "57e-wrong-key",
+      "group": "critical-4",
+      "kind": "suspensionTamper",
+      "description": "Untampered Suspension resumed with a different host secret.",
+      "flow": {
+        "id": "wrong-key",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "tamper": {
+        "op": "none"
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "suspension_tampered",
+        "executorCallCounts": {
+          "service.restart": 0
+        },
+        "suspensionStaysResumable": true
+      },
+      "resumeSuspensionSecret": "wrong-key"
+    },
+    {
+      "id": "57f-at-node-retargeted",
+      "group": "critical-4",
+      "kind": "suspensionTamper",
+      "description": "atNodeId is pointed at a node that is not an await (digest recomputed, re-signed by the harness so only the structural check can catch it).",
+      "flow": {
+        "id": "at-node-retargeted",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "tamper": {
+        "op": "setAtNodeId",
+        "value": "restart",
+        "recomputeSuspensionDigest": true,
+        "resign": true
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "invalid_suspension",
+        "executorCallCounts": {
+          "service.restart": 0
+        },
+        "suspensionStaysResumable": true
+      }
+    },
+    {
+      "id": "57g-forged-prior-event-for-later-level",
+      "group": "critical-4",
+      "kind": "suspensionTamper",
+      "description": "A Produced event for the gated node itself is appended to priorEvents (digest recomputed, re-signed). priorEvents may only hold nodes of earlier levels or settled siblings of the await.",
+      "flow": {
+        "id": "forged-prior-event-for-later-level",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "tamper": {
+        "op": "appendPriorEvent",
+        "event": {
+          "path": [
+            1
+          ],
+          "nodeId": "restart",
+          "kind": "service.restart",
+          "outcome": {
+            "kind": "Produced",
+            "value": {
+              "hacked": true
+            }
+          }
+        },
+        "recomputeSuspensionDigest": true,
+        "resign": true
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "suspension_tampered",
+        "executorCallCounts": {
+          "service.restart": 0
+        },
+        "suspensionStaysResumable": true
+      }
+    },
+    {
+      "id": "57h-gated-resume-without-authentication-refused",
+      "group": "NEW RULE R1b-1",
+      "kind": "suspensionTamper",
+      "description": "NEW. If any node still to run after the await has effective trust T2 or T3 and no covering grant, resume() without `suspensionSecret` or `verifySuspension` fails with suspension_unauthenticated. The untampered Suspension stays resumable once a verifier is supplied.",
+      "flow": {
+        "id": "gated-unauthenticated",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "tamper": {
+        "op": "none"
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "suspension_unauthenticated",
+        "executorCallCounts": {
+          "service.restart": 0
+        },
+        "suspensionStaysResumable": true
+      },
+      "resumeSuspensionSecret": null
+    },
+    {
+      "id": "57i-ungated-resume-without-authentication-allowed",
+      "group": "NEW RULE R1b-1",
+      "kind": "suspensionTamper",
+      "description": "Negative control: an await that feeds only T0/T1 work resumes without a secret. The unkeyed digest still detects accidental corruption.",
+      "flow": {
+        "id": "ungated-unauthenticated",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "note",
+            "kind": "notify.log"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "note",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "note"
+        ]
+      },
+      "suspensionSecret": null,
+      "tamper": {
+        "op": "none"
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Ok",
+        "executorCallCounts": {
+          "notify.log": 1
+        }
+      }
+    },
+    {
+      "id": "57j-verify-suspension-hook-false-refused",
+      "group": "critical-4",
+      "kind": "suspensionTamper",
+      "description": "A host `verifySuspension` hook that returns false refuses the resume even when digest and HMAC are valid. The harness supplies a hook fixed to the value in `verifySuspensionReturns`.",
+      "flow": {
+        "id": "verify-hook-false",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "verifySuspensionReturns": false,
+      "tamper": {
+        "op": "none"
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "suspension_tampered",
+        "executorCallCounts": {
+          "service.restart": 0
+        }
+      }
+    },
+    {
+      "id": "58a-retries-on-gated-host-rejected",
+      "group": "NEW RULE R1b-2",
+      "description": "NEW. `retries` > 0 on a host with effective trust T2/T3 fails Phase 1 with retry_on_gated_action unless the descriptor declares `idempotent: true`. One approval covers one attempt.",
+      "flow": {
+        "id": "retry-gated",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "retries": 2,
+            "retryDelayMs": 0
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "retry_on_gated_action"
+      }
+    },
+    {
+      "id": "58b-retries-on-raised-trust-rejected",
+      "group": "NEW RULE R1b-2",
+      "description": "The rule uses effective trust: mock.t2_action is T2 by descriptor; here a T3 node.trust and retries: 1 are still rejected (no downgrade path through the node).",
+      "flow": {
+        "id": "retry-raised",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "act",
+            "kind": "mock.t2_action",
+            "trust": "T3",
+            "retries": 1
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "act",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "act"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "retry_on_gated_action"
+      }
+    },
+    {
+      "id": "58c-retries-on-idempotent-gated-host-accepted",
+      "group": "NEW RULE R1b-2",
+      "description": "A gated kind whose descriptor declares `idempotent: true` may be retried. Needs the new fixture mock.t2_idempotent (see newSurface).",
+      "flow": {
+        "id": "retry-idempotent",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "act",
+            "kind": "mock.t2_idempotent",
+            "retries": 2
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "act",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "act"
+        ]
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "initialStatus": "Suspended",
+        "resumedStatus": "Ok",
+        "executorCallCounts": {
+          "mock.t2_idempotent": 1
+        }
+      }
+    },
+    {
+      "id": "58d-retries-zero-on-gated-host-accepted",
+      "group": "NEW RULE R1b-2",
+      "description": "Positive control: an explicit `retries: 0` on a gated host is valid.",
+      "flow": {
+        "id": "retry-zero",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "retries": 0
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "initialStatus": "Suspended"
+      }
+    },
+    {
+      "id": "58e-retries-on-ungated-host-still-run",
+      "group": "NEW RULE R1b-2",
+      "description": "Positive control: retries are unchanged for T0/T1. mock.fail fails every attempt, so it is called 1 + retries times.",
+      "flow": {
+        "id": "retry-ungated",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "flaky",
+            "kind": "mock.fail",
+            "retries": 2,
+            "retryDelayMs": 0
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "flaky"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "nodeOutcomes": {
+          "flaky": "Failed"
+        },
+        "executorCallCounts": {
+          "mock.fail": 3
+        }
+      }
+    },
+    {
+      "id": "58f-timeout-on-gated-host-is-not-retried",
+      "group": "NEW RULE R1b-2",
+      "description": "A gated, non-idempotent host that exceeds timeoutMs settles as Failed after one call; the engine does not start a second attempt because none is permitted. Needs fixture mock.t2_slow (sleeps config.ms, ignores the AbortSignal).",
+      "flow": {
+        "id": "timeout-gated",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "act",
+            "kind": "mock.t2_slow",
+            "config": {
+              "ms": 40
+            },
+            "timeoutMs": 5
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "act",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "act"
+        ]
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "initialStatus": "Suspended",
+        "resumedStatus": "Failed",
+        "nodeOutcomes": {
+          "act": "Failed"
+        },
+        "executorCallCounts": {
+          "mock.t2_slow": 1
+        }
+      }
+    },
+    {
+      "id": "59a-secret-schema-param-is-redacted",
+      "group": "Secret@1 params",
+      "kind": "secretRedactionCheck",
+      "description": "A `param` node with schemaId Secret@1 is a secret even when FlowDefinition.env does not declare it. Its value, supplied through run params, is redacted in the Trace and in Failed.message.",
+      "flow": {
+        "id": "secret-param-redact",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "param",
+            "id": "tok",
+            "name": "TOKEN",
+            "schemaId": "Secret@1"
+          },
+          {
+            "type": "host",
+            "id": "boom",
+            "kind": "mock.echo_fail_secret"
+          }
+        ],
+        "edges": [
+          {
+            "from": "tok",
+            "to": "boom",
+            "toPort": "header"
+          }
+        ],
+        "targets": [
+          "boom"
+        ]
+      },
+      "params": {
+        "TOKEN": "sk_param_3f9a1c7e5b2d8046"
+      },
+      "expect": {
+        "status": "Failed",
+        "mustNotContain": "sk_param_3f9a1c7e5b2d8046",
+        "mustContain": "[REDACTED:Secret]"
+      }
+    },
+    {
+      "id": "59b-secret-schema-param-redacted-in-suspension",
+      "group": "Secret@1 params",
+      "description": "The same convention holds across suspend/resume: the stored Suspension never contains the value, and the consumer after the await receives the live value re-bound from params.",
+      "flow": {
+        "id": "secret-param-suspend",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "param",
+            "id": "tok",
+            "name": "TOKEN",
+            "schemaId": "Secret@1"
+          },
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "use",
+            "kind": "mock.secret_consumer"
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "use",
+            "toPort": "approval"
+          },
+          {
+            "from": "tok",
+            "to": "use",
+            "toPort": "secret"
+          }
+        ],
+        "targets": [
+          "use"
+        ]
+      },
+      "params": {
+        "TOKEN": "sk-live-rebind-secret"
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "initialStatus": "Suspended",
+        "suspensionRedactedSecret": "sk-live-rebind-secret",
+        "verifyResumeSecretRebind": true,
+        "resumedStatus": "Ok"
+      }
+    },
+    {
+      "id": "59c-secret-param-rebound-to-different-value-refused",
+      "group": "Secret@1 params",
+      "kind": "suspendResume",
+      "description": "Resuming with a different value for a Secret@1 param than the one the run started with fails with secret_rebind_mismatch; the gated consumer is not called. The stored Suspension MUST NOT contain the value itself.",
+      "flow": {
+        "id": "secret-param-swap",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "param",
+            "id": "tok",
+            "name": "TOKEN",
+            "schemaId": "Secret@1"
+          },
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "use",
+            "kind": "mock.secret_consumer"
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "use",
+            "toPort": "approval"
+          },
+          {
+            "from": "tok",
+            "to": "use",
+            "toPort": "secret"
+          }
+        ],
+        "targets": [
+          "use"
+        ]
+      },
+      "params": {
+        "TOKEN": "sk-live-rebind-secret"
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "resumeWith": {
+        "resumeAnswer": {
+          "approved": true
+        },
+        "params": {
+          "TOKEN": "sk-attacker-swapped"
+        }
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "secret_rebind_mismatch",
+        "executedNodeIds": [],
+        "executorCallCounts": {
+          "mock.secret_consumer": 0
+        }
+      }
+    },
+    {
+      "id": "59d-secret-schema-param-changes-digest",
+      "group": "Secret@1 params",
+      "kind": "digestPair",
+      "description": "Changing a param's schemaId between Text@1 and Secret@1 changes documentDigest, so an approval for one flow is never valid for the other.",
+      "flowA": {
+        "id": "secret-param-digest",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "param",
+            "id": "tok",
+            "name": "TOKEN",
+            "schemaId": "Secret@1"
+          },
+          {
+            "type": "host",
+            "id": "p",
+            "kind": "probe.http"
+          }
+        ],
+        "edges": [
+          {
+            "from": "tok",
+            "to": "p",
+            "toPort": "url"
+          }
+        ],
+        "targets": [
+          "p"
+        ]
+      },
+      "flowB": {
+        "id": "secret-param-digest",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "param",
+            "id": "tok",
+            "name": "TOKEN",
+            "schemaId": "Text@1"
+          },
+          {
+            "type": "host",
+            "id": "p",
+            "kind": "probe.http"
+          }
+        ],
+        "edges": [
+          {
+            "from": "tok",
+            "to": "p",
+            "toPort": "url"
+          }
+        ],
+        "targets": [
+          "p"
+        ]
+      },
+      "expect": {
+        "digestsEqual": false
+      }
+    },
+    {
+      "id": "60a-second-resume-of-same-suspension-refused",
+      "group": "R1c-1 single-use suspension",
+      "kind": "suspensionReuse",
+      "description": "The same signed Suspension is resumed twice with the same valid answer. The first resume runs the gated action; the second fails with suspension_already_used and runs nothing.",
+      "flow": {
+        "id": "reuse-twice",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "consumeSuspension": "memory",
+      "resumeSteps": [
+        {
+          "answer": {
+            "approved": true
+          }
+        },
+        {
+          "answer": {
+            "approved": true
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "steps": [
+          {
+            "status": "Ok"
+          },
+          {
+            "status": "Failed",
+            "code": "suspension_already_used"
+          }
+        ],
+        "executorCallCounts": {
+          "service.restart": 1
+        },
+        "consumeCalls": 2
+      }
+    },
+    {
+      "id": "60b-gated-resume-without-consume-hook-refused",
+      "group": "R1c-1 single-use suspension",
+      "kind": "suspensionReuse",
+      "description": "A resume with an unsettled T2/T3 action and no consumeSuspension hook fails with suspension_consume_required. The Suspension stays resumable once the hook is supplied.",
+      "flow": {
+        "id": "consume-required",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "consumeSuspension": "memory",
+      "resumeSteps": [
+        {
+          "answer": {
+            "approved": true
+          },
+          "consumeSuspension": null
+        },
+        {
+          "answer": {
+            "approved": true
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "steps": [
+          {
+            "status": "Failed",
+            "code": "suspension_consume_required"
+          },
+          {
+            "status": "Ok"
+          }
+        ],
+        "executorCallCounts": {
+          "service.restart": 1
+        },
+        "consumeCalls": 1
+      }
+    },
+    {
+      "id": "60c-ungated-resume-without-consume-hook-allowed",
+      "group": "R1c-1 single-use suspension",
+      "kind": "suspensionReuse",
+      "description": "Negative control: an await that unlocks only T0/T1 work resumes without the hook.",
+      "flow": {
+        "id": "consume-not-required",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "note",
+            "kind": "notify.log"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "note",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "note"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "consumeSuspension": null,
+      "resumeSteps": [
+        {
+          "answer": {
+            "approved": true
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "steps": [
+          {
+            "status": "Ok"
+          }
+        ],
+        "executorCallCounts": {
+          "notify.log": 1
+        },
+        "consumeCalls": 0
+      }
+    },
+    {
+      "id": "60d-denial-consumes-the-suspension",
+      "group": "R1c-1 single-use suspension",
+      "kind": "suspensionReuse",
+      "description": "A valid { approved: false } is an answer and spends the Suspension. A later resume of the same Suspension with { approved: true } is refused, so a denial cannot be overturned by replay.",
+      "flow": {
+        "id": "denial-consumes",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "consumeSuspension": "memory",
+      "resumeSteps": [
+        {
+          "answer": {
+            "approved": false
+          }
+        },
+        {
+          "answer": {
+            "approved": true
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "steps": [
+          {
+            "status": "Partial",
+            "nodeOutcomes": {
+              "restart": "Skipped:OwnerDenied"
+            }
+          },
+          {
+            "status": "Failed",
+            "code": "suspension_already_used"
+          }
+        ],
+        "executorCallCounts": {
+          "service.restart": 0
+        },
+        "consumeCalls": 2
+      }
+    },
+    {
+      "id": "60e-refused-resume-does-not-consume",
+      "group": "R1c-1 single-use suspension",
+      "kind": "suspensionReuse",
+      "description": "consumeSuspension is the last check before the first node runs. A resume refused for any earlier reason (here invalid_owner_answer) does not call the hook, and the Suspension is still usable.",
+      "flow": {
+        "id": "refusal-keeps",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "consumeSuspension": "memory",
+      "resumeSteps": [
+        {
+          "answer": {
+            "ok": true
+          }
+        },
+        {
+          "answer": {
+            "approved": true
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "steps": [
+          {
+            "status": "Failed",
+            "code": "invalid_owner_answer"
+          },
+          {
+            "status": "Ok"
+          }
+        ],
+        "executorCallCounts": {
+          "service.restart": 1
+        },
+        "consumeCalls": 1
+      }
+    },
+    {
+      "id": "60f-consume-hook-throws-fails-closed",
+      "group": "R1c-1 single-use suspension",
+      "kind": "suspensionReuse",
+      "description": "A hook that throws fails the resume with suspension_consume_failed, a different code from a replay, and runs nothing.",
+      "flow": {
+        "id": "consume-throws",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "consumeSuspension": "throws",
+      "resumeSteps": [
+        {
+          "answer": {
+            "approved": true
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "steps": [
+          {
+            "status": "Failed",
+            "code": "suspension_consume_failed"
+          }
+        ],
+        "executorCallCounts": {
+          "service.restart": 0
+        }
+      }
+    },
+    {
+      "id": "60g-concurrent-resumes-run-once",
+      "group": "R1c-1 single-use suspension",
+      "kind": "suspensionReuse",
+      "description": "Two resumes of one Suspension started together: exactly one returns Ok, the other suspension_already_used. The fixture hook is an atomic check-and-set; this case exists so a port cannot implement 'check, then run, then mark'.",
+      "flow": {
+        "id": "consume-race",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "consumeSuspension": "memory",
+      "resumeSteps": [
+        {
+          "concurrent": [
+            {
+              "answer": {
+                "approved": true
+              }
+            },
+            {
+              "answer": {
+                "approved": true
+              }
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "concurrentStatuses": {
+          "Ok": 1,
+          "Failed:suspension_already_used": 1
+        },
+        "executorCallCounts": {
+          "service.restart": 1
+        }
+      }
+    },
+    {
+      "id": "60h-suspension-id-is-covered-by-digest-and-hmac",
+      "group": "R1c-1 single-use suspension",
+      "kind": "suspensionTamper",
+      "description": "Changing suspensionId to dodge the consumed-id store, with the unkeyed digest recomputed, is caught by the HMAC.",
+      "flow": {
+        "id": "id-swap",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "consumeSuspension": "memory",
+      "tamper": {
+        "op": "setSuspensionId",
+        "value": "susp-attacker-0001",
+        "recomputeSuspensionDigest": true
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "suspension_tampered",
+        "executorCallCounts": {
+          "service.restart": 0
+        },
+        "consumeCalls": 0,
+        "suspensionStaysResumable": true
+      }
+    },
+    {
+      "id": "60i-suspension-id-from-host-and-recorded-in-trace",
+      "group": "R1c-1 single-use suspension",
+      "kind": "levelSuspension",
+      "description": "suspensionId comes from the host's newSuspensionId option (the harness returns the listed ids in order). Each Suspension gets a fresh id, and after resume the await's TraceEvent records the id of the Suspension that was consumed.",
+      "flow": {
+        "id": "id-source",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask1",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "await",
+            "id": "ask2",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask1",
+            "to": "restart",
+            "toPort": "approval"
+          },
+          {
+            "from": "ask2",
+            "to": "restart",
+            "toPort": "service"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "consumeSuspension": "memory",
+      "suspensionIds": [
+        "susp-fixture-0001",
+        "susp-fixture-0002"
+      ],
+      "resumeSequence": [
+        {
+          "answer": {
+            "approved": true
+          }
+        },
+        {
+          "answer": {
+            "approved": true
+          }
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "steps": [
+          {
+            "status": "Suspended",
+            "atNodeId": "ask1",
+            "suspensionId": "susp-fixture-0001"
+          },
+          {
+            "status": "Suspended",
+            "atNodeId": "ask2",
+            "suspensionId": "susp-fixture-0002"
+          },
+          {
+            "status": "Ok"
+          }
+        ],
+        "traceEventSuspensionIds": {
+          "ask1": "susp-fixture-0001",
+          "ask2": "susp-fixture-0002"
+        },
+        "executorCallCounts": {
+          "service.restart": 1
+        }
+      }
+    },
+    {
+      "id": "61a-gated-run-without-key-fails-before-any-executor",
+      "group": "R1c-2 fail-fast configuration check",
+      "description": "A first run (not a resume) whose plan has an await with an ungranted T2/T3 action at a later level, and neither suspensionSecret nor verifySuspension, fails with suspension_unauthenticated before any executor is called. side_probe shares the await's level and must not run.",
+      "flow": {
+        "id": "failfast-key",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "side_probe",
+            "kind": "probe.http"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          },
+          {
+            "from": "side_probe",
+            "to": "restart",
+            "toPort": "service"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": null,
+      "consumeSuspension": "memory",
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "code": "suspension_unauthenticated",
+        "executorCallCounts": {
+          "probe.http": 0,
+          "service.restart": 0
+        }
+      }
+    },
+    {
+      "id": "61b-gated-run-without-consume-hook-fails-before-any-executor",
+      "group": "R1c-2 fail-fast configuration check",
+      "description": "Same check for the single-use hook: key present, no consumeSuspension, fails with suspension_consume_required before any executor is called.",
+      "flow": {
+        "id": "failfast-consume",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "side_probe",
+            "kind": "probe.http"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          },
+          {
+            "from": "side_probe",
+            "to": "restart",
+            "toPort": "service"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "consumeSuspension": null,
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "code": "suspension_consume_required",
+        "executorCallCounts": {
+          "probe.http": 0,
+          "service.restart": 0
+        }
+      }
+    },
+    {
+      "id": "61c-ungated-run-without-key-or-hook-suspends",
+      "group": "R1c-2 fail-fast configuration check",
+      "description": "Negative control: an await that unlocks only T0/T1 work suspends normally with neither a key nor the hook.",
+      "flow": {
+        "id": "failfast-control",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "note",
+            "kind": "notify.log"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "note",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "note"
+        ]
+      },
+      "suspensionSecret": null,
+      "consumeSuspension": null,
+      "expect": {
+        "valid": true,
+        "status": "Suspended",
+        "atNodeId": "ask"
+      }
+    },
+    {
+      "id": "61d-missing-key-reported-before-missing-hook",
+      "group": "R1c-2 fail-fast configuration check",
+      "description": "With neither key nor hook, the reported code is suspension_unauthenticated (authentication is checked before single-use).",
+      "flow": {
+        "id": "failfast-order",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "side_probe",
+            "kind": "probe.http"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart"
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          },
+          {
+            "from": "side_probe",
+            "to": "restart",
+            "toPort": "service"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": null,
+      "consumeSuspension": null,
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "code": "suspension_unauthenticated",
+        "executorCallCounts": {
+          "probe.http": 0,
+          "service.restart": 0
+        }
+      }
+    },
+    {
+      "id": "62a-runtime-retry-cap-under-skip-validation",
+      "group": "R1c-3 run-time retry guard",
+      "description": "Phase 1 rejects retries on a gated non-idempotent host (58a). When validation is skipped, the engine still makes one attempt only. mock.t2_slow sleeps past timeoutMs and ignores the AbortSignal.",
+      "flow": {
+        "id": "retry-cap",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "act",
+            "kind": "mock.t2_slow",
+            "config": {
+              "ms": 40
+            },
+            "timeoutMs": 5,
+            "retries": 2,
+            "retryDelayMs": 0
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "act",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "act"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "consumeSuspension": "memory",
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "retry_on_gated_action",
+        "planAndRunEvenIfInvalid": true,
+        "initialStatus": "Suspended",
+        "resumedStatus": "Failed",
+        "nodeOutcomes": {
+          "act": "Failed"
+        },
+        "executorCallCounts": {
+          "mock.t2_slow": 1
+        }
+      }
+    },
+    {
+      "id": "62b-runtime-retry-allowed-for-idempotent-under-skip-validation",
+      "group": "R1c-3 run-time retry guard",
+      "description": "Positive control: the cap does not apply to a descriptor with idempotent: true. Needs fixture mock.t2_idempotent_fail (T2, idempotent, always throws).",
+      "flow": {
+        "id": "retry-cap-control",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "owner",
+            "schemaId": "Approval@1"
+          },
+          {
+            "type": "host",
+            "id": "act",
+            "kind": "mock.t2_idempotent_fail",
+            "retries": 2,
+            "retryDelayMs": 0
+          }
+        ],
+        "edges": [
+          {
+            "from": "owner",
+            "to": "act",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "act"
+        ]
+      },
+      "suspensionSecret": "conformance-fixture-key",
+      "consumeSuspension": "memory",
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "initialStatus": "Suspended",
+        "resumedStatus": "Failed",
+        "nodeOutcomes": {
+          "act": "Failed"
+        },
+        "executorCallCounts": {
+          "mock.t2_idempotent_fail": 3
+        }
+      }
+    },
+    {
+      "id": "63a-invalid-flow-name-issue-carries-pattern",
+      "group": "R1c-4 structured repair hint",
+      "description": "The issue for an invalid flow id has a machine-readable `pattern` equal to the pattern string in flow.schema.json. The suite does not test message prose.",
+      "flow": {
+        "id": "bad name!",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "p",
+            "kind": "probe.http"
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "p"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "invalid_flow_name",
+        "issuePatternEqualsSchemaDef": "FlowName"
+      }
+    },
+    {
+      "id": "63b-invalid-env-name-issue-carries-pattern",
+      "group": "R1c-4 structured repair hint",
+      "description": "Same for an env name (flow taken from case 51a).",
+      "flow": {
+        "id": "bad-env",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "param",
+            "id": "p",
+            "name": "A|B",
+            "schemaId": "Text@1"
+          },
+          {
+            "type": "host",
+            "id": "h",
+            "kind": "probe.http"
+          }
+        ],
+        "edges": [
+          {
+            "from": "p",
+            "to": "h",
+            "toPort": "url"
+          }
+        ],
+        "targets": [
+          "h"
+        ],
+        "env": [
+          {
+            "name": "A|B",
+            "type": "Text",
+            "required": false
+          }
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "invalid_env_name",
+        "issuePatternEqualsSchemaDef": "Name"
       }
     }
   ]

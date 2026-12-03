@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://viaalink.com/schemas/reflow/v1/flow.schema.json",
-  "title": "Reflow FlowDefinition v1 (Kotlin Flow.kt Wire-Compatible)",
+  "$id": "https://viaalink.com/schemas/runrail/v1/flow.schema.json",
+  "title": "Runrail FlowDefinition v1 (Kotlin Flow.kt Wire-Compatible)",
   "description": "Canonical serialisable flow document aligned 1:1 with host.asd.viaalink.reflow.model.FlowDefinition and ADR 0018 (needs, not target). See SEMANTICS.md and CANONICALIZATION.md.",
   "type": "object",
   "required": ["id", "version", "nodes", "edges", "targets"],
@@ -48,6 +48,7 @@
     "outputs": {
       "type": "object",
       "description": "Named output record exposed to callers: outputName -> nodeId (Flow.kt E1).",
+      "propertyNames": { "$ref": "#/$defs/Name" },
       "additionalProperties": { "$ref": "#/$defs/NodeId" }
     },
     "deliver": {
@@ -85,6 +86,14 @@
       "type": "string",
       "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
     },
+    "Name": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$"
+    },
+    "FlowName": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,80}$"
+    },
     "EdgeDef": {
       "type": "object",
       "required": ["from", "to", "toPort"],
@@ -92,7 +101,7 @@
       "properties": {
         "from": { "$ref": "#/$defs/NodeId" },
         "to": { "$ref": "#/$defs/NodeId" },
-        "toPort": { "type": "string", "minLength": 1 }
+        "toPort": { "$ref": "#/$defs/Name" }
       }
     },
     "ParamSpec": {
@@ -100,7 +109,10 @@
       "required": ["name"],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
+        "name": {
+          "$ref": "#/$defs/Name",
+          "description": "RFC I: Preimage-safe env parameter name (forbids delimiter characters such as `|` and `,`)."
+        },
         "type": { "enum": ["Text", "Int", "Bool", "Choice", "Logic", "Secret"], "default": "Text" },
         "label": { "type": "string" },
         "help": { "type": "string" },
@@ -176,7 +188,7 @@
         "trust": {
           "enum": ["T0", "T1", "T2", "T3"],
           "default": "T0",
-          "description": "Additive v1 security tier (omitted when T0 to preserve existing Android Shapes.document digests). T2/T3 enforces static ownerAnswer approval unless a standing grant applies."
+          "description": "Optional per-node trust override (omitted when T0 to preserve existing Shapes.document digests). Effective trust is ALWAYS max(descriptor.trust, node.trust) per RFC A: a flow may raise trust above the ExecutorDescriptor floor, never lower it. Effective T2/T3 enforces static ownerAnswer approval unless a standing grant applies."
         },
         "retries": { "type": "integer", "minimum": 0, "default": 0 },
         "retryDelayMs": { "type": "integer", "minimum": 0, "default": 0 },
@@ -199,7 +211,10 @@
       "properties": {
         "type": { "const": "param" },
         "id": { "$ref": "#/$defs/NodeId" },
-        "name": { "type": "string", "minLength": 1 },
+        "name": {
+          "$ref": "#/$defs/Name",
+          "description": "RFC I: Preimage-safe parameter name."
+        },
         "schemaId": { "type": "string", "minLength": 1 },
         "cardinality": { "enum": ["One", "Many"], "default": "One" },
         "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
@@ -229,7 +244,11 @@
         "id": { "$ref": "#/$defs/NodeId" },
         "schemaId": { "type": "string", "minLength": 1 },
         "context": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-        "awaiting": { "type": "string", "default": "approval" },
+        "awaiting": {
+          "type": "string",
+          "default": "approval",
+          "description": "Channel name. Only \"approval\" or a host-registered human channel may feed an ownerAnswer port (RFC G)."
+        },
         "ready": {},
         "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
       }
@@ -284,7 +303,10 @@
       "properties": {
         "type": { "const": "call" },
         "id": { "$ref": "#/$defs/NodeId" },
-        "flow": { "type": "string", "minLength": 1, "description": "Called flow name resolved via FlowResolver (matches Flow.kt NodeDef.Call.flow)." },
+        "flow": {
+          "$ref": "#/$defs/FlowName",
+          "description": "Called flow name resolved via FlowResolver (matches Flow.kt NodeDef.Call.flow)."
+        },
         "onError": { "enum": ["Fail", "Skip"], "default": "Fail" },
         "ready": {},
         "output": { "type": "string", "minLength": 1, "description": "Named output from callee FlowDefinition.outputs (E1)." },

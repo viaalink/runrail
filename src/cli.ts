@@ -12,11 +12,11 @@ function loadFlow(filePath: string): FlowDefinition {
 function main(): void {
   const [cmd, target] = process.argv.slice(2);
   if (!cmd || cmd === "--help" || cmd === "-h") {
-    console.log(`reflow CLI (reflow-spec/v1)
+    console.log(`runrail CLI (runrail-spec/v1)
 Usage:
-  reflow validate <flow.json>
-  reflow validate-dir <dir>
-  reflow mermaid <flow.json>`);
+  runrail validate <flow.json>
+  runrail validate-dir <dir>
+  runrail mermaid <flow.json>`);
     process.exit(0);
   }
 
@@ -26,7 +26,7 @@ Usage:
       process.exit(1);
     }
     const flow = loadFlow(target);
-    const res = validateAndPlan(flow, { skipEnvCheck: true });
+    const res = validateAndPlan(flow, { skipEnvCheck: true, allowUnregisteredHosts: true });
     if (!res.valid) {
       console.error(`INVALID ${flow.id}:`);
       for (const issue of res.issues) {
@@ -50,7 +50,7 @@ Usage:
       const full = join(dir, file);
       const flow = loadFlow(full);
       const expectInvalid = file.includes("blocked") || file.includes("invalid");
-      const res = validateAndPlan(flow, { skipEnvCheck: true });
+      const res = validateAndPlan(flow, { skipEnvCheck: true, allowUnregisteredHosts: true });
       if (expectInvalid) {
         if (res.valid) {
           console.error(`FAIL ${file}: expected static rejection, but passed!`);

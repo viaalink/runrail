@@ -52,7 +52,7 @@ export class JsonLogicError extends Error {
 }
 
 /**
- * Pure, side-effect-free strict JSONLogic evaluator aligned with `com.viaalink.reflow`.
+ * Pure, side-effect-free strict JSONLogic evaluator aligned with `com.viaalink.runrail`.
  * Unknown operators and multi-key objects throw `JsonLogicError`.
  * Use `{"obj": {"k": <rule>, ...}}` to construct structured records explicitly.
  */
@@ -83,7 +83,7 @@ export function evalJsonLogic(expr: JsonLogicExpr, data: Record<string, unknown>
     }
     case "missing": {
       const keys = args.map((a) => String(evalJsonLogic(a, data)));
-      return keys.filter((k) => resolveVar(data, k, "__REFLOW_MISSING__") === "__REFLOW_MISSING__");
+      return keys.filter((k) => resolveVar(data, k, "__RUNRAIL_MISSING__") === "__RUNRAIL_MISSING__");
     }
     case "==":
     case "===":

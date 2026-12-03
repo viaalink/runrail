@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://viaalink.com/schemas/reflow/v1/protocols.schema.json",
-  "title": "Reflow ExecutorDescriptor & PortSpec Registry v1 (Kotlin Flow.kt Wire-Compatible)",
+  "$id": "https://viaalink.com/schemas/runrail/v1/protocols.schema.json",
+  "title": "Runrail ExecutorDescriptor & PortSpec Registry v1 (Kotlin Flow.kt Wire-Compatible)",
   "description": "Authoritative registry of host executor descriptors matching host.asd.viaalink.reflow.model.ExecutorDescriptor and PortSpec.",
   "type": "object",
   "required": ["executors"],
@@ -19,14 +19,14 @@
       "required": ["name", "schemaId"],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$" },
         "schemaId": { "type": "string", "minLength": 1 },
         "optional": { "type": "boolean", "default": false },
         "cardinality": { "enum": ["One", "Many"], "default": "One" },
         "ownerAnswer": {
           "type": "boolean",
           "default": false,
-          "description": "When true, Phase 1 Static Validation enforces that any edge targeting this port MUST originate from a NodeDef.Await (else `decision_not_an_answer`)."
+          "description": "When true, Phase 1 enforces that any edge targeting this port originates from a NodeDef.Await on a human channel (else `decision_not_an_answer`), and the engine skips this node with `OwnerDenied` when the bound Approval@1 has approved=false."
         }
       }
     },
@@ -37,7 +37,21 @@
       "properties": {
         "kind": { "type": "string", "minLength": 1 },
         "description": { "type": "string" },
-        "trust": { "enum": ["T0", "T1", "T2", "T3"], "default": "T0" },
+        "trust": {
+          "enum": ["T0", "T1", "T2", "T3"],
+          "default": "T0",
+          "description": "Authoritative trust floor for this executor kind (RFC A). Effective trust is max(descriptor.trust, node.trust); a flow may raise trust above this floor, never lower it."
+        },
+        "idempotent": {
+          "type": "boolean",
+          "default": false,
+          "description": "R1b-2: When true, Phase 1 allows retries > 0 on T2/T3 host nodes of this kind. Default false (one approval covers one attempt)."
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional executor package/git version copied into TraceEvent.executor.version (ADR-0007 RFC M)."
+        },
         "inputs": {
           "type": "array",
           "description": "Input ports accepted by this executor.",
@@ -45,6 +59,15 @@
         },
         "output": { "$ref": "#/$defs/PortSpec" }
       }
+    },
+    "Approval": {
+      "type": "object",
+      "description": "Normative Approval@1 answer shape (ADR-0004 RFC F).",
+      "required": ["approved"],
+      "properties": {
+        "approved": { "type": "boolean" }
+      },
+      "additionalProperties": true
     }
   }
 }

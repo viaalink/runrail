@@ -1,25 +1,115 @@
-import { computeDocumentDigest } from "./digest.ts";
+import flowSchema from "../spec/v1/flow.schema.json";
+import { computeDocumentDigest, computeNodeShapes } from "./digest.ts";
 import type {
   BodyFlow,
+  Catalog,
   EdgeDef,
   ExecutionPlan,
   ExecutorDescriptor,
   FlowDefinition,
   JsonValue,
   NodeDef,
+  TrustTier,
   ValidationIssue,
   ValidationResult,
 } from "./types.ts";
 
+const TRUST_RANK: Record<TrustTier, number> = { T0: 0, T1: 1, T2: 2, T3: 3 };
+
+/** RFC A: Effective trust is max(descriptor.trust, node.trust) — a flow may raise trust, never lower it. */
+export function effectiveHostTrust(descriptorTrust?: TrustTier, nodeTrust?: TrustTier): TrustTier {
+  const dt = descriptorTrust ?? "T0";
+  const nt = nodeTrust ?? "T0";
+  return TRUST_RANK[dt] >= TRUST_RANK[nt] ? dt : nt;
+}
+
 export interface ValidateOptions {
+  /** Preferred unified catalog; descriptors are extracted automatically. */
+  catalog?: Catalog;
   registry?: Record<string, ExecutorDescriptor>;
   subflows?: Record<string, FlowDefinition>;
   env?: Record<string, JsonValue>;
   standingGrants?: string[];
+  /** RFC G: Exact case-sensitive allowlist of additional host-authenticated human await channels beyond "approval". */
+  humanChannels?: string[];
   skipEnvCheck?: boolean;
+  /**
+   * Critical #3 (fail-closed default): By default, any host node whose kind is missing from `registry`
+   * (including when `registry` is omitted) fails Phase 1 with `unknown_kind`. Set `true` ONLY for
+   * offline schema/syntax linting without a catalogue (never in runFlow).
+   */
+  allowUnregisteredHosts?: boolean;
 }
 
-const NODE_ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/;
+const PRECEDENCE_RANK: Record<ValidationIssue["code"], number> = {
+  invalid_node_id: 1,
+  duplicate_node_id: 1,
+  invalid_repeat_bound: 1,
+  invalid_env_name: 1,
+  invalid_port_name: 1,
+  invalid_output_name: 1,
+  invalid_flow_name: 1,
+  call_cycle: 2,
+  call_unresolved: 2,
+  call_pin_form: 2,
+  call_pin_mismatch: 2,
+  await_in_call: 2,
+  await_in_body: 2,
+  unknown_kind: 3,
+  unknown_target: 4,
+  unknown_node: 4,
+  unknown_port: 5,
+  schema_mismatch: 6,
+  decision_not_an_answer: 7,
+  unbound_required_port: 8,
+  missing_owner_answer: 9,
+  retry_on_gated_action: 9,
+  secret_default: 10,
+  missing_required_env: 10,
+  unknown_deliver_node: 11,
+  cycle: 12,
+  unreachable: 13,
+};
+
+function sortIssuesByPrecedence(issues: ValidationIssue[]): ValidationIssue[] {
+  const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  return issues
+    .map((issue, idx) => ({ issue, idx }))
+    .sort((a, b) => {
+      const ra = PRECEDENCE_RANK[a.issue.code] ?? 99;
+      const rb = PRECEDENCE_RANK[b.issue.code] ?? 99;
+      if (ra !== rb) return ra - rb;
+      const pa = a.issue.path ? a.issue.path.join(".") : (a.issue.nodeId ?? "");
+      const pb = b.issue.path ? b.issue.path.join(".") : (b.issue.nodeId ?? "");
+      const pc = cmp(pa, pb);
+      if (pc !== 0) return pc;
+      return a.idx - b.idx;
+    })
+    .map((x) => x.issue);
+}
+
+// R1c-4: Single source of truth for identifier patterns directly from spec/v1/flow.schema.json.
+export const NODE_ID_PATTERN: string = flowSchema.$defs.NodeId.pattern;
+export const NAME_PATTERN: string = flowSchema.$defs.Name.pattern;
+export const FLOW_NAME_PATTERN: string = flowSchema.$defs.FlowName.pattern;
+
+const NODE_ID_RE = new RegExp(NODE_ID_PATTERN);
+const NAME_RE = new RegExp(NAME_PATTERN);
+const FLOW_NAME_RE = new RegExp(FLOW_NAME_PATTERN);
+
+const FORBIDDEN_HUMAN_CHANNELS = new Set(["webhook", "external", "callback"]);
+
+/** ADR-0004 (RFC G): Implementations MUST refuse to register external/webhook channels as humanChannels. */
+export function assertValidHumanChannels(humanChannels?: string[]): void {
+  if (!humanChannels) return;
+  for (const ch of humanChannels) {
+    if (FORBIDDEN_HUMAN_CHANNELS.has(ch) || ch.startsWith("webhook:")) {
+      throw new Error(
+        `Invalid humanChannels configuration: '${ch}' cannot be registered as a human approval channel (ADR-0004 RFC G).`,
+      );
+    }
+  }
+}
 
 function producerSchemaOf(
   node: NodeDef,
@@ -32,7 +122,8 @@ function producerSchemaOf(
   return undefined;
 }
 
-function hasAwaitNode(body: BodyFlow, subflows?: Record<string, FlowDefinition>, seen = new Set<string>()): string | undefined {
+function hasAwaitNode(body: BodyFlow | undefined | null, subflows?: Record<string, FlowDefinition>, seen = new Set<string>()): string | undefined {
+  if (!body || !Array.isArray(body.nodes)) return undefined;
   for (const n of body.nodes) {
     if (n.type === "await") return n.id;
     if (n.type === "forEach" || n.type === "repeat") {
@@ -47,20 +138,83 @@ function hasAwaitNode(body: BodyFlow, subflows?: Record<string, FlowDefinition>,
   return undefined;
 }
 
+function directCalledFlows(body: BodyFlow | undefined | null): string[] {
+  const out: string[] = [];
+  if (!body || !Array.isArray(body.nodes)) return out;
+  for (const n of body.nodes) {
+    if (n.type === "call") out.push(n.flow);
+    else if (n.type === "forEach" || n.type === "repeat") {
+      out.push(...directCalledFlows(n.body));
+    }
+  }
+  return out;
+}
+
+/** RFC C: Detects direct or mutually recursive Call cycles (e.g. A -> A or A -> B -> A). */
+function findCallCycle(
+  flowName: string,
+  subflows: Record<string, FlowDefinition>,
+  stack: string[],
+): string[] | undefined {
+  if (stack.includes(flowName)) return [...stack, flowName];
+  const callee = subflows[flowName];
+  if (!callee) return undefined;
+  const nextStack = [...stack, flowName];
+  for (const next of directCalledFlows(callee)) {
+    const cycle = findCallCycle(next, subflows, nextStack);
+    if (cycle) return cycle;
+  }
+  return undefined;
+}
+
+/** RFC G: Exact case-sensitive allowlist for human await channels feeding ownerAnswer. */
+function isAllowedHumanAwaitChannel(awaiting: string | undefined, humanChannels?: string[]): boolean {
+  if (awaiting === undefined || awaiting === "approval") return true;
+  return Boolean(humanChannels?.includes(awaiting));
+}
+
 function validateBody(
   body: BodyFlow,
   opts: ValidateOptions,
   issues: ValidationIssue[],
-  prefix = "",
+  nodePath: string[] = [],
+  rootFlowId?: string,
+  enclosingGrant = false,
+  callStack: string[] = [],
+  calleeMemo = new Set<string>(),
 ): Map<string, NodeDef> {
+  const prefix = nodePath.length > 0 ? `${nodePath.join(".")}.` : "";
+  const makePath = (id: string): string[] | undefined =>
+    nodePath.length > 0 ? [...nodePath, id] : undefined;
+
   const byId = new Map<string, NodeDef>();
+  // Defensive guard for untrusted/AI-authored JSON missing required arrays (caught by AI benchmark)
+  if (!body || typeof body !== "object" || !Array.isArray(body.nodes) || !Array.isArray(body.edges) || !Array.isArray(body.targets)) {
+    issues.push({
+      code: "invalid_node_id",
+      severity: "Error",
+      ...(nodePath.length > 0 ? { nodeId: nodePath.join("."), path: nodePath } : {}),
+      message: "Flow or nested body must be an object containing arrays 'nodes', 'edges', and 'targets'.",
+    });
+    return byId;
+  }
   for (const node of body.nodes) {
+    if (!node || typeof node !== "object" || typeof node.id !== "string") {
+      issues.push({
+        code: "invalid_node_id",
+        severity: "Error",
+        message: "Every node must be an object with a string 'id'.",
+      });
+      continue;
+    }
     if (!NODE_ID_RE.test(node.id)) {
       issues.push({
         code: "invalid_node_id",
         severity: "Error",
+        pattern: NODE_ID_PATTERN,
         nodeId: `${prefix}${node.id}`,
-        message: `Node id '${node.id}' must match ${NODE_ID_RE.source}.`,
+        ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
+        message: `Node id '${node.id}' must match ${NODE_ID_PATTERN}.`,
       });
     }
     if (byId.has(node.id)) {
@@ -68,12 +222,33 @@ function validateBody(
         code: "duplicate_node_id",
         severity: "Error",
         nodeId: `${prefix}${node.id}`,
+        ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
         message: `Duplicate node id '${node.id}'.`,
       });
     } else {
       byId.set(node.id, node);
     }
 
+    if (node.type === "param" && !NAME_RE.test(node.name)) {
+      issues.push({
+        code: "invalid_env_name",
+        severity: "Error",
+        pattern: NAME_PATTERN,
+        nodeId: `${prefix}${node.id}`,
+        ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
+        message: `Param node '${node.id}' name '${node.name}' must match ${NAME_PATTERN}.`,
+      });
+    }
+    if (node.type === "call" && !FLOW_NAME_RE.test(node.flow)) {
+      issues.push({
+        code: "invalid_flow_name",
+        severity: "Error",
+        pattern: FLOW_NAME_PATTERN,
+        nodeId: `${prefix}${node.id}`,
+        ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
+        message: `Call node '${node.id}' flow name '${node.flow}' must match ${FLOW_NAME_PATTERN}.`,
+      });
+    }
     if (node.type === "repeat") {
       const bound = node.maxTurns ?? 10;
       if (!Number.isInteger(bound) || bound < 1) {
@@ -81,29 +256,98 @@ function validateBody(
           code: "invalid_repeat_bound",
           severity: "Error",
           nodeId: `${prefix}${node.id}`,
+          ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
           message: `Repeat node '${node.id}' must declare integer maxTurns >= 1.`,
         });
       }
-      validateBody(node.body, opts, issues, `${prefix}${node.id}.`);
+    }
+  }
+
+  // ADR-0005 (RFC I): Validate all EdgeDef.toPort names in precedence group 1.
+  for (const edge of body.edges) {
+    if (!NAME_RE.test(edge.toPort)) {
+      issues.push({
+        code: "invalid_port_name",
+        severity: "Error",
+        pattern: NAME_PATTERN,
+        nodeId: `${prefix}${edge.to}`,
+        ...(makePath(edge.to) ? { path: makePath(edge.to) } : {}),
+        edge,
+        message: `Edge port name '${edge.toPort}' must match ${NAME_PATTERN}.`,
+      });
+    }
+  }
+
+  // Precompute body shapes so enclosing standing grants on forEach/repeat/pinned call can propagate (ADR-0004 RFC H).
+  const grants = new Set(opts.standingGrants ?? []);
+  const bodyShapes = computeNodeShapes({
+    id: rootFlowId ?? "",
+    version: 1,
+    nodes: body.nodes,
+    edges: body.edges,
+    targets: body.targets,
+  });
+
+  for (const node of body.nodes) {
+    const nodeShape = bodyShapes[node.id];
+    // High #6: Only top-level nodes match standingGrants directly; nested bodies/callees inherit enclosingGrant only.
+    const nodeGranted =
+      nodePath.length === 0 ? Boolean(nodeShape && grants.has(nodeShape)) : enclosingGrant;
+
+    if (node.type === "repeat") {
+      const awaitId = hasAwaitNode(node.body, opts.subflows);
+      if (awaitId) {
+        issues.push({
+          code: "await_in_body",
+          severity: "Error",
+          nodeId: `${prefix}${node.id}`,
+          ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
+          message: `Repeat node '${node.id}' body contains await '${awaitId}'; loop bodies cannot suspend in v1.`,
+        });
+      }
+      validateBody(node.body, opts, issues, [...nodePath, node.id], rootFlowId, nodeGranted, callStack, calleeMemo);
     } else if (node.type === "forEach") {
-      validateBody(node.body, opts, issues, `${prefix}${node.id}.`);
+      const awaitId = hasAwaitNode(node.body, opts.subflows);
+      if (awaitId) {
+        issues.push({
+          code: "await_in_body",
+          severity: "Error",
+          nodeId: `${prefix}${node.id}`,
+          ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
+          message: `ForEach node '${node.id}' body contains await '${awaitId}'; loop bodies cannot suspend in v1.`,
+        });
+      }
+      validateBody(node.body, opts, issues, [...nodePath, node.id], rootFlowId, nodeGranted, callStack, calleeMemo);
     } else if (node.type === "call") {
       if (opts.subflows) {
+        const cycle = findCallCycle(node.flow, opts.subflows, callStack);
+        if (cycle) {
+          issues.push({
+            code: "call_cycle",
+            severity: "Error",
+            nodeId: `${prefix}${node.id}`,
+            ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
+            message: `Call node '${node.id}' forms a recursive call cycle (${cycle.join(" -> ")}). Use NodeDef.Repeat for bounded loops.`,
+          });
+        }
         const callee = opts.subflows[node.flow];
         if (!callee) {
           issues.push({
             code: "call_unresolved",
             severity: "Error",
             nodeId: `${prefix}${node.id}`,
+            ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
             message: `Call node '${node.id}' references unresolved flow '${node.flow}'.`,
           });
         } else {
+          let hasValidPin = false;
           if (node.pin) {
             if (!node.pin.startsWith("content:") || node.pin.slice("content:".length).trim().length === 0) {
               issues.push({
                 code: "call_pin_form",
                 severity: "Error",
                 nodeId: `${prefix}${node.id}`,
+                ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
                 message: `Call node '${node.id}' pins '${node.pin}'; a pin must have the form 'content:<digest>'.`,
               });
             } else {
@@ -114,8 +358,11 @@ function validateBody(
                   code: "call_pin_mismatch",
                   severity: "Error",
                   nodeId: `${prefix}${node.id}`,
+                  ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
                   message: `Call node '${node.id}' pinned '${expected}' but '${node.flow}' digest is '${actual}'.`,
                 });
+              } else {
+                hasValidPin = true;
               }
             }
           }
@@ -125,18 +372,54 @@ function validateBody(
               code: "await_in_call",
               severity: "Error",
               nodeId: `${prefix}${node.id}`,
+              ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
               message: `Call node '${node.id}' invokes '${node.flow}' which contains await '${awaitId}'; called flows cannot suspend.`,
+            });
+          }
+          // Claude #C1: A grant on an enclosing loop OR call covers callee ONLY if Call.pin is set & valid!
+          const callGrantCoversCallee =
+            (enclosingGrant || (nodePath.length === 0 && Boolean(nodeShape && grants.has(nodeShape)))) && hasValidPin;
+          const memoKey = `${node.flow}:${callGrantCoversCallee ? "1" : "0"}`;
+          if (!cycle && !callStack.includes(node.flow) && !calleeMemo.has(memoKey)) {
+            calleeMemo.add(memoKey);
+            validateBody(
+              callee,
+              opts,
+              issues,
+              [...nodePath, node.id],
+              node.flow,
+              callGrantCoversCallee,
+              [...callStack, node.flow],
+              calleeMemo,
+            );
+          }
+        }
+      }
+    } else if (node.type === "host") {
+      // Critical #3 (fail-closed): Unregistered kind OR omitted registry rejects host nodes unless allowUnregisteredHosts is explicitly true.
+      if (!opts.allowUnregisteredHosts && (!opts.registry || !opts.registry[node.kind])) {
+        issues.push({
+          code: "unknown_kind",
+          severity: "Error",
+          nodeId: `${prefix}${node.id}`,
+          ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
+          message: `Host node '${node.id}' references unregistered kind '${node.kind}'${!opts.registry ? " (no registry provided)" : ""}.`,
+        });
+      } else if (opts.registry?.[node.kind]) {
+        // Medium #16(3): Validate descriptor PortSpec.name only for kinds actually referenced by the flow.
+        for (const p of opts.registry[node.kind]!.inputs) {
+          if (!NAME_RE.test(p.name)) {
+            issues.push({
+              code: "invalid_port_name",
+              severity: "Error",
+              pattern: NAME_PATTERN,
+              nodeId: `${prefix}${node.id}`,
+              ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
+              message: `Executor '${node.kind}' port name '${p.name}' must match ${NAME_PATTERN}.`,
             });
           }
         }
       }
-    } else if (node.type === "host" && opts.registry && !opts.registry[node.kind]) {
-      issues.push({
-        code: "unknown_kind",
-        severity: "Error",
-        nodeId: `${prefix}${node.id}`,
-        message: `Host node '${node.id}' references unregistered kind '${node.kind}'.`,
-      });
     }
   }
 
@@ -146,6 +429,7 @@ function validateBody(
         code: "unknown_target",
         severity: "Error",
         nodeId: `${prefix}${target}`,
+        ...(makePath(target) ? { path: makePath(target) } : {}),
         message: `Target '${target}' does not exist in nodes.`,
       });
     }
@@ -153,10 +437,10 @@ function validateBody(
 
   for (const edge of body.edges) {
     if (!byId.has(edge.from)) {
-      issues.push({ code: "unknown_node", severity: "Error", edge, message: `Edge source '${edge.from}' does not exist.` });
+      issues.push({ code: "unknown_node", severity: "Error", ...(makePath(edge.from) ? { path: makePath(edge.from) } : {}), edge, message: `Edge source '${edge.from}' does not exist.` });
     }
     if (!byId.has(edge.to)) {
-      issues.push({ code: "unknown_node", severity: "Error", edge, message: `Edge target '${edge.to}' does not exist.` });
+      issues.push({ code: "unknown_node", severity: "Error", ...(makePath(edge.to) ? { path: makePath(edge.to) } : {}), edge, message: `Edge target '${edge.to}' does not exist.` });
     }
   }
 
@@ -167,14 +451,14 @@ function validateBody(
           code: "unknown_node",
           severity: "Error",
           nodeId: `${prefix}${node.id}`,
+          ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
           message: `Node '${node.id}' declares after='${dep}', which does not exist.`,
         });
       }
     }
   }
 
-  // Normative OwnerAnswer & Static Validation Precedence (SEMANTICS.md §2)
-  const grants = new Set(opts.standingGrants ?? []);
+  // Normative OwnerAnswer, Standing Grant Shape-Binding & Static Validation Precedence (SEMANTICS.md §2)
   const incomingByTarget = new Map<string, EdgeDef[]>();
   for (const edge of body.edges) {
     const list = incomingByTarget.get(edge.to) ?? [];
@@ -186,7 +470,7 @@ function validateBody(
     if (node.type !== "host") continue;
     const desc = opts.registry?.[node.kind];
     const incoming = incomingByTarget.get(node.id) ?? [];
-    const effectiveTrust = node.trust ?? desc?.trust ?? "T0";
+    const effectiveTrust = effectiveHostTrust(desc?.trust, node.trust);
 
     const ownerPorts = new Set<string>(
       (desc?.inputs ?? []).filter((p) => p.ownerAnswer).map((p) => p.name),
@@ -204,6 +488,7 @@ function validateBody(
           code: "unknown_port",
           severity: "Error",
           nodeId: `${prefix}${node.id}`,
+          ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
           edge,
           message: `Port '${edge.toPort}' is not declared on kind '${node.kind}'.`,
         });
@@ -219,6 +504,7 @@ function validateBody(
             code: "schema_mismatch",
             severity: "Error",
             nodeId: `${prefix}${node.id}`,
+            ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
             edge,
             message: `Edge '${edge.from}' (${srcSchema}) cannot feed port '${edge.toPort}' expecting '${pSpec.schemaId}'.`,
           });
@@ -226,13 +512,18 @@ function validateBody(
       }
 
       if (ownerPorts.has(edge.toPort)) {
-        if (!src || src.type !== "await") {
+        if (!src || src.type !== "await" || !isAllowedHumanAwaitChannel(src.awaiting, opts.humanChannels)) {
+          const reason =
+            src?.type === "await"
+              ? `await channel '${src.awaiting}' is not 'approval' or in host humanChannels allowlist`
+              : `found '${src?.type ?? "missing"}'`;
           issues.push({
             code: "decision_not_an_answer",
             severity: "Error",
             nodeId: `${prefix}${node.id}`,
+            ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
             edge,
-            message: `Port '${edge.toPort}' on '${node.id}' requires ownerAnswer=true (must originate from NodeDef.Await; found '${src?.type ?? "missing"}').`,
+            message: `Port '${edge.toPort}' on '${node.id}' requires ownerAnswer=true from an allowlisted human NodeDef.Await (${reason}).`,
           });
         } else {
           hasValidOwnerAnswer = true;
@@ -240,7 +531,7 @@ function validateBody(
       }
     }
 
-    // Non-ownerAnswer required input ports must be wired (aligned with Kotlin Dag.kt unbound_required_port).
+    // Non-ownerAnswer required input ports must be wired.
     if (desc) {
       const wiredPorts = new Set(incoming.map((e) => e.toPort));
       for (const pSpec of desc.inputs) {
@@ -249,17 +540,21 @@ function validateBody(
             code: "unbound_required_port",
             severity: "Error",
             nodeId: `${prefix}${node.id}`,
+            ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
             message: `Port '${pSpec.name}' on '${node.id}' is required and nothing feeds it.`,
           });
         }
       }
     }
 
+    const nodeShape = bodyShapes[node.id];
+    // High #6: Top-level nodes match standingGrants directly; body/callee nodes ONLY inherit enclosingGrant.
+    const hasShapeGrant =
+      nodePath.length === 0 ? Boolean(nodeShape && grants.has(nodeShape)) : enclosingGrant;
     if (
       (effectiveTrust === "T2" || effectiveTrust === "T3") &&
       !hasValidOwnerAnswer &&
-      !grants.has(node.id) &&
-      !grants.has(node.kind)
+      !hasShapeGrant
     ) {
       const alreadyForged = issues.some(
         (i) => i.code === "decision_not_an_answer" && i.nodeId === `${prefix}${node.id}`,
@@ -269,9 +564,57 @@ function validateBody(
           code: "missing_owner_answer",
           severity: "Error",
           nodeId: `${prefix}${node.id}`,
-          message: `Host node '${node.id}' (${effectiveTrust}) requires an await ownerAnswer edge or an explicit standing grant.`,
+          ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
+          message: `Host node '${node.id}' (${effectiveTrust}) requires an await ownerAnswer edge or a shape-bound standing grant (${nodeShape ?? "unknown"}).`,
         });
       }
+    }
+
+    // R1b-2: Disallow retries > 0 on T2/T3 gated host nodes unless the descriptor declares idempotent: true.
+    if (
+      (effectiveTrust === "T2" || effectiveTrust === "T3") &&
+      (node.retries ?? 0) > 0 &&
+      desc?.idempotent !== true
+    ) {
+      issues.push({
+        code: "retry_on_gated_action",
+        severity: "Error",
+        nodeId: `${prefix}${node.id}`,
+        ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
+        message: `Host node '${node.id}' (${effectiveTrust}) declares retries=${node.retries} on non-idempotent kind '${node.kind}'. One approval covers one attempt unless descriptor.idempotent is true.`,
+      });
+    }
+  }
+
+  // Medium #13: Detect DAG cycles inside nested bodies and callees as well as outer flow.
+  if (nodePath.length > 0) {
+    const bodyDeps = new Map<string, Set<string>>();
+    for (const node of body.nodes) bodyDeps.set(node.id, new Set(node.after ?? []));
+    for (const edge of body.edges) {
+      if (bodyDeps.has(edge.to) && byId.has(edge.from)) bodyDeps.get(edge.to)!.add(edge.from);
+    }
+    const bodyColor = new Map<string, 0 | 1 | 2>();
+    const visitBody = (id: string): boolean => {
+      bodyColor.set(id, 1);
+      for (const dep of bodyDeps.get(id) ?? []) {
+        const c = bodyColor.get(dep) ?? 0;
+        if (c === 1) {
+          issues.push({
+            code: "cycle",
+            severity: "Error",
+            nodeId: `${prefix}${id}`,
+            ...(makePath(id) ? { path: makePath(id) } : {}),
+            message: `Graph cycle detected inside body/callee involving '${id}' and '${dep}'.`,
+          });
+          return true;
+        }
+        if (c === 0 && visitBody(dep)) return true;
+      }
+      bodyColor.set(id, 2);
+      return false;
+    };
+    for (const node of body.nodes) {
+      if ((bodyColor.get(node.id) ?? 0) === 0) visitBody(node.id);
     }
   }
 
@@ -279,8 +622,72 @@ function validateBody(
 }
 
 export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}): ValidationResult {
+  // ADR-0004 (RFC G): Configuration error if host attempts to register webhook/external/callback as a human channel.
+  assertValidHumanChannels(opts.humanChannels);
+
+  // Merge unified catalog descriptors into registry if supplied
+  const effectiveRegistry: Record<string, ExecutorDescriptor> | undefined = opts.catalog
+    ? {
+        ...Object.fromEntries(Object.entries(opts.catalog).map(([k, v]) => [k, v.descriptor])),
+        ...(opts.registry ?? {}),
+      }
+    : opts.registry;
+  const resolvedOpts: ValidateOptions = { ...opts, registry: effectiveRegistry };
+
   const issues: ValidationIssue[] = [];
-  const byId = validateBody(flow, opts, issues);
+
+  if (!flow || typeof flow !== "object" || !Array.isArray(flow.nodes) || !Array.isArray(flow.edges) || !Array.isArray(flow.targets)) {
+    issues.push({
+      code: "invalid_flow_name",
+      severity: "Error",
+      message: "FlowDefinition must be an object containing 'id', 'nodes[]', 'edges[]', and 'targets[]'.",
+    });
+    return { valid: false, issues };
+  }
+
+  // High #11 & ADR-0005 (Precedence group 1): Validate flow.id, env names, and output keys.
+  if (typeof flow.id !== "string" || !FLOW_NAME_RE.test(flow.id)) {
+    issues.push({
+      code: "invalid_flow_name",
+      severity: "Error",
+      pattern: FLOW_NAME_PATTERN,
+      message: `Flow id '${String(flow.id)}' must match ${FLOW_NAME_PATTERN} (preimage delimiter characters are forbidden).`,
+    });
+  }
+  for (const spec of flow.env ?? []) {
+    if (!NAME_RE.test(spec.name)) {
+      issues.push({
+        code: "invalid_env_name",
+        severity: "Error",
+        pattern: NAME_PATTERN,
+        message: `Env parameter name '${spec.name}' must match ${NAME_PATTERN} (preimage delimiter characters are forbidden).`,
+      });
+    }
+  }
+  for (const outName of Object.keys(flow.outputs ?? {})) {
+    if (!NAME_RE.test(outName)) {
+      issues.push({
+        code: "invalid_output_name",
+        severity: "Error",
+        pattern: NAME_PATTERN,
+        message: `Output name '${outName}' must match ${NAME_PATTERN} (preimage delimiter characters are forbidden).`,
+      });
+    }
+  }
+
+  const byId = validateBody(flow, resolvedOpts, issues, [], flow.id, false, [flow.id], new Set());
+
+  // High #11: Validate that every target node referenced in flow.outputs exists in byId.
+  for (const [outName, targetNodeId] of Object.entries(flow.outputs ?? {})) {
+    if (!byId.has(targetNodeId)) {
+      issues.push({
+        code: "unknown_target",
+        severity: "Error",
+        nodeId: targetNodeId,
+        message: `Output '${outName}' references unknown node '${targetNodeId}'.`,
+      });
+    }
+  }
 
   // Env static checks: secret_default + missing_required_env
   if (flow.env) {
@@ -385,9 +792,12 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
     }
   }
 
-  const hasCycle = issues.some((i) => i.code === "cycle");
+  // Medium #12: Sort issues deterministically by SEMANTICS.md §2.6 precedence groups before returning.
+  const sortedIssues = sortIssuesByPrecedence(issues);
+
+  const hasCycle = sortedIssues.some((i) => i.code === "cycle");
   if (hasCycle) {
-    return { valid: false, issues };
+    return { valid: false, issues: sortedIssues };
   }
 
   const declIndex = new Map(flow.nodes.map((n, i) => [n.id, i]));
@@ -436,6 +846,9 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
     prunedNodeIds,
   };
 
-  const valid = !issues.some((i) => (i.severity ?? "Error") === "Error");
-  return { valid, issues, plan };
+  const valid = !sortedIssues.some((i) => (i.severity ?? "Error") === "Error");
+  return { valid, issues: sortedIssues, plan };
 }
+
+/** Clean canonical alias per naming review (PDF §4). */
+export const validateFlow = validateAndPlan;

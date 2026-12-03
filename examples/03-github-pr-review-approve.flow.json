@@ -4,7 +4,7 @@
   "description": "Reads PR diff via GitHub MCP (T0), summarizes risk with local AI on GPU lock, suspends for ownerAnswer on Viaalink Mobile, and merges via GitHub MCP (T2) only on explicit approval.",
   "trigger": {
     "on": "github.pull_request.opened",
-    "match": { "repo": "viaalink/reflow" }
+    "match": { "repo": "viaalink/runrail" }
   },
   "env": [
     { "name": "GITHUB_TOKEN", "type": "Secret", "required": true }
