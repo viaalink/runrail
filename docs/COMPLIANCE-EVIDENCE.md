@@ -1,32 +1,34 @@
 # Why Replayable, Secret-Redacted Traces Support NEN 7510, GDPR & EU AI Act
 
-> **Important Legal Framing:** Reflow is a **technical architecture and evidence layer**, NOT a standalone legal or organizational certification. Achieving NEN 7510, ISO 27001, GDPR, or EU AI Act compliance always requires organizational policies, DPAs, infrastructure hardening, and audits. What Reflow provides is the **verifiable engineering evidence** that ordinary AI/MCP glue code cannot produce.
+> **Important Legal Framing:** Runrail is a **technical architecture and evidence layer**, NOT a standalone legal or organizational certification. Achieving NEN 7510, ISO 27001, GDPR, or EU AI Act compliance always requires organizational policies, DPAs, infrastructure hardening, and audits. What Runrail provides is **verifiable engineering evidence** that ordinary AI/MCP glue code cannot easily produce.
 
 ---
 
 ## 1. The Compliance Problem With Ordinary AI & MCP Integrations
 
-When organizations add AI or MCP tool-calling to healthcare, financial, or customer workflows using ad-hoc code or untyped automation tools, auditors immediately hit four recurring gaps:
-1. **Unverifiable logic:** Nobody can prove *which exact version* of the workflow or prompt logic executed 4 months ago.
-2. **Silent data loss or hidden branches:** When an exception is caught or a branch returns `null`, records quietly disappear without a reason.
-3. **Unprovable human oversight:** Claims of *"human-in-the-loop"* fail audit when software or an AI agent can programmatically pass `{ approved: true }`.
-4. **Log leakage vs. auditability conflict:** Logging full payloads for audit risks leaking patient PII, API tokens, or credentials; stripping logs destroys traceability.
+When organizations add AI or MCP tool-calling to care, financial, or customer workflows using ad-hoc code or untyped automation tools, auditors immediately hit four recurring gaps:
+1. **Unverifiable wiring:** Nobody can prove *which exact version* of the declarative workflow logic executed months ago.
+2. **Silent drops or hidden branches:** When an exception is caught or a branch returns `null`, steps or items quietly disappear without a reason.
+3. **Unprovable human oversight:** Claims of *"human-in-the-loop"* fail audit when software or an AI agent can programmatically pass `{ approved: true }` inside the workflow.
+4. **Log leakage vs. auditability conflict:** Logging full payloads risks leaking sensitive credentials; stripping logs destroys traceability.
 
 ---
 
-## 2. Concrete Mapping: Reflow Primitives → Regulatory Controls
+## 2. Concrete Mapping: Runrail Primitives → Regulatory Controls
 
-| Framework & Control Area | What Auditors Ask | How Reflow Provides Technical Evidence |
+| Framework & Control Area | What Auditors Ask | How Runrail Provides Technical Evidence |
 |---|---|---|
-| **NEN 7510 / ISO 27001** *(A.12.4 Logging & Monitoring; A.12.2 / Integrity)* | *"Show tamper-evident execution records proving every patient/care event was processed completely and nothing vanished silently."* | **`documentDigest` (RFC 8785 + SHA-256)** pins the exact flow version; **`TraceEvent`** records every hop in deterministic structural `path` order with per-output SHA-256 `digest`; **`Accounting`** (`entered == left + dropped` + strict `reasons` enum) proves zero silent drops. |
-| **GDPR** *(Art. 5(1)(c) Data Minimization; Art. 5(2) Accountability; Art. 22 Automated Decisions; Art. 32 Security)* | *"Prove you didn't leak credentials/secrets into logs, prove minimal state persistence, and prove meaningful human intervention on impactful decisions."* | **`ParamType.Secret`** automatically redacts secret values (`[REDACTED:Secret]`) from every `TraceEvent` while preserving the raw output digest; **`Suspension.pins`** persists *only* minimal upstream values required by not-yet-run nodes (data minimization); **`ownerAnswer`** enforces real human input (`NodeDef.Await`) before `T2`/`T3` actions. |
-| **EU AI Act** *(Art. 12 Record-Keeping / Automatic Logging; Art. 14 Human Oversight)* | *"Show automatic, traceable logs of high-risk AI workflow runs and technical controls preventing unreviewed automated actions."* | Every run emits a machine-verifiable **`TraceRecord`** (`trace.schema.json`) with **`outputsDigest`** supporting offline **`replayFlow()`**; **`decision_not_an_answer`** statically blocks AI/expression nodes from forging human approval on `T2`/`T3` ports before execution even starts; **`repeat(maxTurns)`** bounds autonomous loops. |
+| **NEN 7510:2024 / ISO 27001:2022** *(Control 8.15 Logging)* | *"Show deterministic, reproducible execution records proving which workflow definition ran and whether every planned step or accounted batch completed cleanly."* | **`documentDigest` (RFC 8785 + SHA-256)** pins all demand-reachable flow wiring, expressions, contracts, and `|secrets:` declarations (note: external host binary code & LLM weights remain outside `documentDigest`, and `TraceRecord` v1 stores per-output SHA-256 `digest` + `outputsDigest` rather than a signed hash chain); **`TraceEvent`** records every step in deterministic structural `path` order (`[seq, idx, childSeq]`); **run-level `Accounting`** (`entered == left + dropped`) plus **opt-in per-hop unit accounting** (`accountedIn - accountedOut - accountedDropped`) detect unreported drops. |
+| **GDPR** *(Art. 5(1)(c) Data Minimization; Art. 5(2) Accountability; Art. 22 Automated Decisions; Art. 32 Security)* | *"Prove you minimize persisted state, prevent secret leaks in traces, and enforce human intervention on impactful decisions."* | **`ParamType.Secret`** automatically substring-redacts secret values (`[REDACTED:Secret]`) across `TraceEvent` values, `Failed.message`, and `Suspension` (host executors must still avoid printing secrets directly to stdout/stderr); **`Suspension.pins`** persists *only* minimal upstream values needed by remaining steps; **`ownerAnswer` + executor trust floor (`ADR-0001` / `ADR-0004`)** enforces a human `NodeDef.Await` boundary with engine-enforced `Skipped:OwnerDenied` refusal handling (paired with an authenticated host `resume(answer)` channel). |
+| **EU AI Act** *(Art. 12 Record-Keeping / Automatic Logging; Art. 14 Human Oversight)* | *"Show automatic, traceable logs of AI workflow runs and technical controls preventing unreviewed automated actions."* | Every run emits a machine-verifiable **`TraceRecord`** (`trace.schema.json`) with **`outputsDigest`** supporting offline **`replayFlow()`**; **`decision_not_an_answer`** statically blocks AI/expression/`webhook` nodes from feeding `ownerAnswer` on effective `T2`/`T3` ports before execution starts; **`repeat(maxTurns)`** (default `10`) and static `cycle` / `call_cycle` checks bound loops. |
 
 ---
 
 ## 3. Why Replayable + Secret-Redacted Together Matters
 
-Most teams think they have to choose between **privacy** (don't log data) and **auditability** (log everything). Reflow resolves that tension:
-* **Secrets never enter the trace value** (`[REDACTED:Secret]`), and `Suspension` drops upstream payloads that remaining steps no longer need.
-* **Logic remains 100% replayable:** by storing the semantic `documentDigest`, typed `NodeOutcome` / `SkipReason`, and SHA-256 output digests, an engineer or auditor can verify offline that the exact decision logic (`expr`, `ready`, `deliver`, `Accounting`) behaves identically without re-calling live external APIs or exposing credentials.
-* **Entropy caveat (known v1 limitation):** Because `TraceEvent.outcome.digest` hashes the raw value, low-entropy secrets (e.g., 4-digit PINs) are susceptible to offline dictionary confirmation attacks if an attacker obtains the trace. Deployments MUST restrict `ParamType.Secret` to high-entropy credentials (≥ 128 bits) and salt or exclude low-entropy PII from exported traces (see `spec/v1/SEMANTICS.md` §5.3).
+Most teams think they have to choose between **privacy** (don't log data) and **auditability** (log everything). Runrail resolves that tension:
+* **Secrets never enter trace values or failure messages** (`[REDACTED:Secret]`, RFC E), and `Suspension` drops upstream payloads that remaining steps no longer need.
+* **Logic remains replayable offline:** by storing the semantic `documentDigest`, typed `NodeOutcome` / `SkipReason`, and SHA-256 output digests, an engineer or auditor can verify offline that the exact decision logic (`expr`, `ready`, `deliver`, `Accounting`) behaves identically without re-calling live external APIs or exposing credentials.
+* **Known v1 limitations (explicit):**
+  1. **Low-entropy secrets (`SEMANTICS.md` §5.3):** Because `TraceEvent.outcome.digest` hashes the raw value, low-entropy secrets (e.g., a 4-digit PIN) are vulnerable to offline dictionary confirmation if an attacker obtains the trace. Restrict `ParamType.Secret` to high-entropy credentials (≥ 128 bits).
+  2. **Approver identity & executor versions:** `TraceRecord` v1 does not yet carry a signed approver identity or external executor/model version hash; hosts must record authenticated approver metadata and model IDs alongside archived traces.

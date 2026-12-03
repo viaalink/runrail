@@ -1,79 +1,131 @@
-# Reflow v1 Execution & Validation Semantics (Aligned With Kotlin `Flow.kt`, `Dag.kt`, `Accounting.kt`, `Deliveries.kt`, ADR 0011 & ADR 0018)
+# Runrail v1 Normative Semantics
+
+This document specifies normative runtime, static-validation, redaction, trace-chain, and authorization semantics for `runrail-spec/v1 R1c`. Where prose and [`spec/v1/conformance/suite.json`](./conformance/suite.json) ever disagree, **`suite.json` is canonical**.
 
 ---
 
-## 1. JSONLogic `var` Data-Root Semantics
+## 1. Execution Model, `ready` Precedence & Order-Only `after`
 
-| Location | Data Root Passed to JSONLogic | Example |
-|---|---|---|
-| `NodeDef.Expr.expr` | Bound incoming ports map: `{ <toPort>: <value>, ... }` | `{ "var": "resp.status" }` |
-| `NodeDef.*.ready` | Bound incoming ports + `$`: `{ <toPort>: <value>, ..., $: { bound: string[], outcome: Record<string, string> } }` | `{ "in": ["booking", { "var": "$.bound" }] }` |
-| `NodeDef.Host.configExpr` | Bound incoming ports map: `{ <toPort>: <value>, ... }` | `{ "url": { "cat": ["https://", { "var": "host" }] } }` |
-| `NodeDef.Repeat.whileTrue` | `{ state: <currentState>, turn: <0-based int>, ...scope }` | `{ "<": [{ "var": "state.count" }, 3] }` |
-| `Deliver.expect` | **Target node's produced value directly** (object, scalar, or array) | `{ "==": [{ "var": "status" }, 200] }` |
-
-### `ready` Gate & `after` Precedence (Matches `Flow.kt` & `Dag.kt`)
-1. **`ready` runs BEFORE the required-port check** and **a true `ready` gate overrides upstream skips** — enabling alternative-input merges (`$.bound`). If `ready` evaluates `false`, the outcome is `Skipped:PredicateFalse` (never `UnboundRequiredPort`). If `ready` throws during evaluation, the outcome is `Failed`.
-2. **`after` is strictly ORDER-ONLY (`Flow.kt` E3b):** Predecessors listed in `after` are demanded and planned before this node, but bind no data and **do NOT skip** this node if they skipped or failed under `onError: Skip`. Only a fatal `onError: Fail` stops execution before reaching this node.
-
----
-
-## 2. OwnerAnswer Resolution & Static Validation Precedence
-
-1. **Normative source:** `PortSpec.ownerAnswer: true` inside `protocols.schema.json` (`ExecutorDescriptor.inputs[]`).
-2. **Fallback default (only when no explicit `ExecutorDescriptor.inputs` covers the port):** A `T2`/`T3` host node with an incoming port named `"approval"` treats that port as `ownerAnswer: true`.
-3. **Unwired `ownerAnswer` port vs. `UnboundRequiredPort`:** A missing edge into a required `ownerAnswer: true` port on a `T2`/`T3` node is **ALWAYS a Phase 1 static error (`missing_owner_answer`)**, never a Phase 4 runtime `Skipped:UnboundRequiredPort`.
-4. **Static Error Precedence:**
-   1. `unknown_kind` (unregistered `Host.kind`)
-   2. `unknown_port` (edge `toPort` not declared in `ExecutorDescriptor.inputs`)
-   3. `schema_mismatch` (concrete producer `schemaId` ≠ concrete target `schemaId`, neither `"Any@1"`; nominal versioned names per `reflow-port-names.md`)
-   4. `decision_not_an_answer` (non-`await` feeding an `ownerAnswer: true` port; **beats `missing_owner_answer`**)
-   5. `missing_owner_answer` (`T2`/`T3` host without `await` ownerAnswer edge and without standing grant)
-   6. `unbound_required_port` (required non-`ownerAnswer` port with no incoming edge; runtime also guards with `Skipped:UnboundRequiredPort` if executed directly)
-   7. `secret_default` (`ParamType.Secret` env entry declaring a hardcoded `default`)
-   8. `call_pin_form` / `call_pin_mismatch` (`Call.pin` must use `"content:<digest>"` and match callee's `Shapes.document` digest)
-   9. `await_in_call` (static rejection of calling a subflow that contains `await`; runtime also guards with `Failed:subflow_suspended`)
-   10. `cycle` (outer DAG cycle across edges / `after`) and `unreachable` (non-`input` node not demanded by any target; Phase 2 planning still demand-prunes unreachable nodes if run directly)
-5. **`call_unresolved` Phase 1 vs. Phase 4 Resolution Rule:**
-   * If a `FlowResolver` / `subflows` map IS supplied to `validateFlow` (which `runFlow` always passes when `subflows` is configured), an unresolvable `Call.flow` is a **Phase 1 static error (`valid: false`, `code: "call_unresolved"`)** (Case `26`).
-   * If no `FlowResolver` is supplied at static validation time (e.g., standalone flow linting without a catalog) and execution reaches `Call` without a registered callee, **Phase 4 fails the node with `Failed:unknown_subflow`** (or `no_such_flow`).
-6. **Strict JSONLogic & Control-Flow Semantics (Aligned With `com.viaalink.reflow`):**
-   * **Strict JSONLogic:** Unknown operators and multi-key JSON objects MUST throw `JsonLogicError` (never silently pass through as literals). Record construction MUST use the explicit `{"obj": {"key": <rule>, ...}}` operator.
-   * **`Collect.Keyed` (`ForEach`):** Emits an ordered JSON array of `ItemResult@1` rows (`{ key, index, status: "produced" | "failed" | "dropped" | "skipped", value?, why?, carried }`), preserving deterministic item order.
-   * **`Repeat` (`whileTrue` + `maxTurns`):** Runs as a bounded **do-while** loop (body executes, then `whileTrue` is evaluated against the new state and 0-based `turn` that just finished). Omitting `maxTurns` defaults to `10` (Kotlin `Flow.kt` parity).
-   * **Default `Partial` Settlement:** When no `deliver` contract is declared, any non-producing top-level node (`Skipped` or `Failed` under `onError: Skip`) settles the run as `RunResult.Partial`; declaring `deliver` lets `Deliveries.settle()` upgrade `Partial` to `Ok` when all delivery assertions pass with zero unforgiven faults.
+1. **Order of Checks on a Host Node (`ADR-0004`):**
+   - **(a) Authorization & denial rule (§2.10):** If an `ownerAnswer: true` port is bound to an `Approval@1` answer with `approved === false`, the node is settled as `Skipped:OwnerDenied` and its executor is never invoked. Furthermore, before executing any effective `T2`/`T3` host, the runtime MUST verify EITHER a covering standing grant OR a bound `Approval@1` with `approved === true` on an `ownerAnswer` port — **regardless of `ready`** (so `ready: true` can never bypass a skipped `await`).
+   - **(b) `ready` predicate:** Evaluated over `{ <toPort>: value, ..., $: { bound: string[], outcome: Record<string, string> } }`. When `ready` evaluates to `false`, the node settles as `Skipped:PredicateFalse` (ahead of `UnboundRequiredPort`, Case `07`). When `ready` evaluates to `true`, it overrides non-owner upstream skips (never an `OwnerDenied` refusal or missing `T2`/`T3` authorization).
+   - **(c) Required-port check:** Any required non-`ownerAnswer` port without a bound value settles as `Skipped:UnboundRequiredPort` (or `UpstreamSkipped` / `UpstreamFailed` if the feeder skipped/failed). Standing-granted `T2`/`T3` hosts skip the `ownerAnswer` edge check so granted nodes execute cleanly.
+   - **(d) Same-level awaits, fail-fast config & single-use suspensions (`R1b-1`, `R1c-1`, `R1c-2`):**
+     - **Fail-fast config check (`R1c-2`):** On a first run (not a resume), after planning and before any executor runs, if the plan contains a top-level `await` at level `L` and an ungranted effective-`T2`/`T3` host at any level `> L` (including inside bodies/callees of nodes at those levels), the engine MUST fail with `suspension_unauthenticated` if neither `suspensionSecret` nor `verifySuspension` is supplied (authentication checked first, Case `61d`), and otherwise with `suspension_consume_required` if `consumeSuspension` is not supplied (Cases `61a`–`61d`). This check is deliberately conservative and also fires when the `await` would later be skipped at runtime.
+     - **Same-level awaits:** When several `await` nodes trigger in one level, the runtime settles all non-`await` nodes of the level first (so sibling hosts never re-execute on resume, Case `56c`), then suspends at the `await` that comes first in plan order. Plan order within a level is declaration order in `FlowDefinition.nodes`, **not** lexical ID order (Case `56d`). Deferred `await` nodes have no outcome and no `TraceEvent` until they are asked (Case `56e`). `Suspension.priorEvents` holds only settled prior events (excluding the suspended `await` itself). Every `Suspension` receives a fresh `suspensionId` (`^[A-Za-z0-9._-]{1,128}$`) from `RunOptions.newSuspensionId` (default `crypto.randomUUID()`, Case `60i`) and is sealed with `suspensionDigest` plus an optional host HMAC/signature.
+     - **Single-use & authenticated resume (`R1b-1`, `R1c-1`):** On `resume()`, check order is: `document_digest_mismatch` → `invalid_suspension` (including missing/invalid `suspensionId`) → `suspension_unauthenticated` (when unsettled `T2`/`T3` without grant and neither `suspensionSecret` nor `verifySuspension`) → `suspension_consume_required` (directly after `suspension_unauthenticated`, when unsettled `T2`/`T3` without grant and no `consumeSuspension`) → tamper checks (level bounds, `suspensionDigest`, HMAC, `verifySuspension`) → `authorizeResume` → `invalid_owner_answer` → `secret_rebind_mismatch` → `consumeSuspension` (called last before any node executes, also invoked on ungated resumes if supplied). If `consumeSuspension` returns `false`, fail with `suspension_already_used`; if it throws, fail with `suspension_consume_failed`; zero nodes run in either case (Cases `60a`–`60h`). Once `consumeSuspension` returns `true`, the suspension is spent whatever happens next (including a valid `{ approved: false }` denial or a later executor failure — at-most-once by design because zero executions after approval can be recovered by asking again, whereas two executions cannot). The resumed await `TraceEvent` records `suspensionId` (covered by `eventDigest`).
+   - **(e) Run-time retry guard (`R1c-3`):** When executing a `host` node whose effective trust is `T2`/`T3` and `descriptor?.idempotent !== true`, `maxAttempts` MUST be clamped to `1` even when `skipValidation: true` is passed or the descriptor is missing (Cases `62a`, `62b`).
+2. **Order-Only `after` (`E3b`):** Predecessors listed in `after` are demanded by Phase 2 planning and scheduled before the node, but bind no data and do **not** cause the node to skip when a predecessor skips or fails under `onError: Skip`.
+3. **Strict JSONLogic & Control-Flow Semantics:**
+   - **Strict JSONLogic:** Unknown operators and multi-key JSON objects MUST throw `JsonLogicError` (never silently pass through as literals). Record construction MUST use `{"obj": {"key": <rule>, ...}}`.
+   - **`Collect.Keyed` (`ForEach`):** Emits an ordered JSON array of `ItemResult@1` rows (`{ key, index, status: "produced" | "failed" | "dropped" | "skipped", value?, why?, carried }`), preserving deterministic item order. `keyBy` and `limit` are optional.
+   - **`Repeat` (`whileTrue` + `maxTurns`):** Runs as a bounded **do-while** loop (body executes, then `whileTrue` is evaluated against the new state and 0-based `turn` that just finished). Omitting `maxTurns` defaults to `10`.
+   - **Default `Partial` Settlement:** When no `deliver` contract is declared, any non-producing top-level node (`Skipped` or `Failed` under `onError: Skip`) settles the run as `RunResult.Partial`; declaring `deliver` lets `Deliveries.settle()` upgrade `Partial` to `Ok` when all delivery assertions pass with zero unforgiven faults.
 
 ---
 
-## 3. ADR 0018 Placement (`needs`, Not Hostnames) & `TraceRecord.locks`
+## 2. Phase 1 Static Validation, Risk/Trust Tiers & Human Approval Gates
 
-* **ADR 0018:** A `NodeDef.Host` declares **what capability it `needs`** (`["llm.gpu"]`, `["asr.turbo"]`, `["mesh.edge-primary"]`) — **never** a hardcoded machine hostname (`target` was intentionally removed from `flow.schema.json`). The host scheduler matches `needs` against paired devices and records the chosen `placement: { device, rung }` on each `TraceEvent`.
-* **`TraceRecord.locks`:** Contains **only** lock names (`lock ?? resource`) acquired at least once during the run (`acquisitions >= 1`, `maxConcurrent >= 1`). `lock` overrides `resource` when both are specified (Case `15b`). `timeoutMs` measures call duration only, never lock wait time, and reports `node_timeout`.
+### Risk / Trust Tier Definitions (`T0`–`T3`)
+
+| Tier | Plain Label | Example Action | What the Engine Enforces |
+|---|---|---|---|
+| **`T0`** | Read-only | HTTP health probe, read-only lookup | Runs without human approval and without invoking `authorizeCall`. |
+| **`T1`** | Low-risk write | Operational log, cache warm, non-destructive update | Runs without human approval; invokes `authorizeCall` when configured (`Failed:policy_denied` on deny). |
+| **`T2`** | Gated action | Service restart, email send, MCP write tool | Requires an allowlisted human `await` edge (`Approval@1` with `approved === true`) or a covering shape-bound standing grant; invokes `authorizeCall` when configured. |
+| **`T3`** | Critical action | Database drop, production deploy, irreversible mutation | All `T2` rules apply; hosts claiming enforcement MUST supply `authorizeResume` and a signed/verified `Suspension` (`suspensionSecret` or `verifySuspension`). |
+
+### Trust Boundary (Who Is Trusted)
+- **Flow author (human or AI):** **Untrusted.** Can never lower a catalog tier, forge an approval edge, bypass a `T2`/`T3` gate with `ready: true`, or read undeclared secrets.
+- **Catalog owner:** **Trusted.** Classifies executor tiers (`T0`–`T3`) and ports; every static guarantee rests on accurate catalog classification.
+- **Host application:** **Trusted.** Authenticates `subject` from the user session (never from the answer payload), binds `resume()`, stores/anchors traces, and protects executor code.
+
+1. **Executor Trust Floor (`ADR-0001`):** Every `HostNode` has an **effective tier**:
+   $$\text{effectiveTrust} = \max(\text{descriptor.trust} \mathbin{??} \text{"T0"},\; \text{node.trust} \mathbin{??} \text{"T0"})$$
+   A flow may **raise** a `T0` executor to `T2` (Case `43d`, which emits `missing_owner_answer` when no allowlisted human `await` approval or shape-bound standing grant is present), but can **NEVER lower or omit away** a `T2`/`T3` descriptor floor (Cases `43a`, `43b`, `43c`, `43e`).
+2. **Normative `ownerAnswer` Source & Human-Channel Allowlist (`ADR-0004` / RFC G):** `PortSpec.ownerAnswer: true` is declared in `ExecutorDescriptor.inputs[]`. The set of human channels is `{"approval"} ∪ ValidateOptions.humanChannels`; an omitted `awaiting` means `"approval"`. Only a `NodeDef.Await` whose `awaiting` is in that set may feed an `ownerAnswer: true` port. Any other source, including an `await` on any other channel, MUST fail Phase 1 with `decision_not_an_answer` (Cases `45a`, `49a`, `49b`, `49d`). Matching is exact and case-sensitive. Implementations MUST refuse to register `"webhook"`, `"webhook:*"`, `"external"`, or `"callback"` as human channels (configuration error).
+3. **Shape-Bound Standing Grants (`ADR-0001` & `ADR-0004` / RFC H):** `ValidateOptions.standingGrants` entries MUST be recursive Merkle `shape(nodeId)` digests (`sha256:...`). Raw `nodeId` or `kind` names are NOT accepted (Case `45b`). Editing a granted node's `config`, `kind`, or upstream wiring changes `shape(nodeId)` and immediately revokes the grant. A standing grant on `shape(forEachId)` or `shape(repeatId)` covers gated hosts inside that node's body. A standing grant on `shape(callId)` covers gated hosts inside the callee **only if `Call.pin` is set** and matches.
+4. **Gated Hosts Inside `forEach`, `repeat` & Resolved `Call` Bodies (`ADR-0004` / RFC H):** Checks 3–9 below recurse into `forEach` / `repeat` bodies and, when a resolver is supplied, into every transitively called subflow. Issues carry `path: string[]` of node ids from the outer flow to the offending node. A `param` (item, index, state, scope value, or callee input) feeding an `ownerAnswer: true` port MUST fail with `decision_not_an_answer` (Cases `50b`, `50d`); an ungated `T2`/`T3` host fails with `missing_owner_answer` (Cases `50a`, `50c`, `50e`).
+5. **Fallback Default & Unwired `ownerAnswer` Port:** Only when no explicit `ExecutorDescriptor.inputs` covers the port, an effective `T2`/`T3` host treats `"approval"` as `ownerAnswer: true`. A missing edge into a required `ownerAnswer: true` port on an effective `T2`/`T3` node is ALWAYS a Phase 1 static error (`missing_owner_answer`), never a runtime `Skipped:UnboundRequiredPort`.
+6. **Complete Phase 1 Static Error Precedence:**
+   1. `invalid_node_id` / `duplicate_node_id` / `invalid_repeat_bound` / `invalid_env_name` / `invalid_port_name` / `invalid_output_name` / `invalid_flow_name` (structural declarations; `ADR-0005` / RFC I; identifier errors attach machine-readable `ValidationIssue.pattern` sourced directly from `spec/v1/flow.schema.json` per `R1c-4`, Cases `63a`, `63b`)
+   2. `call_cycle` (direct or mutually recursive `NodeDef.Call` cycle when `subflows` is supplied, Case `45c`), `call_unresolved` (§2.7), `call_pin_form` / `call_pin_mismatch`, `await_in_call`, `await_in_body` (`await` inside a `forEach` or `repeat` body)
+   3. `unknown_kind`
+   4. `unknown_target` / `unknown_node`
+   5. `unknown_port`
+   6. `schema_mismatch`
+   7. `decision_not_an_answer` (non-`await` source, `await` on a channel outside the human-channel allowlist, or a body / callee `param` feeding an `ownerAnswer: true` port; beats `missing_owner_answer`)
+   8. `unbound_required_port`
+   9. `missing_owner_answer` (effective `T2`/`T3` host, at top level or inside a body / resolved callee, without a human `await` ownerAnswer edge and without a covering shape-bound standing grant), `retry_on_gated_action` (`R1b-2`: effective `T2`/`T3` host declaring `retries > 0` unless its `ExecutorDescriptor` sets `idempotent: true`; default `false`; one approval covers one attempt; Cases `58a`–`58f`)
+   10. `secret_default`, `missing_required_env`
+   11. `unknown_deliver_node`
+   12. `cycle`
+   13. `unreachable` (emitted only when no earlier errors exist; non-`input` node not demanded by any root in `targets ∪ outputs ∪ deliver.node`)
+
+   Checks 3–9 recurse into `forEach` / `repeat` bodies and, when a resolver is supplied, into every transitively called subflow. Nested issues carry `path: string[]` of node ids from the outer flow to the offending node.
+7. **`call_unresolved` Phase 1 vs. Phase 4 Resolution Rule:**
+   - If a `FlowResolver` / `subflows` map IS supplied to `validateAndPlan`, an unresolvable `Call.flow` is a **Phase 1 static error (`valid: false`, `code: "call_unresolved"`)** (Case `26`).
+   - If no `FlowResolver` is supplied at static validation time and execution reaches `Call` without a registered callee, **Phase 4 fails the node with `Failed:unknown_subflow`**.
+8. **Answer-Channel Authentication Boundary (`ADR-0001` & `ADR-0007`):**
+   - Runrail statically enforces that a `T2`/`T3` action cannot run without an allowlisted human `await` edge (or shape-bound standing grant), and refuses resume if the flow digest changed (`document_digest_mismatch`) or the suspension integrity check failed (`suspension_tampered`).
+   - **Scope of approval:** An `await` approval covers **one step in one run**. Editing a workflow changes `documentDigest` and invalidates saved suspensions; governing workflow edits across runs requires release approval (planned R2 `ADR-0010`).
+   - **Normative host requirement (`R1b-1`, `R1c-1`):** A deployment that claims human-in-the-loop enforcement MUST supply `authorizeResume` (requiring an authenticated `subject`, never derived from the answer payload), MUST authenticate stored suspensions (`suspensionSecret` or `verifySuspension`, else `suspension_unauthenticated`), MUST supply an atomic check-and-set `consumeSuspension` hook (where two concurrent resumes for the same `suspensionId` produce exactly one `true` winner, else `suspension_consume_required` / `suspension_already_used`, Cases `60a`–`60g`), and MUST NOT expose `resume(answer)` / `flow_answer` to the supervised agent. Because `consumeSuspension` runs once before execution, gated resumes are intentionally at-most-once (including on `{ approved: false }` or later executor failure). A gated `await` trace event without `approver` MUST be read as `"approver unknown"`.
+9. **Affirmative Approval & Denial Path (`ADR-0004`):**
+    1. **`Approval@1`** is a JSON object with a required boolean `approved`. Additional keys (`actor`, `note`, …) are allowed and preserved.
+    2. **Resume validation:** When the suspended `await` feeds at least one `ownerAnswer: true` port (or has `schemaId: "Approval@1"`), the answer MUST validate as `Approval@1`. Otherwise `resume()` returns `RunResult.Failed` with code `invalid_owner_answer`, executes no node, and leaves the `Suspension` resumable (Cases `48b`, `48c`).
+    3. **Denial rule:** Before `ready` is evaluated, a host node whose `ownerAnswer` port is bound to a value with `approved === false` is settled as `Skipped:OwnerDenied`. Its executor is never invoked and `retries` do not apply. A true `ready` gate MUST NOT override a denial or a missing approval (Cases `48a`, `48d`). Downstream required consumers settle as `Skipped:UpstreamSkipped` and the run settles as `Partial`.
+    4. `OwnerDenied` is **not** an expected skip reason in delivery settlement.
+
+---
+
+## 3. Placement (`needs`, Not Hostnames) & `TraceRecord.locks`
+
+- **Placement (`ADR 0018`, Viaalink app series):** A `NodeDef.Host` declares **what capability it `needs`** (`["llm.gpu"]`, `["asr.turbo"]`) — never a hardcoded machine hostname. The host scheduler matches `needs` against paired devices and records `placement: { device, rung }` on each `TraceEvent`.
+- **`TraceRecord.locks`:** Contains **only** lock names (`lock ?? resource`) acquired at least once during the run (`acquisitions >= 1`, `maxConcurrent >= 1`). `lock` overrides `resource` when both are specified (Case `15b`). `timeoutMs` measures call duration only, never lock wait time, and reports `node_timeout`.
 
 ---
 
 ## 4. Dual Accounting Conservation, Normalization & `Deliveries.settle()`
 
-1. **Per-hop Data-Unit Conservation (`Accounting.kt`):** Any hop carrying units may report `extras`: `accountedIn`, `accountedOut`, `accountedDropped`, `accountedBecause`. If `accountedIn - accountedOut - accountedDropped > 0`, Reflow emits `RunFinding(level = "Unaccounted")`. Summarizers declare no accounting and remain `Unstated` (never falsely flagged). Per-hop `findings` are collected across **both** top-level and nested (`forEach` / `repeat` / `call`) hops, identified by their full structural `path`.
-2. **Run-level Node Conservation Scope (`TraceRecord.accounting`):** `entered`, `left`, `dropped`, and `reasons` count **top-level planned nodes (`path.length === 1`)** only. Composite nodes (`forEach`, `repeat`, `call`) count as **1** top-level node each in the outer `accounting` ledger (while their nested child events remain present in `trace.events` under multi-segment paths `[seq, idx, childSeq]`). Conservation requires `entered == left + dropped` AND `sum(reasons) == dropped`, audited via `verifyAccounting(trace)`.
-3. **`Failed.code` Normalization Into Closed `accounting.reasons`:** `TraceEvent.outcome.code` is an open non-empty string so executors can report domain-specific error codes (e.g. `http_503`, `disk_full`). When bucketing into the closed `TraceRecord.accounting.reasons` histogram (`additionalProperties: false`), any built-in failure code (`host_error`, `node_timeout`, `repeat_exhausted`, `foreach_not_array`, `foreach_item_failed`, `missing_executor`, `unknown_subflow`, `subflow_suspended`) maps to `Failed:<code>`; **any custom/unknown executor error code MUST normalize to `Failed:host_error`**, while the raw code remains preserved verbatim in `TraceEvent.outcome.code`.
-4. **`Deliveries.settle()` (`Deliveries.kt`) & `TraceRecord.shortfalls`:**
-   * When `deliver` is declared, `RunResult.Ok` requires: (a) every delivery node `Produced` and met `expect`, (b) **zero upstream `Unaccounted` findings** (else `Shortfall(..., lost: true)`), AND (c) **zero non-forgiven top-level faults** (`Failed` or any `SkipReason` outside `{ PredicateFalse, UpstreamSkipped }`). Otherwise the run settles as **`RunResult.Partial`** with 1-sentence `shortfalls`.
-   * All `shortfalls` (including `lost: true`) are persisted directly inside **`TraceRecord.shortfalls`** (`trace.schema.json`) so auditors can verify `Partial` settlement and silent-loss detection from the trace artifact alone.
-   * A `deliver` clause on a `Skipped` or `Failed` node never crashes; it records a shortfall using `because` (or default explanation).
+1. **Per-hop Data-Unit Conservation:** Any hop carrying units may report `extras`: `accountedIn`, `accountedOut`, `accountedDropped`, `accountedBecause`. If `accountedIn - accountedOut - accountedDropped > 0`, Runrail emits `RunFinding(level = "Unaccounted")`. Summarizers declare no accounting and remain `Unstated`. Per-hop `findings` are collected across top-level and nested hops under their full structural `path`.
+2. **Run-level Node Conservation Scope (`TraceRecord.accounting`):** `entered`, `left`, `dropped`, and `reasons` count **top-level planned nodes (`path.length === 1`)** only. Composite nodes (`forEach`, `repeat`, `call`) count as **1** top-level node each. Conservation requires `entered == left + dropped` AND `sum(reasons) == dropped`, audited via `verifyAccounting(trace)`.
+3. **`Failed.code` Normalization Into Closed `accounting.reasons`:** Built-in failure codes (`host_error`, `node_timeout`, `repeat_exhausted`, `foreach_not_array`, `foreach_item_failed`, `missing_executor`, `unknown_subflow`, `subflow_suspended`, `policy_denied`, `invalid_expression`) map to `Failed:<code>`; any custom/unknown executor error code MUST normalize to `Failed:host_error` while preserving the raw code in `TraceEvent.outcome.code`.
+4. **`Deliveries.settle()` & `TraceRecord.shortfalls`:**
+   - When `deliver` is declared, `RunResult.Ok` requires: (a) every delivery node `Produced` and met `expect`, (b) **zero upstream `Unaccounted` findings** (else `Shortfall(..., lost: true)`), AND (c) **zero non-forgiven top-level faults** (`Failed` or any `SkipReason` outside `{ PredicateFalse, UpstreamSkipped }`; **`OwnerDenied` is not forgiven**). Otherwise the run settles as **`RunResult.Partial`** with `shortfalls` persisted inside `TraceRecord.shortfalls`.
 
 ---
 
-## 5. Secret Lifecycle (Redaction, Resume Re-Binding & Digest Entropy)
+## 5. Secret Lifecycle (Redaction, Resume Re-Binding, Entropy & Taint)
 
-1. **Redaction Across Trace & Suspension:** Every `ParamType.Secret` value is redacted to `"[REDACTED:Secret]"` across `TraceEvent.outcome.value`, `Suspension.pins`, `Suspension.context`, and `Suspension.priorEvents` (Cases `09b` and `14`).
-2. **Secret Re-Binding on `resume()`:** Because `Suspension.pins` intentionally scrubs secrets before persistence, a post-`await` node that consumes an upstream `ParamNode` (type `Secret`) MUST NOT receive the literal string `"[REDACTED:Secret]"`. When `runFlow(..., { resume, env, params })` is called, the runtime **re-hydrates every pinned `ParamNode` from the live `params` / `env` supplied at resume time** in memory before executing remaining nodes, while continuing to redact all resulting `TraceEvent` values (Case `09c`). Note: if a *non-param* upstream node computed a derived value containing a secret and crossed an `await` boundary, that secret is redacted in `Suspension.pins` and cannot be reconstructed — flows SHOULD wire `ParamNode(Secret)` directly to the post-`await` consumer.
-3. **Digest-Over-Secret Confirmation-Attack Limitation:** `TraceEvent.outcome.digest` hashes the raw value so replay can verify equality without storing plaintext. If a `ParamType.Secret` holds **low-entropy data** (e.g., a 4-digit PIN or small enum), an attacker with read access to `TraceRecord` can perform an offline dictionary/confirmation attack against `outcome.digest`. Normative operational requirement: `ParamType.Secret` inputs MUST carry high cryptographic entropy (≥ 128 bits, such as API tokens/keys); low-entropy sensitive PII/PINs must be wrapped with a high-entropy salt or kept outside `TraceRecord` export.
+1. **Secret Sources & Redaction (`ADR-0003` / RFC E / `R1b`):** Both `FlowDefinition.env` entries with `type: "Secret"` AND any `param` node with `schemaId: "Secret@1"` (whether or not `env` declares it; Cases `59a`–`59d`) are secret sources. Every secret value is substring-redacted to `"[REDACTED:Secret]"` across `TraceEvent.outcome.value`, `TraceEvent.outcome.message`, `RunResult.Failed.message`, `Suspension.pins`, `Suspension.context`, `Suspension.gates`, and `Suspension.priorEvents`, withheld from `ctx.env` of executors it is not wired to, tainted for offline replay, and fingerprint-checked on `resume()` (`secret_rebind_mismatch`, Case `59c`). Runrail does NOT intercept arbitrary stdout/stderr logging inside custom host executors.
+2. **Secret Re-Binding on `resume()`:** Because `Suspension.pins` scrubs secrets before persistence, `runFlow(..., { resume, env, params })` re-hydrates pinned `ParamNode` values from live `params`/`env` in memory while continuing to redact resulting trace events (Case `09c`).
+3. **Digest-Over-Secret Entropy Requirement:** `TraceEvent.outcome.digest` hashes the raw value. `ParamType.Secret` inputs MUST carry high cryptographic entropy (≥ 128 bits) to resist offline confirmation attacks.
+4. **Redaction Taint (`ADR-0006` / RFC J):** A `TraceEvent` whose `outcome.value` or `outcome.message` was changed by redaction MUST carry `tainted: true` (omitted otherwise). `outcome.digest` remains the digest of the raw value.
 
 ---
 
 ## 6. Known v1 Schema Limitations & Suite Conventions
 
-1. **Nominal `schemaId` labels (`Fact@1`, `Any@1` wildcard):** `schemaId` is a versioned nominal label checked statically on edges, not an external JSON Schema URI.
+1. **Nominal `schemaId` labels (`Fact@1`, `Any@1` wildcard):** Checked statically on edges, not external JSON Schema URIs.
 2. **Open JSONLogic trees in JSON Schema:** `expr`, `ready`, `whileTrue`, `configExpr`, and `deliver.expect` are validated by runtime evaluators rather than static JSON Schema 2020-12.
-3. **Suite harness inputs:** Case-level `env`, `params`, `subflows`, and `resumeAnswer` in `suite.json` are harness inputs, not `FlowDefinition` properties.
+3. **Suite harness inputs:** Case-level `env`, `params`, `subflows`, `humanChannels`, and `resumeAnswer` in `suite.json` are harness inputs, not `FlowDefinition` properties.
+
+---
+
+## 7. Trace Integrity & Replay Verification Levels (`ADR-0006` / RFC J)
+
+1. **Chain:** `eventDigest[i] = sha256("event|" + prev + "|" + JCS(event[i] without eventDigest))`, where `prev` is `documentDigest` for the first event and `eventDigest[i-1]` otherwise, in final path order over the stored (redacted) events. `traceDigest = sha256("trace|" + lastEventDigest + "|" + JCS(header))`, where `header` is the `TraceRecord` without `events`, `traceDigest`, and `signature`; with zero events `lastEventDigest` is `documentDigest`.
+2. **Signature:** `TraceRecord.signature` is an optional host-supplied signature over the `traceDigest` string (`{ alg, keyId, value }`). The engine never holds keys and never signs.
+3. **Claim Scope:** An unsigned, unanchored chain detects partial edits only. `"Tamper-evident"` may be claimed **only** for traces that are signed or whose `traceDigest` is anchored outside the trace.
+4. **Replay:** `replayFlow()` first verifies the chain (`trace_chain_mismatch` on failure). An event is *unverifiable* if it is tainted or any transitive upstream event is tainted; unverifiable events are accepted as recorded and counted. All other events are *verified*: host outputs are checked against `outcome.digest`, pure nodes are re-evaluated. `digestMatch` is `true` only when no verified event mismatches. `outputsDigest` is compared only when no output node is unverifiable (else `"unverifiable"`).
+
+---
+
+## 8. Authorization Hooks, Approval Binding (`gates`) & Identity (`ADR-0007` / RFC K, L, M)
+
+1. **RFC K — Authorization Hooks (AuthZEN Shape):**
+   - `authorizeResume?: (req: AuthzRequest) => Promise<AuthzDecision> | AuthzDecision` runs before `Approval@1` validation. `decision: false` ⇒ `RunResult.Failed` with code `resume_not_authorized` (`Suspension` stays resumable, Case `53a`). `decision.channel` present and ≠ `Suspension.awaiting` ⇒ `resume_channel_mismatch` (Case `53c`). `decision: true` ⇒ records `approver: { subject: { type, id }, channel, policyVersion?, decisionId? }` on the `await` `TraceEvent` (Case `53b`).
+   - `authorizeCall?: (req: AuthzRequest) => Promise<AuthzDecision> | AuthzDecision` runs before each host call with `effectiveTrust >= T1`, after the denial rule and `ready`. `decision: false` ⇒ `Failed:policy_denied`, subject to `onError` (Case `53d`). `{ policyVersion, decisionId }` are recorded in `extras.authz`.
+   - **Replay never invokes either hook.**
+2. **RFC L — `Suspension.gates`:** When a suspended `await` feeds at least one `ownerAnswer: true` port, `Suspension.gates` lists every gated consumer (`{ nodeId, kind, effectiveTrust, port, shape, config?, dynamic }`). When all non-await inputs are pinned at suspension time, `configExpr` is evaluated and placed in `config` (redacted) with `dynamic: false` (Case `54b`); otherwise `dynamic: true` (Case `54c`). Hosts MUST render `gates` alongside `context` and pass `gates` to `authorizeResume` in `context.gates`.
+3. **RFC M — Executor & Model Identity:** `ExecutorDescriptor.version` is copied into `TraceEvent.executor.version`; executors may also return `digest` and `model`. Covered by the trace hash chain (Cases `55a`, `55b`).

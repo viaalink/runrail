@@ -1,57 +1,39 @@
-# Kotlin (`reflow-kt` & `ext/viaalink`) Compatibility & Migration Notes
+# Kotlin (`runrail-kt` & `ext/viaalink`) Compatibility & Migration Notes
 
-This document tracks exact wire compatibility between **`reflow-spec/v1`** and the pure-Kotlin engine in [`viaalink/reflow-kt`](https://github.com/viaalink/reflow-kt) (`com.viaalink.reflow`, consumed in `ext/viaalink` via the `ext/reflow-kt` git submodule as of [PR #483](https://github.com/viaalink/viaalink/pull/483), `8e3cd64`), verified automatically by `just check-kotlin` (`scripts/check-kotlin-compat.ts`).
-
----
-
-## 1. Compatibility Matrix: Schema-Compatible & RFC 8785 SHA-256 Cutover Complete
-
-Both the standalone library (`viaalink/reflow-kt` `main` `1cb3d4d`) and Viaalink Android (`viaalink/viaalink` `develop` `8e3cd64`, PR #483) now run the identical `com.viaalink.reflow` engine passing **42/42 flow conformance cases + 6/6 JCS/Merkle digest vectors + legacy `fnv1a64:` guard**:
-
-### 1a. 100% Schema-Compatible Today (Zero Breaking Changes to Android Flow JSON)
-All existing Kotlin `FlowDefinition` JSON fixtures in `ext/viaalink` (`Audio-reflow-transcribe.json`, `local/reflow-lab/flows/*.json`) validate cleanly against `spec/v1/flow.schema.json`:
-* `FlowDefinition`: `id`, `version`, `nodes`, `edges`, `targets`, `layout`, `trigger`, `deliver`, `outputs` (`Map<String, String>`), `env` (`List<ParamSpec>`).
-* All 7 `NodeDef` `@SerialName`s and exact field names: `host` (`kind`, `config`, `configExpr`, `resource`, `lock`, `needs`, `retries`, `retryDelayMs`, `timeoutMs`, `onError`, `ready`, `after`), `param`, `expr`, `await`, `forEach` (`over`, `scope`, `body`, `itemName`, `indexName`, `collect`, `onItemError`, `concurrency`, `limit`, `keyBy`, `carry`), `repeat` (`seed`, `scope`, `body`, `stateName`, `indexName`, `whileTrue`, `maxTurns`, `onExhausted`), `call` (`flow`, `output`, `pin`).
-* `ExecutorDescriptor` (`kind`, `inputs: List<PortSpec>`, `output: PortSpec`) and `PortSpec` (`name`, `schemaId`, `optional`, `cardinality`, `ownerAnswer`).
-* `Suspension` (`flowId`, `atNodeId`, `awaiting`, `schemaId`, `pins`, `context`, `resumeAt: Int`, `documentDigest`).
-* `Accounting` per-hop `accountedIn`/`accountedOut`/`accountedDropped`/`accountedBecause` + `Deliveries.settle()` (`forgiven` skips + upstream `lost = true`).
-* **ADR 0018** (`needs` instead of hostnames) & **Reflow Studio** (Vue Flow editor in Desktop Hub `/edit/flow.html`).
-
-### 1b. Android Cutover Complete (`ext/viaalink` `develop` via `ext/reflow-kt` Submodule)
-> **Status:** Both [`viaalink/reflow-kt`](https://github.com/viaalink/reflow-kt) (`main`, `1cb3d4d`, PR #1 merged) and [`viaalink/viaalink`](https://github.com/viaalink/viaalink/pull/483) (`develop`, `8e3cd64`, PR #483 merged) now run the unified `com.viaalink.reflow` engine with RFC 8785 SHA-256 digests, `Host.trust`, trace `placement`/`shortfalls`/`locks`, `Suspension` secret redaction & resume re-binding, and NATS MCP authentication hardening ([PR #482](https://github.com/viaalink/viaalink/pull/482)).
-
-#### Legacy `fnv1a64:` Snapshot Migration Behavior (Upgrading Older Devices)
-Devices upgrading from builds prior to `8e3cd64` (where `Digest.kt` emitted `fnv1a64:...` over Kotlin `toString()`) are handled safely without silent corruption:
-1. **Stored `Suspension` snapshots:** `Engine.resume()` inspects the digest prefix:
-   * If `suspension.documentDigest.startsWith("sha256:")` → compare strictly against `Shapes.document(flow)` (standard `spec/v1`).
-   * If `suspension.documentDigest.startsWith("fnv1a64:")` → **explicitly reject with `legacy_digest_invalidation`** (requiring owner re-trigger) rather than silently resuming against an unverified plan.
-2. **Subflow `Call.pin` checks:** Any `Call.pin` holding a legacy `fnv1a64:...` digest fails `call_pin_mismatch` under `spec/v1` and must be regenerated as `sha256:<64-hex>`.
+This document tracks exact wire compatibility and digest migration status between **`runrail-spec/v1 R1c`** (`runrail-ts` `v1.0.0-alpha.2`) and the Kotlin engines, verified automatically by `just check-kotlin` (`scripts/check-kotlin-compat.ts`).
 
 ---
 
-## 2. Kotlin Engine Upgrade Checklist (Completed in `viaalink/reflow-kt` `main` & `viaalink/viaalink` `develop`)
+## 1. Current Verified Status (Honest Per-Runtime Split)
 
-| Area | Status | Severity | Target | Verification |
-|---|---|---|---|---|
-| **RFC 8785 JCS + SHA-256 Digests** | **Merged (`1cb3d4d` / `8e3cd64`)** | Breaking snapshot/pin migration | `com.viaalink.reflow.model.Digest` | Passes all 5 JCS vectors + Merkle exclusion vector + `legacy_digest_invalidation` guard in `Reflow Kotlin CI`. |
-| **Trust Tier & OwnerAnswer Check** | **Merged (`1cb3d4d` / `8e3cd64`)** | Additive (non-breaking) | `NodeDef.Host.trust` + `Dag.kt` | `@EncodeDefault(NEVER) val trust: TrustTier? = null` + `missing_owner_answer` check for ungated `T2`/`T3` hosts. |
-| **Trace Placement, Shortfalls & Locks** | **Merged (`1cb3d4d` / `8e3cd64`)** | Additive (non-breaking) | `Trace.kt` & `TraceJson.kt` | `placement` (ADR 0018), `outputsDigest`, `shortfalls`, and `locks` exported in `TraceJson`. |
-| **Suspension Secret Redaction & Re-Binding** | **Merged (`1cb3d4d` / `8e3cd64`)** | Additive (security) | `Suspension.kt` & `Engine.kt` | `ParamType.Secret` redacted across `pins`, `context`, `priorEvents` (Case `09b`) and re-bound from `env` on `resume()` (Case `09c`). |
-| **Suspension-on-Failure Reason (ADR 0011)** | **Merged (`1cb3d4d` / `8e3cd64`)** | Additive (ADR 0011) | `Suspension.kt` & `Engine.kt` | `reason: String = "await"` (`"await" | "failure"`). |
-| **Authenticated NATS MCP Dispatch** | **Merged (PR #482, `bd5cab5`)** | Security prerequisite for mesh MCP | `NatsMcpAuth.kt` & `TransferService.kt` | Enforces Bearer / X-Api-Key / OAuth 2.1 `mcp` grants, fails closed with `-32001`, passes `Locality.REMOTE` principal. |
-| **Shared Conformance Suite in Gradle CI** | **Merged (`1cb3d4d` / `8e3cd64`)** | CI Gate | `viaalink/reflow-kt` + `viaalink/viaalink` | `Reflow Kotlin CI` (42+6) + Android `PR gate` run `46315227474` green. |
-
----
-
-## 3. Wire Changes Since `v1.0.0-alpha.0` (Reconciliation to Kotlin Production Wire Format)
-
-Between `v1.0.0-alpha.0` (initial TS draft, commit `ae9e9de`) and `v1.0.0-alpha.1` (Kotlin-reconciled `spec/v1`, commit `10025ca`+), the following breaking wire renames were made in `spec/v1/*.schema.json` to match Kotlin's existing production engine (`Flow.kt`) and accepted ADRs. **No external consumers shipped on `alpha.0`**; any internal `alpha.0` TS/Py/Go drafts must migrate as follows:
-
-| Area | `v1.0.0-alpha.0` (Superseded Draft) | `v1.0.0-alpha.1` (Normative `spec/v1`) | Rationale |
+| Runtime | Digest Algorithm | Conformance Suite Status | Open Work Before Public `v1.0` |
 |---|---|---|---|
-| `HostNode` executor field | `op: string` | **`kind: string`** | Matches Kotlin `NodeDef.Host.kind` |
-| `HostNode` placement | `target: string` (hostname) | **`needs: string[]`** + `TraceEvent.placement` | Enforces accepted **ADR 0018** (capabilities, never hostnames) |
-| `CallNode` subflow name | `flowId: string` | **`flow: string`** (+ `output`, `pin`) | Matches Kotlin `NodeDef.Call.flow` |
-| `FlowDefinition.outputs` | `string[]` | **`Record<string, string>`** (`outputName -> nodeId`) | Matches Kotlin `Flow.kt` E1 named outputs |
-| `PortSpec` required flag | `required: boolean` | **`optional: boolean`** (default `false` = required) | Matches Kotlin `PortSpec.optional` |
-| `documentDigest` algorithm | Flat JCS hash of raw flow | **Recursive Merkle `Shapes.document`** | Matches Kotlin `Shapes.kt` (excludes `layout`, `version`, `trigger`, `description`, unreachable drafts) |
+| **`runrail-ts`** (`@viaalink/runrail` `v1.0.0-alpha.2`) | RFC 8785 JCS + `sha256:` (incl. RFC B, D, I, R1b/R1c) | **136/136 flow cases + 6/6 JSON vectors (+1 programmatic `-0` test = 7 JCS/Merkle tests, 163 total tests) passing** | Public CI run at `v1.0` launch |
+| **`runrail-kt` (standalone `com.viaalink.runrail`)** | RFC 8785 JCS + `sha256:` (baseline) | **42/136 baseline flow cases + 6/6 JSON vectors passing** | Port **RFC A–M** (`ADR-0001`–`ADR-0007`, cases `43a`–`55b`), **R1b** (`56a`–`59d`), and **R1c** (`60a`–`63b`, incl. `Suspension.suspensionId`, `TraceEvent.suspensionId`, `suspension_consume_required`, `suspension_already_used`, `suspension_consume_failed`) to reach `136/136` |
+| **Android in-tree (`ext/viaalink` `host.asd.vialink.reflow`)** | **`fnv1a64:` (legacy)** | **Not yet SHA-256 conformant** (`check-kotlin-compat.ts` parses 2 live fixtures cleanly with 4 upgrade warnings) | Replace in-tree `host.asd.vialink.reflow` with standalone `com.viaalink.runrail` (`sha256:` + `R1c`) |
+
+### 1a. Schema Compatibility Today
+Existing Kotlin `FlowDefinition` JSON fixtures in `ext/viaalink` (`Audio-reflow-transcribe.json`, `local/reflow-lab/flows/*.json`) validate cleanly against `spec/v1/flow.schema.json`:
+* `FlowDefinition`: `id`, `version`, `nodes`, `edges`, `targets`, `layout`, `trigger`, `deliver`, `outputs` (`Map<String, String>`), `env` (`List<ParamSpec>`).
+* All 7 `NodeDef` types (`host`, `param`, `expr`, `await`, `forEach`, `repeat`, `call`), `ExecutorDescriptor`, `PortSpec`, `Suspension`, per-hop `Accounting`, `Deliveries.settle()`, and ADR 0018 (`needs`).
+
+### 1b. Legacy `fnv1a64:` Snapshot Migration Plan (For Android Stage 2 Cutover)
+When the Android app migrates off in-tree `Trace.kt` (`fnv1a64:...`) onto conformant `com.viaalink.runrail` (`sha256:...`):
+1. Stored `Suspension` snapshots carrying a `fnv1a64:` `documentDigest` MUST be rejected cleanly with `legacy_digest_invalidation` (requiring owner re-trigger) rather than silently resuming.
+2. Any `Call.pin` holding a legacy `fnv1a64:` digest fails `call_pin_mismatch` under `spec/v1` and must be regenerated as `sha256:<64-hex>`.
+
+---
+
+## 2. Wire Changes Since `v1.0.0-alpha.0` (Pre-Public Reconciliation)
+
+Between `v1.0.0-alpha.0` (initial TS draft) and `v1.0.0-alpha.1`/`alpha.2` (`spec/v1`), the following pre-public wire changes were made to align with Kotlin `Flow.kt` and `ADR-0018`–`ADR-0004`:
+
+| Area | `v1.0.0-alpha.0` (Superseded) | `v1.0.0-alpha.2` (Normative `spec/v1`) |
+|---|---|---|
+| `HostNode` executor field | `op: string` | **`kind: string`** |
+| `HostNode` placement | `target: string` | **`needs: string[]`** + `TraceEvent.placement` (`ADR-0018`) |
+| `CallNode` subflow name | `flowId: string` | **`flow: string`** (+ `output`, `pin`) |
+| `FlowDefinition.outputs` | `string[]` | **`Record<string, string>`** (`outputName -> nodeId`) |
+| `PortSpec` required flag | `required: boolean` | **`optional: boolean`** (default `false`) |
+| `documentDigest` | Flat JCS hash | **Recursive Merkle `Shapes.document`** + `|secrets:` + `outputs`/`deliver` shapes + JCS-encoded `because` (`ADR-0002`) |
+| `Approval@1` & Denial | Informal `{ ok }` / author `ready` | **Normative `{ approved: boolean }` + `Skipped:OwnerDenied` + `Suspension.gates`** (`ADR-0004`) |

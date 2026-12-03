@@ -1,35 +1,35 @@
-# Reflow Canonical Specification (`reflow-spec/v1`)
+# Runrail Canonical Specification (`runrail-spec/v1 R1c`)
 
 Machine-readable JSON Schemas live in [`spec/v1/`](../spec/v1/):
 * [`flow.schema.json`](../spec/v1/flow.schema.json)
 * [`protocols.schema.json`](../spec/v1/protocols.schema.json)
 * [`trace.schema.json`](../spec/v1/trace.schema.json)
 * [`suspension.schema.json`](../spec/v1/suspension.schema.json)
-* [`conformance/suite.json`](../spec/v1/conformance/suite.json) (**42 executable cross-language cases + 6 RFC 8785 / Merkle vectors**)
+* [`conformance/suite.json`](../spec/v1/conformance/suite.json) (**76 executable cross-language cases + 6 JSON vectors + 1 `-0` JCS test**)
 
 ---
 
 ## 1. The 6-Phase Execution Lifecycle
 
-1. **Phase 1 — Static Validate:** Check unique node IDs, valid edge/after targets, registered `kind`s & port names, `env` required params (`secret_default` forbidden), outer DAG acyclicity (`cycle`), reachability (`unreachable`), required ports (`unbound_required_port`), positive `repeat.maxTurns`, `Call.pin` integrity (`call_pin_form` / `call_pin_mismatch`, `await_in_call`), and static `ownerAnswer` enforcement (`decision_not_an_answer` / `missing_owner_answer`). Zero side-effects.
-2. **Phase 2 — Demand-Driven Plan:** Walk backwards from `targets ∪ outputs ∪ deliver.node`. Prune unreachable nodes. Compute level-based topological ordering, assign deterministic `seq`, and hash semantic shape into recursive Merkle `Shapes.document` (`documentDigest`).
-3. **Phase 3 — Acquire Host Needs:** Reserve host capabilities declared in `needs` (`llm.gpu`, `asr.turbo`, `mesh.edge-primary`) per ADR 0018 before execution.
-4. **Phase 4 — DAG Execute:** Run independent nodes in each level concurrently. Serialize nodes sharing a `lock` (or `resource`) string (measuring `timeoutMs` strictly on call execution, never lock queue wait). Evaluate `ready` JSONLogic gates (`$.bound`, `$.outcome`). Handle `retries` (exponential backoff) and `onError` (`Fail` | `Skip`). Record ADR 0018 `placement: { device, rung }` on each `TraceEvent`.
-5. **Phase 5 — Suspend & Resume (`await`):** Freeze **minimal `pins`** (only upstream outputs read by not-yet-run downstream nodes or final targets) + `documentDigest` + redacted `context` + redacted `priorEvents` into a zero-DB `Suspension` JSON. On resume, verify `documentDigest` matches identically and re-bind live `ParamType.Secret` params in memory before continuing.
-6. **Phase 6 — Dual Accounting, Deliver & Trace:** Enforce per-hop `Accounting.kt` unit conservation (`findings`) and run-level node conservation (`entered == left + dropped`), evaluate `deliver` JSONLogic contracts (`RunResult.Ok` vs `RunResult.Partial` with `trace.shortfalls` including `lost: true`), redact `ParamType.Secret` values, and emit a deterministic `TraceRecord` sorted by structural `path`.
+1. **Phase 1 — Static Validate:** Check unique node IDs, valid edge/after targets, registered `kind`s & port names, `env` required params (`secret_default` forbidden), outer DAG acyclicity (`cycle`), subflow call acyclicity (`call_cycle`, RFC C), reachability (`unreachable`), required ports (`unbound_required_port`), positive `repeat.maxTurns` (default `10`), `Call.pin` integrity (`call_pin_form` / `call_pin_mismatch`, `await_in_call`), executor trust floor (`max(descriptor.trust, node.trust)`, RFC A), shape-bound `standingGrants`, and static human-only `ownerAnswer` enforcement (`decision_not_an_answer` / `missing_owner_answer`, blocking `awaiting: "webhook"`). Zero side-effects.
+2. **Phase 2 — Demand-Driven Plan:** Walk backwards from `targets ∪ outputs ∪ deliver.node`. Prune unreachable nodes. Compute level-based topological ordering, assign deterministic `seq`, and hash semantic shape across all demand roots + `|secrets:` into recursive Merkle `Shapes.document` (`documentDigest`, RFC B & D).
+3. **Phase 3 — Lock & Scheduler Setup:** Initialize per-run `lock`/`resource` mutual-exclusion pools and capability scheduler (ADR 0018 `needs`). Capabilities are resolved per node at execution time in Phase 4 so scarce resources like GPUs are not held idle across the entire run.
+4. **Phase 4 — DAG Execute:** Run independent nodes in each level concurrently. Serialize nodes sharing a `lock` (or `resource`) string (measuring `timeoutMs` strictly on call execution, never lock queue wait). Evaluate `ready` JSONLogic gates (`$.bound`, `$.outcome`). Handle `retries` with fixed `retryDelayMs` delay (constant interval only in v1) and `onError` (`Fail` | `Skip`). Record ADR 0018 `placement: { device, rung }` on each `TraceEvent`.
+5. **Phase 5 — Suspend & Resume (`await`):** Freeze **minimal `pins`** (only upstream outputs read by not-yet-run downstream nodes or final targets) + `documentDigest` + redacted `context` + redacted `priorEvents` into a zero-DB `Suspension` JSON. On resume (via an authenticated human host channel per `SEMANTICS.md` §2.8), verify `documentDigest` matches identically and re-bind live `ParamType.Secret` params in memory before continuing.
+6. **Phase 6 — Dual Accounting, Deliver & Trace:** Enforce run-level node conservation (`entered == left + dropped`) and opt-in per-hop `Accounting.kt` unit conservation (`findings`), evaluate `deliver` JSONLogic contracts (`RunResult.Ok` vs `RunResult.Partial` with `trace.shortfalls` including `lost: true`), substring-redact `ParamType.Secret` values across trace values & `Failed.message` (RFC E), and emit a deterministic `TraceRecord` sorted by structural `path` (`[seq, idx, childSeq]`).
 
 ---
 
 ## 2. Alignment With Kotlin `Flow.kt` & ADR 0018
 
-`reflow-spec/v1` matches Kotlin `Flow.kt` 1:1 on all existing JSON wire fields (`Host.kind`, `Call.flow`/`output`/`pin`, `outputs: Map<String, String>`, `PortSpec.optional`, `Suspension.atNodeId`/`resumeAt`), with one optional additive security field on `NodeDef.Host` (omitted when `T0` so existing Android `Shapes.document` digests stay identical):
+`runrail-spec/v1 R1c` matches Kotlin `Flow.kt` 1:1 on all existing JSON wire fields (`Host.kind`, `Call.flow`/`output`/`pin`, `outputs: Map<String, String>`, `PortSpec.optional`, `Suspension.atNodeId`/`resumeAt`), with **two optional additive fields** on `NodeDef.Host` (both omitted when unused so existing `Shapes.document` digests stay identical):
 
 | Field | Type | Default | Purpose |
 |---|---|---|---|
 | `needs` | `string[]?` | `[]` | **ADR 0018:** Capabilities required (`"llm.gpu"`, `"asr.turbo"`, `"mesh.edge-primary"`). Never a hardcoded machine hostname; scheduler records chosen `placement` in the trace. |
-| `trust` | `"T0" \| "T1" \| "T2" \| "T3"` | `"T0"` | Security tier. Static validator enforces `ownerAnswer` (`await`) or standing grant on `T2`/`T3`. |
+| `trust` | `"T0" \| "T1" \| "T2" \| "T3"` | `"T0"` | Optional per-node trust override. Effective trust is ALWAYS `max(descriptor.trust, node.trust)` (RFC A): may raise trust, never lower it. |
 
-> See [`spec/v1/KOTLIN-COMPATIBILITY.md`](../spec/v1/KOTLIN-COMPATIBILITY.md) for the exact Schema vs. SHA-256 Digest (`fnv1a64` → `sha256`) migration matrix.
+> See [`spec/v1/KOTLIN-COMPATIBILITY.md`](../spec/v1/KOTLIN-COMPATIBILITY.md) and [`CONFORMANCE.md`](../CONFORMANCE.md) §3 for the exact Schema vs. SHA-256 Digest (`fnv1a64` → `sha256`) migration status.
 
 ---
 
@@ -37,33 +37,22 @@ Machine-readable JSON Schemas live in [`spec/v1/`](../spec/v1/):
 
 | `type` | Kotlin Sealed Class | Role |
 |---|---|---|
-| `host` | `NodeDef.Host` | Host capability call (`kind`, `config`, `configExpr`, `resource`, `lock`, `needs`, `trust`, `retries`, `timeoutMs`, `onError`, `ready`, `after`) |
+| `host` | `NodeDef.Host` | Host capability call (`kind`, `config`, `configExpr`, `resource`, `lock`, `needs`, `trust`, `retries`, `retryDelayMs`, `timeoutMs`, `onError`, `ready`, `after`) |
 | `param` | `NodeDef.Param` | Typed runtime input or `env` value (`Text \| Int \| Bool \| Choice \| Logic \| Secret`) |
 | `expr` | `NodeDef.Expr` | Pure deterministic JSONLogic over bound ports (no `eval`, no side-effects) |
-| `await` | `NodeDef.Await` | Durable suspension gate (`approval \| form \| webhook`); sole legal producer for `ownerAnswer: true` ports |
-| `forEach` | `NodeDef.ForEach` | Maps a sub-body over a `Many` array (`over`, `scope`, `itemName`, `indexName`, `collect`, `onItemError`, `concurrency`, `limit`, `keyBy`, `carry`) |
-| `repeat` | `NodeDef.Repeat` | Bounded cycle inside one node (`seed`, `scope`, `stateName`, `indexName`, `maxTurns >= 1` default 10, `whileTrue`, `onExhausted: Fail \| Stop`) |
-| `call` | `NodeDef.Call` | Invokes a reusable sub-flow (`flow`, optional `output`, optional recursive Merkle `pin`) |
+| `await` | `NodeDef.Await` | Durable suspension gate (`awaiting` defaults to `"approval"`; only human approval channels — NEVER `"webhook"` — may feed `ownerAnswer: true` ports) |
+| `forEach` | `NodeDef.ForEach` | Maps a sub-body over a `Many` array (`over`, `scope`, `itemName`, `indexName`, `collect`, `onItemError`, `concurrency`, optional `limit`, optional `keyBy`, `carry`) |
+| `repeat` | `NodeDef.Repeat` | Bounded cycle inside one node (`seed`, `scope`, `stateName`, `indexName`, `maxTurns >= 1` default `10`, `whileTrue`, `onExhausted: Fail \| Stop`) |
+| `call` | `NodeDef.Call` | Invokes a reusable sub-flow (`flow`, optional `output`, optional recursive Merkle `pin`; recursive cycles rejected statically with `call_cycle`) |
 
 ---
 
 ## 4. Conformance Contract (`suite.json`)
 
-Every runtime implementation (`reflow-ts`, `reflow-kt`, `reflow-py`, `reflow-go`) must pass all **42 executable flow cases + 6 RFC 8785 / Merkle digest vectors** in [`suite.json`](../spec/v1/conformance/suite.json) in CI before release. Key groups:
+Every conformant runtime must pass all **76 executable flow cases + 6 RFC 8785 / Merkle JSON vectors (+ `-0` normalization)** in [`suite.json`](../spec/v1/conformance/suite.json) in CI before claiming conformance. Key groups:
 
-1. `01-happy-linear`
-2. `02-demand-driven-pruning`
-3. `03-cycle-rejected-statically`
-4. `04-forged-owner-answer-rejected`
-5. `05-t2-without-owner-answer-rejected`
-6. `06-missing-required-env-rejected`
-7. `07-ready-predicate-skip-and-propagation`
-8. `08-on-error-skip-propagates-upstream-failed`
-9. `09-await-suspend-minimal-pins-and-resume`
-10. `10-resume-rejects-mutated-document-digest`
-11. `11-forEach-keyed-item-result`
-12. `12-repeat-bounded-stop-and-fail`
-13. `13-deliver-ok-vs-partial-shortfalls`
-14. `14-secret-redaction-in-trace`
-15. `15-resource-lock-serializes-and-call-only-timeout`
-16. `16-deterministic-replay-matches-digests`
+1. `01`–`31`: Baseline linear execution, demand-driven pruning, outer `cycle`, forged/missing `ownerAnswer`, `ready`/`after`, `onError: Skip`, `await` suspend/resume & secret re-binding, `forEach`/`repeat`, `deliver` shortfalls & per-hop accounting, `lock`/`resource`, ADR 0018 placement, `call` pins, and `replayFlow()`.
+2. `43a`–`43e`, `45a`–`45b`, `49a`–`49d`: **RFC A & G (`ADR-0001`)** — Executor trust floor (`max(descriptor.trust, node.trust)`), exact case-sensitive `humanChannels` allowlist, and shape-bound `standingGrants`.
+3. `44a`–`44e`, `46a`–`46b`, `51a`–`51e`: **RFC B, D & I (`ADR-0002`)** — `|secrets:` suffix, `outputs`/`deliver` demand-root shapes, `invalid_env_name` delimiter guard, and JCS-encoded `deliver.because`.
+4. `45c`, `47a`: **RFC C & E (`ADR-0003`)** — Static `call_cycle` rejection and substring redaction of derived secrets & `Failed.message`.
+5. `48a`–`48d`, `50a`–`50e`: **RFC F & H (`ADR-0004`)** — Normative `Approval@1` (`{ approved: boolean }`), `invalid_owner_answer`, engine-enforced `Skipped:OwnerDenied` ahead of `ready`, `Suspension.gates`, and recursive T2 validation in `forEach`/`repeat`/`call` bodies.

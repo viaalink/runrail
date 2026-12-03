@@ -18,8 +18,11 @@ validate-examples:
 check-kotlin:
   bun run scripts/check-kotlin-compat.ts
 
-check: typecheck test validate-examples check-kotlin
-  @echo "All Reflow checks passed."
+check: typecheck test validate-examples check-kotlin counts
+  @echo "All Runrail checks passed."
+
+counts:
+  bun run scripts/counts.ts --check
 
 spec-serve port="7390":
   PORT={{port}} bun run site/serve.ts
@@ -27,8 +30,8 @@ spec-serve port="7390":
 spec-bundle:
   bun run scripts/bundle-spec.ts
 
-spec-pdf:
-  google-chrome --headless=new --disable-gpu --no-sandbox --no-pdf-header-footer \
-    --print-to-pdf="site/reflow-mechanics.pdf" \
-    "file://$(pwd)/site/reflow-mechanics-pdf.html"
-  @ls -lh site/reflow-mechanics.pdf
+review-bundle:
+  bun run scripts/export-review-bundle.ts
+
+benchmark *args:
+  bun run scripts/benchmark-ai-authoring.ts {{args}}

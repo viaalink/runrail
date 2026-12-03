@@ -20,7 +20,7 @@ const MIME: Record<string, string> = {
   ".md": "text/markdown; charset=utf-8",
 };
 
-const BASIC_AUTH = process.env.REFLOW_BASIC_AUTH; // optional "user:pass" gate for NDA/remote previews
+const BASIC_AUTH = process.env.RUNRAIL_BASIC_AUTH; // optional "user:pass" gate for NDA/remote previews
 
 const server = Bun.serve({
   hostname: HOST,
@@ -32,7 +32,7 @@ const server = Bun.serve({
         return new Response("Authentication required", {
           status: 401,
           headers: {
-            "www-authenticate": 'Basic realm="Viaalink Reflow Private Spec"',
+            "www-authenticate": 'Basic realm="Viaalink Runrail Private Spec"',
             "x-robots-tag": "noindex, nofollow",
           },
         });
@@ -40,7 +40,9 @@ const server = Bun.serve({
     }
     const url = new URL(req.url);
     let pathname = decodeURIComponent(url.pathname);
-    if (pathname === "/") pathname = "/index.html";
+    if (pathname === "/" || pathname === "/nl" || pathname === "/nl/" || pathname === "/en" || pathname === "/en/") {
+      pathname = "/index.html";
+    }
 
     const ROOT_PUBLIC_FILES = new Set([
       "/README.md",
@@ -65,7 +67,7 @@ const server = Bun.serve({
 <meta charset="utf-8" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>${safeRel} — viaalink/reflow</title>
+<title>${safeRel} — viaalink/runrail</title>
 <style>
   :root { color-scheme: light dark; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; max-width: 920px; margin: 0 auto; padding: 28px 24px 64px; background: #0d1117; color: #e6edf3; }
@@ -153,7 +155,7 @@ const server = Bun.serve({
     // Allow read-only inspection of canonical schemas, governance docs & examples
     let filePath: string;
     if (pathname === "/bundle.md") {
-      filePath = join(REPO_ROOT, "dist", "reflow-spec-review-bundle.md");
+      filePath = join(REPO_ROOT, "dist", "runrail-spec-review-bundle.md");
     } else if (ROOT_PUBLIC_FILES.has(pathname)) {
       filePath = join(REPO_ROOT, pathname.slice(1));
     } else if (pathname.startsWith("/spec/")) {
@@ -182,4 +184,4 @@ const server = Bun.serve({
   },
 });
 
-console.log(`Reflow Private Spec Portal running at http://${HOST}:${server.port}/`);
+console.log(`Runrail Private Spec Portal running at http://${HOST}:${server.port}/`);

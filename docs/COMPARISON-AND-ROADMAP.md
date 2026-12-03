@@ -1,37 +1,39 @@
-# Comparison Matrix & Roadmap to Reflow Studio
+# Comparison Matrix & Roadmap to Runrail Studio
 
 ## 1. Fair Landscape Comparison (Strengths & Trade-Offs)
 
-Reflow is not trying to replace Temporal at hyperscale or out-connector n8n on Day 1. Each tool excels in a different category:
+Runrail is not trying to replace Temporal at hyperscale or out-connector n8n on Day 1. Each tool excels in a different category *(landscape summary as of December 2026 — verify vendor licenses and architectures directly against current upstream docs)*:
 
-| Tool | Where It Excels Today | Where It Falls Short for Viaalink's Use Case |
+| Tool | Where It Excels | Trade-Offs for Embeddable AI/MCP Flows |
 |---|---|---|
-| **Reflow v1 (`@viaalink/reflow`)** | **Zero-dependency embeddable AI-safe IR (~55 KB TS source, zero DB):** static pre-run validation, unforgeable `ownerAnswer`, `Accounting` conservation (`entered == left + dropped`), local hardware `lock`, 20 ms offline replay, MIT license. | **Young ecosystem:** no mature visual canvas yet (Studio is roadmap), relies on MCP servers instead of native SaaS connectors, not built for 100k-worker distributed clusters. |
-| **Temporal** | **Gold standard for hyperscale distributed sagas:** battle-tested multi-region clusters, long-running multi-month durable code execution, massive enterprise track record & SDK maturity. | Requires a dedicated server cluster + database; workflows are full imperative code (harder to inspect/edit as static data or embed on Android/browser). |
-| **n8n** | **Unmatched connector & visual maturity:** 400+ turnkey SaaS integrations, polished drag-and-drop canvas, massive template library and community. | 300–500 MB Node server + DB; Sustainable Use License restricts commercial white-label embedding; untyped runtime execution & arbitrary JS nodes weaken AI safety guarantees. |
-| **Windmill** | **Developer-speed internal tooling:** fast multi-language scripts (TS/Py/Go/Bash), built-in worker pools, auto-generated internal UIs, strong self-hosted ergonomics. | Server + Postgres architecture; full arbitrary scripts prioritize flexibility over static AI-safety invariants (`ownerAnswer`, bounded loops). |
-| **Raw `via.yaml`** | **Zero-ceremony leaf task runner:** concise declarative local/SSH CLI commands and service orchestration. | Intentionally has no DAG state machine, no `Suspension`, no human approval gates, and no cryptographic trace replay — best kept as Reflow's **leaf executor (`via.task`)**. |
+| **Runrail v1 (`@viaalink/runrail`)** | **Zero-dependency embeddable AI-safe IR (~55 KB TS source, zero DB):** static pre-run validation, executor trust floor (`max(descriptor.trust, node.trust)`), run-level + opt-in per-hop `Accounting`, local hardware `lock`, offline deterministic replay, MIT license. | **Young ecosystem:** no visual canvas yet (**Runrail Studio** is roadmap), relies on MCP servers instead of native SaaS connectors, not built for 100k-worker distributed clusters. |
+| **Temporal** | **Hyperscale distributed sagas:** battle-tested multi-region backend, long-running multi-month durable code execution, mature multi-language SDK ecosystem. | Requires a dedicated Temporal server/backend; workflows are imperative code (harder to inspect/tune as static JSON data or embed directly inside desktop/mobile apps). |
+| **n8n** | **Visual & connector maturity:** hundreds of turnkey SaaS integrations, polished drag-and-drop canvas, large template library and community. | Separate Node.js server + database; source-available licensing limits commercial white-label embedding; arbitrary JS `Code` nodes weaken static AI-safety invariants. |
+| **Windmill** | **Developer-speed internal tooling:** fast multi-language scripts (TS/Py/Go/Bash), worker pools, auto-generated internal UIs, strong self-hosted ergonomics. | Server + Postgres architecture; arbitrary script execution prioritizes flexibility over static approval/loop invariants. |
+| **Raw `via.yaml`** | **Zero-ceremony leaf task runner:** concise declarative local/SSH CLI commands and service orchestration. | Intentionally has no DAG state machine, no `Suspension`, no human approval gates, and no cryptographic trace replay — best kept as Runrail's **leaf executor (`via.task`)**. |
 
-### When NOT to Use Reflow
-* Don't use Reflow for ordinary 15-line pure application functions (overhead without value).
-* Don't use Reflow if you need 100,000+ concurrent cloud saga workers across availability zones (use **Temporal**).
-* Don't use Reflow today if you need a polished visual editor with 400 turnkey OAuth connectors out of the box (use **n8n** until **Reflow Studio** matures).
+### When NOT to Use Runrail
+* Don't use Runrail for ordinary 15-line pure application functions (overhead without value).
+* Don't use Runrail if you need 100,000+ concurrent cloud saga workers across availability zones (use **Temporal**).
+* Don't use Runrail today if you need a polished visual editor with hundreds of turnkey OAuth connectors out of the box (use **n8n** until **Runrail Studio** matures).
 
 ---
 
-## 2. Positioning vs. n8n (Reflow Studio)
+## 2. Positioning vs. n8n (Runrail Studio)
 
-> **n8n** is a cloud-era Node.js automation server. **Reflow Studio** is the local-first, AI-safe, multi-device automation studio where every workflow is statically verified, phone-approved, and cryptographically replayable.
+> **n8n** is a server-based automation platform. **Runrail Studio** *(roadmap)* is planned as a local-first, AI-safe, multi-device automation studio where every workflow is statically verified, human-approved, and cryptographically replayable.
 
 ### Two-Layer Product Flywheel
-* **Layer 1 — Open-Source Core (`viaalink/reflow`, MIT):** `reflow-spec`, `reflow-ts`, `reflow-kt`, `reflow-py`, `reflow-go`, `reflow-mcp`, `reflow-triggers`. Drives developer adoption, zero-friction embedding, and community templates.
-* **Layer 2 — Reflow Studio (Viaalink Suite):** Visual drag-and-drop DAG editor running `reflow-ts` directly in the browser, time-travel trace replay viewer, visual `mcp.json` connector browser, biometric **"Ask the Phone"** approvals via Viaalink Mobile, and zero-open-port **NATS mesh** execution across desktop GPU, office servers, NAS, and phone.
+* **Layer 1 — Open-Source Core (`viaalink/runrail`, MIT code / CC-BY-4.0 spec):**
+  * **Shipped (pre-release):** `runrail-spec/v1`, `runrail-ts` (136/136 flow cases + 6/6 vectors), `@viaalink/runrail/mcp`, `@viaalink/runrail/triggers`, standalone `runrail-kt` (42/42 baseline + 6/6 vectors, porting RFC A–E).
+  * **In progress / planned:** `reflow-py` (in progress, not yet conformant), `runrail-go` (planned — not yet implemented).
+* **Layer 2 — Runrail Studio (Roadmap, Viaalink Suite):** Visual drag-and-drop DAG editor running `runrail-ts` in the browser, time-travel trace replay viewer, visual `mcp.json` connector browser, authenticated mobile approvals, and zero-open-port **NATS mesh** execution.
 
 ---
 
 ## 3. Staged Validation & Release Plan
 
-1. **Stage 0 (Current — Private Review):** Review the private spec portal (`site/`), schemas, 42-case + 6-vector conformance suite, `@viaalink/reflow` (core + `/mcp` + `/triggers`), and sanitized public examples inside `viaalink/reflow`. Internal production playbooks stay strictly in their respective private service repositories.
-2. **Stage 1 (Prove Inside First-Party Ops):** Adapt our internal security & operations daemon to execute its private active-response playbooks (multi-node service recovery, storage recovery, GPU-locked AI forensics, inline mobile/UI `ownerAnswer` approvals) via `@viaalink/reflow` and validate real operational improvement.
-3. **Stage 2 (Cross-Project Adoption):** Adopt the extracted `com.viaalink.reflow` library inside the Android app (`fnv1a64` → RFC 8785 SHA-256 digest migration, optional `Host.trust`, trace `placement`/`shortfalls`/`locks`, secret redaction/re-binding, authenticated NATS MCP dispatch, shared conformance suite in Gradle CI) and wire `via` CLI before deciding public release timing.
-4. **Stage 3 (Reflow Studio Expansion & Open-Source Launch):** Expand the visual **Reflow Studio** canvas + `reflow-go` edge sensor + public `viaalink/reflow` v1.0 launch.
+1. **Stage 0 (Current — Private Review & Pre-Freeze Hardening):** Complete RFC A–M (`ADR-0001`–`ADR-0004`), verify 136 flow conformance cases + 6 JSON digest vectors + programmatic JCS `-0` + MCP/trigger suites (`109 tests`) via `just review-bundle`, and keep internal production playbooks strictly in their respective private service repositories.
+2. **Stage 1 (First-Party Ops Proof — In Progress in SPATIA):** Run SPATIA's active-response playbooks via `@viaalink/runrail` (`runrail.ts` + 7 integration tests passing) and benchmark real LLM flow authoring & self-repair before freezing public `v1.0`.
+3. **Stage 2 (Kotlin & Android Parity):** Port RFC A–E (`43a`–`47a`) into standalone `com.viaalink.runrail` (`runrail-kt` -> 58/58), migrate the Android app's in-tree `Trace.kt` from `fnv1a64:` onto conformant `com.viaalink.runrail` (`sha256:`, `Host.trust`, `placement`/`shortfalls`/`locks`, secret redaction/re-binding), and wire `via` CLI.
+4. **Stage 3 (Public `v1.0` Launch & Runrail Studio):** Publish `viaalink/runrail` publicly with public CI conformance register, build **Runrail Studio**, and evaluate `runrail-go` for lightweight edge sensors.
