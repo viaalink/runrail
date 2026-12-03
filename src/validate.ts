@@ -1,4 +1,4 @@
-import flowSchema from "../spec/v1/flow.schema.json";
+import flowSchema from "../spec/v1/flow.schema.json" with { type: "json" };
 import { computeDocumentDigest, computeNodeShapes } from "./digest.ts";
 import type {
   BodyFlow,

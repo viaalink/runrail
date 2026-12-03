@@ -1,4 +1,4 @@
-# Runrail Canonical Specification (`runrail-spec/v1 R1c`)
+# Runrail Canonical Specification (`runrail-spec/v1 R1d`)
 
 Machine-readable JSON Schemas live in [`spec/v1/`](../spec/v1/):
 * [`flow.schema.json`](../spec/v1/flow.schema.json)
@@ -22,7 +22,7 @@ Machine-readable JSON Schemas live in [`spec/v1/`](../spec/v1/):
 
 ## 2. Alignment With Kotlin `Flow.kt` & ADR 0018
 
-`runrail-spec/v1 R1c` matches Kotlin `Flow.kt` 1:1 on all existing JSON wire fields (`Host.kind`, `Call.flow`/`output`/`pin`, `outputs: Map<String, String>`, `PortSpec.optional`, `Suspension.atNodeId`/`resumeAt`), with **two optional additive fields** on `NodeDef.Host` (both omitted when unused so existing `Shapes.document` digests stay identical):
+`runrail-spec/v1 R1d` matches Kotlin `Flow.kt` 1:1 on all existing JSON wire fields (`Host.kind`, `Call.flow`/`output`/`pin`, `outputs: Map<String, String>`, `PortSpec.optional`, `Suspension.atNodeId`/`resumeAt`), with **two optional additive fields** on `NodeDef.Host` (both omitted when unused so existing `Shapes.document` digests stay identical):
 
 | Field | Type | Default | Purpose |
 |---|---|---|---|

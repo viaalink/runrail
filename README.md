@@ -2,7 +2,7 @@
 
 **Pure, Replayable, Auditable Document Logic — the single source of automation truth for the Viaalink Suite and the foundation of Runrail Studio.**
 
-> **Status & Versions:** Spec revision **`runrail-spec/v1 R1c`** · Reference package **`@viaalink/runrail 1.0.0-alpha.2`** (pre-release, private Stage 0 review; historical internal prototypes `v0`–`v4` are archived in `docs/PHILOSOPHY.md`). Review locally via `just spec-serve` (`127.0.0.1:7390`, `noindex`).
+> **Status & Versions:** Spec revision **`runrail-spec/v1 R1d`** · Reference package **`@viaalink/runrail 1.0.0-alpha.2`** (pre-release, private Stage 0 review; historical internal prototypes `v0`–`v4` are archived in `docs/PHILOSOPHY.md`). Review locally via `just spec-serve` (`127.0.0.1:7390`, `noindex`).
 >
 > **Core promise in three questions:** Every feature answers one of: *(1) What ran?* (`documentDigest` + path-ordered trace), *(2) Who agreed to it?* (static human approval gates + `authorizeResume` approver record), and *(3) Can I check it later?* (edit-detecting hash chain + offline replay reporting `recomputed`, `consistent`, and `unverifiable` counts).
 >
@@ -22,7 +22,7 @@ In both `reflow-py` and `runrail-kt`, the final section said the same thing:
 
 | Module / Subpath | Status | Purpose |
 |---|---|---|
-| [`spec/v1/`](./spec/v1) (`@viaalink/runrail/spec/*`) | **Shipped (CI-verified)** | Canonical `flow`, `protocols`, `trace`, and `suspension` JSON Schemas + **136-case Conformance Suite (`ADR-0001`–`ADR-0007` + R1b) + 6 JSON vectors (+1 programmatic -0 = 7 JCS/Merkle tests)** |
+| [`spec/v1/`](./spec/v1) (`@viaalink/runrail/spec/*`) | **Shipped (CI-verified)** | Canonical `flow`, `protocols`, `trace`, and `suspension` JSON Schemas + **143-case Conformance Suite (`ADR-0001`–`ADR-0007` + R1b) + 6 JSON vectors (+1 programmatic -0 = 7 JCS/Merkle tests)** |
 | [`src/`](./src) (`@viaalink/runrail`) | **Shipped (CI-verified)** | Zero-dependency TypeScript/Bun/Browser engine (`validate`, `plan`, `run`, `suspend/resume`, `verifyTrace`, three-way `replay`, `Accounting`, `mermaid`, CLI) |
 | [`src/authz/`](./src/authz) (`@viaalink/runrail/authz`) | **Shipped (CI-verified)** | Zero-dependency OpenID AuthZEN 1.0 HTTP adapter for `authorizeResume` & `authorizeCall` (Cedar / OPA / Cerbos / gateway PDP) |
 | [`src/mcp/`](./src/mcp) (`@viaalink/runrail/mcp`) | **Shipped (CI-verified)** | Drop-in `mcp.json` bridge (`mcp.call`), static per-tool `createMcpToolExecutors()`, fail-closed `T2` + `ownerAnswer` policy |
@@ -30,7 +30,7 @@ In both `reflow-py` and `runrail-kt`, the final section said the same thing:
 | [`skills/runrail-validate/`](./skills/runrail-validate/SKILL.md) | **Shipped (Portable Skill)** | Agent-agnostic validation & AI authoring benchmark skill for Claude Code, Codex, Hermes, Vibe, local Ollama, OpenAI-compatible endpoints, or any custom CLI |
 | [`site/`](./site) | **Private Review (`127.0.0.1`)** | Stage 0 review portal & interactive 3-scenario engine simulator (`noindex`) |
 
-> **Honest Scope & Kotlin Parity:** `runrail-ts`, `spec/v1`, `/authz`, `/mcp`, and `/triggers` are tested code today (**163 tests / 833 assertions passing**: 136 flow conformance cases + 6 JSON digest vectors + 1 programmatic `-0` test + 11 security/ADR unit tests + 6 MCP + 3 triggers; `v1.0.0-alpha.2`). Standalone pure-Kotlin `com.viaalink.runrail` (`runrail-kt`) passes 42/136 baseline cases + 6 JSON vectors and needs `ADR-0001`–`ADR-0007` + `R1b` ported before public `v1.0` parity. The Android app's in-tree `Trace.kt` still uses `fnv1a64:`. See [`CONFORMANCE.md`](./CONFORMANCE.md) §3 for the authoritative per-runtime status table and [`docs/adr/`](./docs/adr) (`ADR-0001`–`ADR-0007`).
+> **Honest Scope & Kotlin Parity:** `runrail-ts`, `spec/v1`, `/authz`, `/mcp`, and `/triggers` are tested code today (**171 tests / 894 assertions passing**: 143 flow conformance cases + 6 JSON digest vectors + 1 programmatic `-0` test + 12 security/ADR unit tests + 6 MCP + 3 triggers; `v1.0.0-alpha.2`). Standalone pure-Kotlin `com.viaalink.runrail` (`runrail-kt`) passes 42/143 baseline cases + 6 JSON vectors and needs `ADR-0001`–`ADR-0007` + `R1b` ported before public `v1.0` parity. The Android app's in-tree `Trace.kt` still uses `fnv1a64:`. See [`CONFORMANCE.md`](./CONFORMANCE.md) §3 for the authoritative per-runtime status table and [`docs/adr/`](./docs/adr) (`ADR-0001`–`ADR-0007`).
 
 ---
 
@@ -38,7 +38,7 @@ In both `reflow-py` and `runrail-kt`, the final section said the same thing:
 
 ```bash
 bun install
-just check          # Strict TypeScript check + 163 tests (136 conformance + 7 JCS/Merkle + 11 security/ADR + 6 MCP + 3 triggers) + 5 example flows + Kotlin fixture check
+just check          # Strict TypeScript check + 171 tests (143 conformance + 7 JCS/Merkle + 12 security/ADR + 6 MCP + 3 triggers) + 5 example flows + Kotlin fixture check
 just benchmark --list                                 # Discover available local/cloud agent adapters
 just benchmark --agents ollama,claude,vibe,hermes,codex # Run the AI authoring & safety benchmark
 just review-bundle  # Run live proof checks + automated consistency audit and export ONE single review file (dist/runrail-review-bundle.md)

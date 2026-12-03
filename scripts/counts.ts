@@ -85,10 +85,10 @@ export function auditCountConsistency(root = REPO_ROOT, websiteRoot = WEBSITE_RO
   const stalePatterns: Array<{ label: string; re: RegExp }> = [
     { label: "stale 50-fixture", re: /\b50-fixture\b/i },
     { label: "stale 5 MCP", re: /\b5 MCP\b/ },
-    { label: "stale 714/716 assertions", re: /\b(?:714|716) assertions\b/ },
-    { label: "stale 76/91/117/119/146 flow or test counts", re: /\b(?:76|91|117|119|146)(?:\/(?:76|91|119))? (?:flow[- ]cases|conformance cases|testen|tests|Runrail[- ]tests|core cases)\b/i },
-    { label: "stale 76/76, 91/91, 119/119, 42/76, 42/91, 42/119 ratio", re: /\b(?:76\/76|91\/91|119\/119|42\/76|42\/91|42\/119)\b/ },
-    { label: "stale 117/146 total tests", re: /\b(?:117|146) (?:testen|tests)\b/i },
+    { label: "stale 714/716/833 assertions", re: /\b(?:714|716|833) assertions\b/ },
+    { label: "stale 76/91/117/119/136/146/163 flow or test counts", re: /\b(?:76|91|117|119|136|146|163)(?:\/(?:76|91|119|136))? (?:flow[- ]cases|conformance cases|cases|testen|tests|Runrail[- ]tests|core cases)\b/i },
+    { label: "stale ratio", re: /\b(?:76\/76|91\/91|119\/119|136\/136|42\/76|42\/91|42\/119|42\/136)\b/ },
+    { label: "stale total tests", re: /\b(?:117|146|163) (?:total )?(?:testen|tests)\b/i },
     { label: "stale 7 RFC 8785 JSON vectors", re: /\b7 RFC 8785(?:[^.\n]{0,25})?vectors\b/i },
   ];
 

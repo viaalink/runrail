@@ -1,6 +1,6 @@
 ---
 name: runrail-validate
-description: Validate Runrail v1 workflows, run the 136-case cross-language conformance suite, and run the AI authoring & safety benchmark against ANY agent setup (Claude Code, Codex, Hermes, Vibe, local Ollama, any OpenAI-compatible HTTP endpoint, or any custom CLI command). Use when asked to verify Runrail conformance, check whether an AI model can safely author Runrail flows, measure valid-but-wrong rates, or independently audit a Runrail release.
+description: Validate Runrail v1 workflows, run the 143-case cross-language conformance suite, and run the AI authoring & safety benchmark against ANY agent setup (Claude Code, Codex, Hermes, Vibe, local Ollama, any OpenAI-compatible HTTP endpoint, or any custom CLI command). Use when asked to verify Runrail conformance, check whether an AI model can safely author Runrail flows, measure valid-but-wrong rates, or independently audit a Runrail release.
 ---
 
 # Runrail Validate & AI Authoring Benchmark
@@ -21,7 +21,7 @@ RUNRAIL_DIR="${RUNRAIL_DIR:-$(pwd)}"
 
 ---
 
-## Mode 1 — Verify Runtime Conformance (136 Cases + Independent Crypto)
+## Mode 1 — Verify Runtime Conformance (143 Cases + Independent Crypto)
 
 Run the full conformance gate before trusting or reviewing any Runrail change:
 
@@ -32,7 +32,7 @@ just check
 
 What `just check` verifies:
 1. Strict TypeScript typecheck (`bunx tsc --noEmit`).
-2. All **136 flow conformance cases** (`spec/v1/conformance/suite.json`, including `R1b-1` mandatory gated suspension auth `57h`–`57i`, `R1b-2` `retry_on_gated_action` `58a`–`58f`, and `R1c` single-use suspensions / fail-fast config / runtime retry guard / identifier pattern `60a`–`63b`), **6 RFC 8785 JCS / Merkle JSON vectors (+1 programmatic -0 test)**, **11 security/ADR unit tests**, **6 MCP adapter tests**, and **3 trigger tests** (**163 total tests**).
+2. All **143 flow conformance cases** (`spec/v1/conformance/suite.json`, including `R1b-1` mandatory gated suspension auth `57h`–`57i`, `R1b-2` `retry_on_gated_action` `58a`–`58f`, and `R1c` single-use suspensions / fail-fast config / runtime retry guard / identifier pattern `60a`–`63b`), **6 RFC 8785 JCS / Merkle JSON vectors (+1 programmatic -0 test)**, **12 security/ADR unit tests**, **6 MCP adapter tests**, and **3 trigger tests** (**171 total tests**).
 3. Static validation of all `examples/*.flow.json` (including forged approval blocked with `decision_not_an_answer`).
 4. Live Kotlin/Android fixture compatibility (`scripts/check-kotlin-compat.ts`).
 5. Generated count consistency audit (`scripts/counts.ts --check`).

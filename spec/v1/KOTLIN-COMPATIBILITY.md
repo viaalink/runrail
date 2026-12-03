@@ -1,6 +1,6 @@
 # Kotlin (`runrail-kt` & `ext/viaalink`) Compatibility & Migration Notes
 
-This document tracks exact wire compatibility and digest migration status between **`runrail-spec/v1 R1c`** (`runrail-ts` `v1.0.0-alpha.2`) and the Kotlin engines, verified automatically by `just check-kotlin` (`scripts/check-kotlin-compat.ts`).
+This document tracks exact wire compatibility and digest migration status between **`runrail-spec/v1 R1d`** (`runrail-ts` `v1.0.0-alpha.2`) and the Kotlin engines, verified automatically by `just check-kotlin` (`scripts/check-kotlin-compat.ts`).
 
 ---
 
@@ -8,8 +8,8 @@ This document tracks exact wire compatibility and digest migration status betwee
 
 | Runtime | Digest Algorithm | Conformance Suite Status | Open Work Before Public `v1.0` |
 |---|---|---|---|
-| **`runrail-ts`** (`@viaalink/runrail` `v1.0.0-alpha.2`) | RFC 8785 JCS + `sha256:` (incl. RFC B, D, I, R1b/R1c) | **136/136 flow cases + 6/6 JSON vectors (+1 programmatic `-0` test = 7 JCS/Merkle tests, 163 total tests) passing** | Public CI run at `v1.0` launch |
-| **`runrail-kt` (standalone `com.viaalink.runrail`)** | RFC 8785 JCS + `sha256:` (baseline) | **42/136 baseline flow cases + 6/6 JSON vectors passing** | Port **RFC A–M** (`ADR-0001`–`ADR-0007`, cases `43a`–`55b`), **R1b** (`56a`–`59d`), and **R1c** (`60a`–`63b`, incl. `Suspension.suspensionId`, `TraceEvent.suspensionId`, `suspension_consume_required`, `suspension_already_used`, `suspension_consume_failed`) to reach `136/136` |
+| **`runrail-ts`** (`@viaalink/runrail` `v1.0.0-alpha.2`) | RFC 8785 JCS + `sha256:` (incl. RFC B, D, I, R1b/R1c) | **143/143 flow cases + 6/6 JSON vectors (+1 programmatic `-0` test = 7 JCS/Merkle tests, 171 total tests) passing** | Public CI run at `v1.0` launch |
+| **`runrail-kt` (standalone `com.viaalink.runrail`)** | RFC 8785 JCS + `sha256:` (baseline) | **42/143 baseline flow cases + 6/6 JSON vectors passing** | Port **RFC A–M** (`ADR-0001`–`ADR-0007`, cases `43a`–`55b`), **R1b** (`56a`–`59d`), and **R1c** (`60a`–`63b`, incl. `Suspension.suspensionId`, `TraceEvent.suspensionId`, `suspension_consume_required`, `suspension_already_used`, `suspension_consume_failed`) to reach `143/143` |
 | **Android in-tree (`ext/viaalink` `host.asd.vialink.reflow`)** | **`fnv1a64:` (legacy)** | **Not yet SHA-256 conformant** (`check-kotlin-compat.ts` parses 2 live fixtures cleanly with 4 upgrade warnings) | Replace in-tree `host.asd.vialink.reflow` with standalone `com.viaalink.runrail` (`sha256:` + `R1c`) |
 
 ### 1a. Schema Compatibility Today

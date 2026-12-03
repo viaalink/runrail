@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import suspensionSchema from "../spec/v1/suspension.schema.json" with { type: "json" };
 import {
   canonicalJson,
   computeDocumentDigest,
@@ -42,12 +43,33 @@ import type {
 } from "./types.ts";
 import { effectiveHostTrust, validateAndPlan } from "./validate.ts";
 
-const SUSPENSION_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
+export const SUSPENSION_ID_PATTERN: string = suspensionSchema.properties.suspensionId.pattern;
+const SUSPENSION_ID_RE = new RegExp(SUSPENSION_ID_PATTERN);
+const MIN_SUSPENSION_SECRET_BYTES = 16;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function secretByteLength(secret: string | Uint8Array | undefined): number {
+  if (typeof secret === "string") return Buffer.byteLength(secret, "utf8");
+  if (secret instanceof Uint8Array) return secret.byteLength;
+  return 0;
+}
+
+function hasNonEmptySecret(secret: string | Uint8Array | undefined): boolean {
+  return secretByteLength(secret) > 0;
+}
+
+function hasStrongSecret(secret: string | Uint8Array | undefined): boolean {
+  return secretByteLength(secret) >= MIN_SUSPENSION_SECRET_BYTES;
+}
 
 interface InternalRunContext {
   pathPrefix: number[];
   enclosingGrant: boolean;
   parentSecretNames: Set<string>;
+  lockPool?: ResourceLockPool;
 }
 
 /** Helper to construct a unified Catalog pairing descriptors and executors (PDF §4). */
@@ -66,8 +88,19 @@ function resolveCatalogOptions(opts: RunOptions): {
     registry[k] = entry.descriptor;
     executors[k] = entry.execute;
   }
+  for (const [k, override] of Object.entries(opts.registry ?? {})) {
+    const catDesc = registry[k];
+    // Never let an opts.registry override lower a catalog descriptor's trust floor or flip idempotent to true.
+    registry[k] = catDesc
+      ? {
+          ...override,
+          trust: effectiveHostTrust(catDesc.trust, override.trust),
+          idempotent: Boolean(catDesc.idempotent && override.idempotent),
+        }
+      : override;
+  }
   return {
-    registry: { ...registry, ...(opts.registry ?? {}) },
+    registry,
     executors: { ...executors, ...(opts.executors ?? {}) },
   };
 }
@@ -554,11 +587,11 @@ async function runFlowInternal(
           enclosingGrant,
         );
       if (hasGatedAfterAwait) {
-        if (!opts.allowUnauthenticatedSuspension && opts.suspensionSecret === undefined && !opts.verifySuspension) {
+        if (!opts.allowUnauthenticatedSuspension && !hasStrongSecret(opts.suspensionSecret) && !opts.verifySuspension) {
           return {
             status: "Failed",
             code: "suspension_unauthenticated",
-            message: `Refused start: flow '${flow.id}' has an await followed by an ungranted T2/T3 action and requires suspensionSecret or verifySuspension (R1c-2).`,
+            message: `Refused start: flow '${flow.id}' has an await followed by an ungranted T2/T3 action and requires suspensionSecret (>= ${MIN_SUSPENSION_SECRET_BYTES} bytes) or verifySuspension (R1c-2).`,
           };
         }
         if (!opts.allowReusableSuspension && !opts.consumeSuspension) {
@@ -574,17 +607,34 @@ async function runFlowInternal(
 
   if (opts.resume) {
     const susp = opts.resume.suspension;
+    if (!isPlainObject(susp)) {
+      return {
+        status: "Failed",
+        code: "invalid_suspension",
+        message: `Refused resume: Suspension payload is not a JSON object.`,
+      };
+    }
     if (susp.documentDigest !== plan.documentDigest) {
       return {
         status: "Failed",
         code: "document_digest_mismatch",
-        message: `Refused resume: FlowDefinition changed since suspension (expected ${susp.documentDigest}, got ${plan.documentDigest}).`,
+        message: `Refused resume: FlowDefinition changed since suspension (expected ${String(susp.documentDigest)}, got ${plan.documentDigest}).`,
       };
     }
 
-    // Critical #4, Claude #C3 & R1c-1: Verify Suspension id, target node, channel, schemaId, level bounds, digest, and HMAC/verifier.
-    const atNode = byId.get(susp.atNodeId);
+    // Critical #4, Claude #C3, R1c-1 & R1d: Verify Suspension structural containers, id, target node, channel, schemaId.
+    const atNode = typeof susp.atNodeId === "string" ? byId.get(susp.atNodeId) : undefined;
     const expectedAwaiting = atNode?.type === "await" ? (atNode.awaiting ?? "approval") : undefined;
+    const priorEventsValid =
+      Array.isArray(susp.priorEvents) &&
+      susp.priorEvents.every(
+        (ev) =>
+          isPlainObject(ev) &&
+          Array.isArray(ev.path) &&
+          typeof ev.nodeId === "string" &&
+          isPlainObject(ev.outcome) &&
+          typeof (ev.outcome as { kind?: unknown }).kind === "string",
+      );
     if (
       typeof susp.suspensionId !== "string" ||
       !SUSPENSION_ID_RE.test(susp.suspensionId) ||
@@ -592,31 +642,42 @@ async function runFlowInternal(
       atNode?.type !== "await" ||
       plan.seqByNodeId[susp.atNodeId] !== susp.resumeAt ||
       susp.awaiting !== expectedAwaiting ||
-      susp.schemaId !== atNode.schemaId
+      susp.schemaId !== atNode.schemaId ||
+      typeof susp.suspendedAt !== "string" ||
+      !isPlainObject(susp.pins) ||
+      !isPlainObject(susp.context) ||
+      (susp.gates !== undefined && !Array.isArray(susp.gates)) ||
+      !priorEventsValid
     ) {
       return {
         status: "Failed",
         code: "invalid_suspension",
-        message: `Refused resume: Suspension '${String(susp.suspensionId ?? "")}' at '${susp.atNodeId}' is invalid or does not match await node definition in flow '${flow.id}'.`,
+        message: `Refused resume: Suspension '${String(susp.suspensionId ?? "")}' at '${String(susp.atNodeId ?? "")}' is invalid or malformed for flow '${flow.id}'.`,
       };
     }
     const atLevel = levelByNodeId.get(susp.atNodeId) ?? 0;
 
-    // R1b-1 & R1c-1: Mandatory suspension authentication and single-use consume hook whenever any unsettled node
+    // R1b-1, R1c-1 & R1d: Mandatory suspension authentication and single-use consume hook whenever any unsettled node
+    // (or any plan node at level >= atLevel except atNodeId itself, so forged priorEvents cannot suppress auth checks)
     // has effective trust T2/T3 without a covering grant (checked after invalid_suspension and before digest/tamper checks).
     const settledBeforeResume = new Set<string>([susp.atNodeId]);
     for (const ev of susp.priorEvents) {
       if (ev.path.length !== 1) continue;
       const evLevel = levelByNodeId.get(ev.nodeId);
       const evNode = byId.get(ev.nodeId);
-      if (
-        evLevel !== undefined &&
-        (evLevel < atLevel || (evLevel === atLevel && evNode?.type !== "await" && ev.nodeId !== susp.atNodeId))
-      ) {
+      if (evLevel !== undefined && evLevel < atLevel) {
+        settledBeforeResume.add(ev.nodeId);
+      } else if (evLevel === atLevel && evNode?.type !== "await" && ev.nodeId !== susp.atNodeId) {
+        // Note: only trusted for non-auth execution tracking; auth gating below conservatively includes levels >= atLevel.
         settledBeforeResume.add(ev.nodeId);
       }
     }
     const unsettledIds = new Set<string>(plan.orderedNodeIds.filter((id) => !settledBeforeResume.has(id)));
+    for (let lIdx = atLevel; lIdx < plan.levels.length; lIdx++) {
+      for (const id of plan.levels[lIdx]!) {
+        if (id !== susp.atNodeId) unsettledIds.add(id);
+      }
+    }
     const hasGatedUnsettled = hasUnsettledGatedHost(
       flow,
       unsettledIds,
@@ -629,14 +690,14 @@ async function runFlowInternal(
     );
     if (
       !opts.allowUnauthenticatedSuspension &&
-      opts.suspensionSecret === undefined &&
+      !hasNonEmptySecret(opts.suspensionSecret) &&
       !opts.verifySuspension &&
       hasGatedUnsettled
     ) {
       return {
         status: "Failed",
         code: "suspension_unauthenticated",
-        message: `Refused resume at '${susp.atNodeId}': unsettled T2/T3 gated action requires suspensionSecret or verifySuspension (R1b-1).`,
+        message: `Refused resume at '${susp.atNodeId}': unsettled T2/T3 gated action requires suspensionSecret (>= ${MIN_SUSPENSION_SECRET_BYTES} bytes) or verifySuspension (R1b-1).`,
       };
     }
     if (!opts.allowReusableSuspension && !opts.consumeSuspension && hasGatedUnsettled) {
@@ -686,6 +747,7 @@ async function runFlowInternal(
     }
     if (opts.suspensionSecret !== undefined) {
       if (
+        !hasStrongSecret(opts.suspensionSecret) ||
         !susp.signature ||
         susp.signature.alg !== "hmac-sha256" ||
         !verifySuspensionHmac(susp.suspensionDigest, susp.signature.value, opts.suspensionSecret)
@@ -693,22 +755,27 @@ async function runFlowInternal(
         return {
           status: "Failed",
           code: "suspension_tampered",
-          message: `Refused resume: Suspension HMAC signature is missing or invalid.`,
+          message: `Refused resume: Suspension HMAC signature is missing, invalid, or uses a weak key (< ${MIN_SUSPENSION_SECRET_BYTES} bytes).`,
         };
       }
     }
     if (opts.verifySuspension) {
-      const ok = await opts.verifySuspension(susp);
-      if (!ok) {
+      let ok: unknown = false;
+      try {
+        ok = await opts.verifySuspension(susp);
+      } catch {
+        ok = false;
+      }
+      if (ok !== true) {
         return {
           status: "Failed",
           code: "suspension_tampered",
-          message: `Refused resume: Host verifySuspension rejected the stored Suspension.`,
+          message: `Refused resume: Host verifySuspension rejected the stored Suspension (must return strict boolean true).`,
         };
       }
     }
 
-    // ADR-0007 (RFC K) + PDF §4 + Claude #C3: require authenticated subject; recompute maxTrust directly from flow!
+    // ADR-0007 (RFC K) + PDF §4 + Claude #C3 + R1d strict boolean fail-closed:
     if (opts.authorizeResume) {
       const subject = opts.resume.subject ?? opts.subject;
       if (!subject) {
@@ -730,44 +797,50 @@ async function runFlowInternal(
         if (TRUST_RANK_ORDER[t] > TRUST_RANK_ORDER[maxTrust]) maxTrust = t;
       }
       if (!hasGatedConsumer) maxTrust = "T2";
-      const authz = await opts.authorizeResume({
-        subject,
-        action: { name: "runrail.resume" },
-        resource: {
-          type: "runrail.node",
-          id: susp.atNodeId,
-          properties: {
-            flowId: flow.id,
-            documentDigest: plan.documentDigest,
-            kind: "await",
-            shape: nodeShapes[susp.atNodeId] ?? "",
-            effectiveTrust: maxTrust,
+      let authz: unknown;
+      try {
+        authz = await opts.authorizeResume({
+          subject,
+          action: { name: "runrail.resume" },
+          resource: {
+            type: "runrail.node",
+            id: susp.atNodeId,
+            properties: {
+              flowId: flow.id,
+              documentDigest: plan.documentDigest,
+              kind: "await",
+              shape: nodeShapes[susp.atNodeId] ?? "",
+              effectiveTrust: maxTrust,
+            },
           },
-        },
-        context: {
-          channel: susp.awaiting,
-          ...(susp.gates ? { gates: susp.gates as unknown as JsonValue } : {}),
-        },
-      });
-      if (!authz.decision) {
+          context: {
+            channel: susp.awaiting,
+            ...(susp.gates ? { gates: susp.gates as unknown as JsonValue } : {}),
+          },
+        });
+      } catch {
+        authz = null;
+      }
+      if (!isPlainObject(authz) || authz.decision !== true) {
         return {
           status: "Failed",
           code: "resume_not_authorized",
           message: `Refused resume at '${susp.atNodeId}': authorizeResume denied subject '${subject.type}:${subject.id}'.`,
         };
       }
-      if (authz.channel !== undefined && authz.channel !== susp.awaiting) {
+      const authzChannel = typeof authz.channel === "string" ? authz.channel : undefined;
+      if (authz.channel !== undefined && authzChannel !== susp.awaiting) {
         return {
           status: "Failed",
           code: "resume_channel_mismatch",
-          message: `Refused resume at '${susp.atNodeId}': authorized channel '${authz.channel}' does not match suspension channel '${susp.awaiting}'.`,
+          message: `Refused resume at '${susp.atNodeId}': authorized channel '${String(authz.channel)}' does not match suspension channel '${susp.awaiting}'.`,
         };
       }
       resumedApprover = {
         subject: { type: subject.type, id: subject.id },
-        channel: authz.channel ?? susp.awaiting,
-        ...(authz.policyVersion !== undefined ? { policyVersion: authz.policyVersion } : {}),
-        ...(authz.decisionId !== undefined ? { decisionId: authz.decisionId } : {}),
+        channel: authzChannel ?? susp.awaiting,
+        ...(typeof authz.policyVersion === "string" ? { policyVersion: authz.policyVersion } : {}),
+        ...(typeof authz.decisionId === "string" ? { decisionId: authz.decisionId } : {}),
       };
     }
 
@@ -820,7 +893,7 @@ async function runFlowInternal(
     if (!secretNames.has(k)) nonSecretEnv[k] = v;
   }
 
-  const lockPool = new ResourceLockPool();
+  const lockPool = internalCtx.lockPool ?? new ResourceLockPool();
   const outcomes = new Map<string, NodeOutcome>();
   const values = new Map<string, JsonValue>();
   const events: TraceEvent[] = [];
@@ -863,10 +936,9 @@ async function runFlowInternal(
       resumedNodes.add(k);
     }
 
-    // R1c-1: consumeSuspension is the LAST check before any node runs (called after digest, auth, tamper,
-    // authorizeResume, Approval@1 validation, and secret rebind all pass; also invoked on ungated resumes if supplied).
+    // R1c-1 + R1d: consumeSuspension is the LAST check before any node runs; strict boolean return required!
     if (opts.consumeSuspension) {
-      let consumed = false;
+      let consumed: unknown = false;
       try {
         consumed = await opts.consumeSuspension({
           suspensionId: susp.suspensionId,
@@ -883,7 +955,14 @@ async function runFlowInternal(
           message: `Refused resume at '${susp.atNodeId}': consumeSuspension hook threw: ${msg}`,
         };
       }
-      if (!consumed) {
+      if (typeof consumed !== "boolean") {
+        return {
+          status: "Failed",
+          code: "suspension_consume_failed",
+          message: `Refused resume at '${susp.atNodeId}': consumeSuspension returned non-boolean value (${typeof consumed}); must return strict boolean true or false.`,
+        };
+      }
+      if (consumed !== true) {
         return {
           status: "Failed",
           code: "suspension_already_used",
@@ -1210,6 +1289,7 @@ async function runFlowInternal(
                 pathPrefix: [...nodePath, idx],
                 enclosingGrant: hasCoveringGrant,
                 parentSecretNames: secretNames,
+                lockPool,
               },
             );
 
@@ -1309,6 +1389,7 @@ async function runFlowInternal(
                 pathPrefix: [...nodePath, turn],
                 enclosingGrant: hasCoveringGrant,
                 parentSecretNames: secretNames,
+                lockPool,
               },
             );
             if (subRes.status === "Failed") {
@@ -1376,6 +1457,11 @@ async function runFlowInternal(
             levelState.fatalError = { code: outcome.code, message: outcome.message };
             return;
           }
+          const hasValidPin = Boolean(
+            node.pin &&
+              node.pin.startsWith("content:") &&
+              computeDocumentDigest(subflow, opts.subflows) === node.pin.slice("content:".length),
+          );
           const subRes = await runFlowInternal(
             subflow,
             {
@@ -1386,8 +1472,9 @@ async function runFlowInternal(
             },
             {
               pathPrefix: nodePath,
-              enclosingGrant: hasCoveringGrant && Boolean(node.pin),
+              enclosingGrant: hasCoveringGrant && hasValidPin,
               parentSecretNames: secretNames,
+              lockPool,
             },
           );
           if (subRes.status === "Ok" || subRes.status === "Partial") {
@@ -1433,22 +1520,27 @@ async function runFlowInternal(
               }
               return;
             }
-            const authz = await opts.authorizeCall({
-              subject,
-              action: { name: "runrail.call" },
-              resource: {
-                type: "runrail.node",
-                id: node.id,
-                properties: {
-                  flowId: flow.id,
-                  documentDigest: plan.documentDigest,
-                  kind: node.kind,
-                  shape: nodeShapes[node.id] ?? "",
-                  effectiveTrust,
+            let authz: unknown;
+            try {
+              authz = await opts.authorizeCall({
+                subject,
+                action: { name: "runrail.call" },
+                resource: {
+                  type: "runrail.node",
+                  id: node.id,
+                  properties: {
+                    flowId: flow.id,
+                    documentDigest: plan.documentDigest,
+                    kind: node.kind,
+                    shape: nodeShapes[node.id] ?? "",
+                    effectiveTrust,
+                  },
                 },
-              },
-            });
-            if (!authz.decision) {
+              });
+            } catch {
+              authz = null;
+            }
+            if (!isPlainObject(authz) || authz.decision !== true) {
               const outcome: NodeOutcome = {
                 kind: "Failed",
                 code: "policy_denied",
@@ -1467,10 +1559,12 @@ async function runFlowInternal(
               }
               return;
             }
-            if (authz.policyVersion !== undefined || authz.decisionId !== undefined) {
+            const pv = typeof authz.policyVersion === "string" ? authz.policyVersion : undefined;
+            const did = typeof authz.decisionId === "string" ? authz.decisionId : undefined;
+            if (pv !== undefined || did !== undefined) {
               authzExtras = {
-                ...(authz.policyVersion !== undefined ? { policyVersion: authz.policyVersion } : {}),
-                ...(authz.decisionId !== undefined ? { decisionId: authz.decisionId } : {}),
+                ...(pv !== undefined ? { policyVersion: pv } : {}),
+                ...(did !== undefined ? { decisionId: did } : {}),
               };
             }
           }
@@ -1508,11 +1602,16 @@ async function runFlowInternal(
           }
 
           const lockSlot = node.lock ?? node.resource;
-          // R1c-3: Run-time retry guard — never retry non-idempotent effective T2/T3 hosts (even under skipValidation or missing descriptor).
+          // R1c-3 + R1d: Run-time retry guard — never retry when descriptor is missing OR on non-idempotent effective T2/T3 hosts
+          // (even under skipValidation: true). Also sanitize retries to a non-negative integer.
+          const safeRetries =
+            typeof node.retries === "number" && Number.isInteger(node.retries) && node.retries > 0
+              ? node.retries
+              : 0;
           const maxAttempts =
-            (effectiveTrust === "T2" || effectiveTrust === "T3") && desc?.idempotent !== true
+            !desc || ((effectiveTrust === "T2" || effectiveTrust === "T3") && desc.idempotent !== true)
               ? 1
-              : 1 + (node.retries ?? 0);
+              : 1 + safeRetries;
           let lastErr: unknown;
           let succeeded = false;
           let resultVal: JsonValue = null;
@@ -1715,11 +1814,11 @@ async function runFlowInternal(
       const suspension: Suspension = {
         ...suspBase,
         suspensionDigest,
-        ...(opts.suspensionSecret !== undefined
+        ...(hasNonEmptySecret(opts.suspensionSecret)
           ? {
               signature: {
                 alg: "hmac-sha256",
-                value: signSuspensionHmac(suspensionDigest, opts.suspensionSecret),
+                value: signSuspensionHmac(suspensionDigest, opts.suspensionSecret!),
               },
             }
           : {}),

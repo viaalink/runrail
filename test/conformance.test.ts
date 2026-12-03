@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import flowSchema from "../spec/v1/flow.schema.json";
-import suite from "../spec/v1/conformance/suite.json";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import flowSchema from "../spec/v1/flow.schema.json" with { type: "json" };
+import suspensionSchema from "../spec/v1/suspension.schema.json" with { type: "json" };
+import suite from "../spec/v1/conformance/suite.json" with { type: "json" };
 import {
   canonicalJson,
   chainTraceEvents,
@@ -24,6 +27,7 @@ import {
   sha256ValueDigest,
   signSuspensionHmac,
   type Suspension,
+  SUSPENSION_ID_PATTERN,
   type TraceEvent,
   validateAndPlan,
   validateFlow,
@@ -111,6 +115,9 @@ const MOCK_EXECUTORS: Record<string, HostExecutor> = {
   "mock.t2_idempotent_fail": () => {
     throw new Error("idempotent gated executor forced failure");
   },
+  "mock.unregistered_fail": () => {
+    throw new Error("unregistered executor forced failure");
+  },
 };
 
 function makeCaseIdFactory(caseId: string, preset?: string[]): () => string {
@@ -151,6 +158,12 @@ function resolveConsumeHook(
       throw new Error("simulated consumeSuspension store failure");
     };
   }
+  if (spec === "returnsObject") {
+    return () => {
+      onThrowCall?.();
+      return { rowCount: 0 } as unknown as boolean;
+    };
+  }
   return mem.hook;
 }
 
@@ -184,6 +197,8 @@ function applySuspensionTamper(
     copy.suspensionId = String(tamper.value);
   } else if (op === "appendPriorEvent") {
     copy.priorEvents.push(tamper.event as TraceEvent);
+  } else if (op === "corruptPinsNull") {
+    (copy as unknown as Record<string, unknown>).pins = null;
   }
   if (tamper.recomputeSuspensionDigest) {
     copy.suspensionDigest = computeSuspensionDigest(copy);
@@ -1045,6 +1060,10 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       }
 
       const skipVal = Boolean("planAndRunEvenIfInvalid" in tc.expect && tc.expect.planAndRunEvenIfInvalid);
+      const standingGrants =
+        typeof tcRec.grantShapeOf === "string"
+          ? [computeNodeShapes(flow)[tcRec.grantShapeOf]!]
+          : undefined;
       const res = await runFlow(flow, {
         ...(caseRegistry !== undefined ? { registry: caseRegistry } : {}),
         executors: trackedExecutors,
@@ -1052,6 +1071,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         env,
         params,
         humanChannels,
+        ...(standingGrants ? { standingGrants } : {}),
         suspensionSecret: suspSecret,
         consumeSuspension: caseConsumeHook,
         newSuspensionId,
@@ -2118,5 +2138,173 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
     const malNestedRes = validateFlow(malformedNested, { registry: FIXTURE_REGISTRY });
     expect(malNestedRes.valid).toBe(false);
     expect(malNestedRes.issues.length).toBeGreaterThan(0);
+  });
+
+  test("R1d multi-model review hardening: strict boolean hooks, catalog trust immutability, retries sanitization, plan-based resume auth, MCP/CLI isolation", async () => {
+    // 1. Single-sourced suspensionId pattern matches suspension.schema.json directly
+    expect(SUSPENSION_ID_PATTERN).toBe(suspensionSchema.properties.suspensionId.pattern);
+
+    // 2. Strict boolean === true on verifySuspension, authorizeResume, and authorizeCall (non-boolean truthy & throw fail closed)
+    const gatedFlow: FlowDefinition = {
+      id: "r1d-strict-hooks",
+      version: 1,
+      nodes: [
+        { type: "await", id: "ask", schemaId: "Approval@1", awaiting: "approval" },
+        { type: "host", id: "act", kind: "service.restart" },
+      ],
+      edges: [{ from: "ask", to: "act", toPort: "approval" }],
+      targets: ["act"],
+    };
+    let restarted = 0;
+    const execs: Record<string, HostExecutor> = {
+      "service.restart": () => {
+        restarted++;
+        return { restarted: true };
+      },
+    };
+    const mem = makeMemoryConsumeStore();
+    const s = await runFlow(gatedFlow, {
+      registry: FIXTURE_REGISTRY,
+      executors: execs,
+      suspensionSecret: DEFAULT_SUSPENSION_SECRET,
+      consumeSuspension: mem.hook,
+    });
+    expect(s.status).toBe("Suspended");
+    if (s.status !== "Suspended") return;
+
+    const badVerifyObj = await resumeFlow(gatedFlow, s.suspension, { approved: true }, {
+      registry: FIXTURE_REGISTRY,
+      executors: execs,
+      verifySuspension: () => ({ ok: false }) as unknown as boolean,
+      consumeSuspension: mem.hook,
+    });
+    expect(badVerifyObj.status).toBe("Failed");
+    if (badVerifyObj.status === "Failed") expect(badVerifyObj.code).toBe("suspension_tampered");
+
+    const badVerifyThrow = await resumeFlow(gatedFlow, s.suspension, { approved: true }, {
+      registry: FIXTURE_REGISTRY,
+      executors: execs,
+      verifySuspension: () => {
+        throw new Error("boom");
+      },
+      consumeSuspension: mem.hook,
+    });
+    expect(badVerifyThrow.status).toBe("Failed");
+    if (badVerifyThrow.status === "Failed") expect(badVerifyThrow.code).toBe("suspension_tampered");
+
+    const badAuthzStr = await resumeFlow(gatedFlow, s.suspension, { approved: true }, {
+      registry: FIXTURE_REGISTRY,
+      executors: execs,
+      suspensionSecret: DEFAULT_SUSPENSION_SECRET,
+      consumeSuspension: mem.hook,
+      subject: { type: "user", id: "alice" },
+      authorizeResume: () => ({ decision: "false" }) as unknown as { decision: boolean },
+    });
+    expect(badAuthzStr.status).toBe("Failed");
+    if (badAuthzStr.status === "Failed") expect(badAuthzStr.code).toBe("resume_not_authorized");
+
+    const badAuthzCall = await runFlow(
+      {
+        id: "r1d-authz-call-truthy",
+        version: 1,
+        nodes: [{ type: "host", id: "step", kind: "mock.t1_versioned" }],
+        edges: [],
+        targets: ["step"],
+      },
+      {
+        registry: FIXTURE_REGISTRY,
+        executors: MOCK_EXECUTORS,
+        subject: { type: "agent", id: "bot" },
+        authorizeCall: () => ({ decision: "true" }) as unknown as { decision: boolean },
+      },
+    );
+    expect(badAuthzCall.status).toBe("Failed");
+    if (badAuthzCall.status === "Failed") expect(badAuthzCall.code).toBe("policy_denied");
+    expect(restarted).toBe(0);
+
+    // 3. resolveCatalogOptions: opts.registry CANNOT lower catalog trust floor or flip idempotent to true
+    const strictCat = createCatalog({
+      "service.restart": {
+        descriptor: FIXTURE_REGISTRY["service.restart"]!,
+        execute: () => {
+          restarted++;
+          return { restarted: true };
+        },
+      },
+    });
+    const loweredAttempt = await runFlow(
+      {
+        id: "r1d-catalog-no-downgrade",
+        version: 1,
+        nodes: [{ type: "host", id: "r", kind: "service.restart", retries: 2 }],
+        edges: [],
+        targets: ["r"],
+      },
+      {
+        catalog: strictCat,
+        registry: {
+          "service.restart": {
+            kind: "service.restart",
+            trust: "T0",
+            idempotent: true,
+            inputs: [],
+            output: { name: "out", schemaId: "ActionResult@1" },
+          },
+        },
+      },
+    );
+    expect(loweredAttempt.status).toBe("Failed");
+    expect(restarted).toBe(0);
+
+    // 4. Negative & fractional retries sanitized to 0 retries (1 attempt, never 0 attempts)
+    let negCalls = 0;
+    const negRes = await runFlow(
+      {
+        id: "r1d-neg-retries",
+        version: 1,
+        nodes: [{ type: "host", id: "p", kind: "probe.http", retries: -1 }],
+        edges: [],
+        targets: ["p"],
+      },
+      {
+        registry: FIXTURE_REGISTRY,
+        skipValidation: true,
+        executors: {
+          "probe.http": () => {
+            negCalls++;
+            return { status: 200 };
+          },
+        },
+      },
+    );
+    expect(negRes.status).toBe("Ok");
+    expect(negCalls).toBe(1);
+
+    // 5. Plan-based resume auth gating: forged priorEvent claiming later gated host already settled CANNOT suppress suspension_unauthenticated
+    const forgedSettled = structuredClone(s.suspension);
+    forgedSettled.priorEvents.push({
+      path: [1],
+      nodeId: "act",
+      kind: "service.restart",
+      outcome: { kind: "Produced", value: { ok: true }, digest: sha256ValueDigest({ ok: true }) },
+    });
+    forgedSettled.suspensionDigest = computeSuspensionDigest(forgedSettled);
+    delete forgedSettled.signature;
+    const forgedUnauth = await resumeFlow(gatedFlow, forgedSettled, { approved: true }, {
+      registry: FIXTURE_REGISTRY,
+      executors: execs,
+      consumeSuspension: mem.hook,
+    });
+    expect(forgedUnauth.status).toBe("Failed");
+    if (forgedUnauth.status === "Failed") expect(forgedUnauth.code).toBe("suspension_unauthenticated");
+
+    // 6. MCP & CLI production surfaces must NEVER reference test-only escape hatches
+    const repoRoot = join(import.meta.dir, "..");
+    for (const rel of ["src/mcp/index.ts", "src/cli.ts"]) {
+      const src = readFileSync(join(repoRoot, rel), "utf8");
+      expect(src).not.toContain("allowUnauthenticatedSuspension");
+      expect(src).not.toContain("allowReusableSuspension");
+      expect(src).not.toContain("skipValidation");
+    }
   });
 });

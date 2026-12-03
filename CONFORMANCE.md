@@ -1,19 +1,19 @@
 # Runrail Conformance Program
 
-Version: `1.0-draft` · Spec Revision: `runrail-spec/v1 R1c` · Status: pre-release proposal
+Version: `1.0-draft` · Spec Revision: `runrail-spec/v1 R1d` · Status: pre-release proposal
 
 ---
 
 ## 1. The Suite Is the Gate
 
-Conformance to `runrail-spec/v1 R1c` means passing **all** cases in the canonical [`spec/v1/conformance/suite.json`](./spec/v1/conformance/suite.json), unmodified, consisting of:
-1. **All 136 flow conformance cases (baseline + RFC A–M + R1b/R1c security rules 56a–63b)**, covering:
+Conformance to `runrail-spec/v1 R1d` means passing **all** cases in the canonical [`spec/v1/conformance/suite.json`](./spec/v1/conformance/suite.json), unmodified, consisting of:
+1. **All 143 flow conformance cases (baseline + RFC A–M + R1b/R1c security rules 56a–63b)**, covering:
    - Static rejection, trust floor & human-channel allowlist (`ADR-0001`, `ADR-0004` RFC G), call cycles (`ADR-0003` RFC C), T2 in bodies/callees (`ADR-0004` RFC H), delimiter-safe identifier names (`ADR-0005` RFC I) & precedence (`invalid_env_name`, `invalid_port_name`, `invalid_output_name`, `invalid_flow_name`, `unknown_kind`, `unknown_port`, `schema_mismatch`, `decision_not_an_answer`, `missing_owner_answer`, `unbound_required_port`, `cycle`, `call_cycle`, `unreachable`, `missing_required_env`, `secret_default`, `call_unresolved`, `call_pin_form`, `call_pin_mismatch`, `await_in_call`; cases `43a`–`43e`, `45a`–`45c`, `49a`–`49d`, `50a`–`50e`, `51a`–`51c`)
    - Execution, engine-enforced denial (`ADR-0004` RFC F) & control flow (`Approval@1` `{ approved: boolean }` validation + `invalid_owner_answer`, `Skipped:OwnerDenied` ahead of `ready`, `ready` override with `$.bound`, order-only `after`, `onError: Skip`, `forEach` `Keyed`/`onItemError: Fail`/`carry`/`limit`/`scope`, bounded `repeat` `Fail`/`Stop`/`stateName`/`scope`, `resource`/`lock` serialization, `needs` → `placement`, per-hop accounting + `Deliveries.settle()` `trace.shortfalls(lost: true)`, run-level accounting conservation + custom `Failed.code` normalization; cases `48a`–`48d`)
    - Suspension, resume, secret/demand-root/JCS-`because` digests (`ADR-0002`, `ADR-0005`), derived secret redaction (`ADR-0003`), hash-chained traces & redaction taint (`ADR-0006` RFC J, `52a`–`52f`), and AuthZEN authorization hooks, `Suspension.gates`, and approver/executor identity (`ADR-0007` RFC K/L/M, `53a`–`55b`).
 2. **All 5 RFC 8785 (JCS) JSON digest vectors** (including `inputText` for `-0 → 0` + programmatic IEEE 754 `-0` check) and the **recursive Merkle `documentDigest` exclusion vector** (all intermediate preimages verified).
 
-Once `runrail-spec/v1 R1c` is publicly released, an implementation that passes every case with publicly verifiable CI evidence may claim **"Runrail-Spec Conformant v1"** and be listed in the conformance register below.
+Once `runrail-spec/v1 R1d` is publicly released, an implementation that passes every case with publicly verifiable CI evidence may claim **"Runrail-Spec Conformant v1"** and be listed in the conformance register below.
 
 > **Canonical Rule:** Whenever normative prose and `spec/v1/conformance/suite.json` appear to conflict, **`suite.json` is the executable source of truth** until an RFC/PR reconciles both.
 
@@ -34,8 +34,8 @@ This table is **normative** and MUST be updated in the same PR as any conformanc
 
 | Runtime | Location | Conformance Status (Today) | Verified Evidence | Open Gaps |
 |---|---|---|---|---|
-| **`runrail-ts`** | `@viaalink/runrail` (`viaalink/runrail` `v1.0.0-alpha.2`) | **Pre-release — 136/136 flow cases + 6/6 JSON vectors passing** *(conformance mark withheld until public v1.0 launch)* | Local + Private CI `bun test`: **117 pass, 0 fail, 554 assertions** (136 flow cases + 6 JSON vectors + 1 programmatic `-0` JCS test + 11 security/ADR unit tests + 6 MCP + 3 triggers) | Public CI run required at public v1.0 launch |
-| **`runrail-kt` (standalone)** | `viaalink/runrail-kt` (`main`, `com.viaalink.runrail`) | **Pre-release — 42/136 baseline flow cases + 6/6 JSON vectors passing; `ADR-0001`–`ADR-0007` (`43a`–`55b`) pending port** *(conformance mark withheld until 136/136 + public v1.0 launch)* | `./gradlew clean test` on standalone `com.viaalink.runrail` (`1cb3d4d`) | Port `ADR-0001`–`ADR-0007` (`43a`–`55b`) to reach 136/136, then run public CI |
+| **`runrail-ts`** | `@viaalink/runrail` (`viaalink/runrail` `v1.0.0-alpha.2`) | **Pre-release — 143/143 flow cases + 6/6 JSON vectors passing** *(conformance mark withheld until public v1.0 launch)* | Local + Private CI `bun test`: **117 pass, 0 fail, 554 assertions** (143 flow cases + 6 JSON vectors + 1 programmatic `-0` JCS test + 12 security/ADR unit tests + 6 MCP + 3 triggers) | Public CI run required at public v1.0 launch |
+| **`runrail-kt` (standalone)** | `viaalink/runrail-kt` (`main`, `com.viaalink.runrail`) | **Pre-release — 42/143 baseline flow cases + 6/6 JSON vectors passing; `ADR-0001`–`ADR-0007` (`43a`–`55b`) pending port** *(conformance mark withheld until 143/143 + public v1.0 launch)* | `./gradlew clean test` on standalone `com.viaalink.runrail` (`1cb3d4d`) | Port `ADR-0001`–`ADR-0007` (`43a`–`55b`) to reach 143/143, then run public CI |
 | **`runrail-kt` (Android in-tree)** | `ext/viaalink` (`app/src/main/kotlin/host/asd/vialink/reflow`) | **Not yet conformant to `sha256:`** — in-tree `Trace.kt` still uses `fnv1a64:` | `scripts/check-kotlin-compat.ts` confirms 2 production fixtures parse cleanly with 4 upgrade warnings (`fnv1a64:` digest, placement, trust, suspension) | Replace in-tree `host.asd.vialink.reflow` with conformant `com.viaalink.runrail` (`sha256:` + `ADR-0001`–`0007`) |
 | **`reflow-py`** | `viaalink/reflow-py` | **Not conformant yet** — suite status unpublished | None yet | Wire `spec/v1/conformance/suite.json` into pytest CI and publish a passing run |
 | **`runrail-go`** | Planned | **Not implemented** | — | Planned for Stage 3 |
@@ -46,7 +46,7 @@ Overstating any row in this table is a breach of the naming & conformance rules 
 
 ## 4. Conformance Register
 
-Upon public `v1.0` launch, a public append-only register of conformant implementations with links to verifiable CI evidence will be published at `https://viaalink.com/frameworks/runrail/conformance` (and mirrored in this repository). Any maintainer may list an implementation via PR with a passing CI link. Entries are never retroactively deleted on new suite revisions; they are annotated with the exact revision verified (e.g., `"Conformant to runrail-spec/v1 R1c"`).
+Upon public `v1.0` launch, a public append-only register of conformant implementations with links to verifiable CI evidence will be published at `https://viaalink.com/frameworks/runrail/conformance` (and mirrored in this repository). Any maintainer may list an implementation via PR with a passing CI link. Entries are never retroactively deleted on new suite revisions; they are annotated with the exact revision verified (e.g., `"Conformant to runrail-spec/v1 R1d"`).
 
 ---
 

@@ -1,6 +1,6 @@
 # Runrail v1 Canonicalization, Hashing & Trace Chain Specification
 
-This document specifies the exact byte-level canonicalization rules for **`runrail-spec/v1 R1c`** so independent runtimes (TypeScript, Kotlin/JVM, Python, Go) compute identical SHA-256 digests.
+This document specifies the exact byte-level canonicalization rules for **`runrail-spec/v1 R1d`** so independent runtimes (TypeScript, Kotlin/JVM, Python, Go) compute identical SHA-256 digests.
 
 ---
 
@@ -70,7 +70,7 @@ traceDigest = sha256("trace|" + (eventDigest[last] ?? documentDigest) + "|" + JC
 
 ## 4. Suspension Digest & HMAC Signature (`R1b-1`, `R1c-1`)
 
-When a run suspends at an `await` node, the runtime assigns a required unique `suspensionId` (`^[A-Za-z0-9._-]{1,128}$`) and seals the `Suspension` payload with an unkeyed integrity digest and, when `suspensionSecret` is supplied, an HMAC-SHA256 signature:
+When a run suspends at an `await` node, the runtime assigns a required unique `suspensionId` (`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`) and seals the `Suspension` payload with an unkeyed integrity digest and, when `suspensionSecret` is supplied, an HMAC-SHA256 signature:
 
 ```
 suspensionDigest = sha256("suspension|" + JCS(suspension without { suspensionDigest, signature }))

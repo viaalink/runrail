@@ -2,6 +2,18 @@
 
 All notable pre-release changes to `runrail-spec/v1` and `@viaalink/runrail` are documented here per [`GOVERNANCE.md`](./GOVERNANCE.md) §4.
 
+## [runrail-spec/v1 R1d] — 2026-12-03 (Multi-Model Adversarial Review Hardening)
+
+Hardening pass closing all 7 verified findings from independent read-only audits by Claude (`claude-opus-5-5`), Vibe (`mistral-large-4-0-3`), and Hermes (`deepseek/deepseek-v4.1-flash-1017`):
+
+- **Strict boolean (`=== true`) & fail-closed security hooks (`60j`):** `consumeSuspension`, `verifySuspension`, `authorizeResume`, and `authorizeCall` now enforce strict boolean checks and catch thrown exceptions (`consumeSuspension` returning a non-boolean truthy object such as `{ rowCount: 0 }` fails with `suspension_consume_failed`; zero actions run).
+- **Minimum 16-byte HMAC secret floor (`61e`):** First-run `R1c-2` gating and HMAC verification enforce a ≥ 16-byte `suspensionSecret` (rejecting empty or weak keys with `suspension_unauthenticated` / `suspension_tampered`).
+- **Defensive `Suspension` container validation & plan-based resume auth (`60k`):** Malformed deserialized snapshots (`pins: null`, invalid `priorEvents`/`context`) fail cleanly with `invalid_suspension` instead of throwing `TypeError`; resume auth gating conservatively covers all plan nodes at levels `>= atLevel` so forged `priorEvents` cannot suppress `suspension_unauthenticated` or `suspension_consume_required`.
+- **Single-sourced `SUSPENSION_ID_PATTERN` & path-traversal rejection (`60l`):** Sourced directly from `spec/v1/suspension.schema.json` (`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`), rejecting dot-prefixed IDs such as `".."`.
+- **Runtime `Call.pin` digest verification & missing-descriptor retry clamp (`62c`, `62d`):** Under `skipValidation: true`, stale `Call.pin` values no longer inherit enclosing grants, missing descriptors clamp `maxAttempts` to `1`, non-integer/negative `retries` sanitize to `0`, and `opts.registry` overrides cannot lower a `catalog` descriptor's trust floor or flip `idempotent` to `true`.
+- **Run-wide `ResourceLockPool` (`15c`):** Shared across nested `forEach`/`repeat`/`call` sub-runs so locks serialize across composite boundaries and report total acquisitions in top-level `trace.locks`.
+- **Plain Node 22 ESM & packaging (`package.json`):** Added `with { type: "json" }` import attributes and explicit `files` manifest (`src/`, `spec/v1/`); verified direct load under Node `v22.22.0`. Expanded conformance suite to **143 flow cases + 6 JSON vectors / 7 JCS & Merkle tests (171 total tests)**.
+
 ## [runrail-spec/v1 R1c] — 2026-12-03 (Pre-Freeze Security, Single-Use Suspensions & Cleanup)
 
 ### Breaking Change (Stored Pre-R1c Suspensions)

@@ -25,6 +25,6 @@ export {
   verifyTrace,
 } from "./trace.ts";
 export type { VerifyTraceResult } from "./trace.ts";
-export { createCatalog, replayFlow, resumeFlow, runFlow, verifyAccounting } from "./engine.ts";
+export { createCatalog, replayFlow, resumeFlow, runFlow, SUSPENSION_ID_PATTERN, verifyAccounting } from "./engine.ts";
 export type { ReplayResult } from "./engine.ts";
 export { flowToMermaid } from "./mermaid.ts";

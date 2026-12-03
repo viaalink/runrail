@@ -9,8 +9,8 @@
   "properties": {
     "suspensionId": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9._-]{1,128}$",
-      "description": "R1c-1: Unique identifier for single-use suspension enforcement, covered by suspensionDigest and signature."
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+      "description": "R1c-1: Unique identifier for single-use suspension enforcement (must start with an alphanumeric character, forbidding '.'/'..' path-traversal ids), covered by suspensionDigest and signature."
     },
     "flowId": { "type": "string", "minLength": 1 },
     "atNodeId": {

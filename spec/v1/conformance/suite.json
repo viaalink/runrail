@@ -1,5 +1,5 @@
 {
-  "specVersion": "runrail-spec/v1 R1c",
+  "specVersion": "runrail-spec/v1 R1d",
   "description": "Self-contained Kotlin-wire-compatible cross-language conformance suite (136 flow cases covering baseline + RFC A–M + R1b/R1c security rules: single-use suspensions, fail-fast config check, runtime retry guard, structured pattern hints + 6 RFC 8785 JCS / Merkle Shapes.document JSON vectors).",
   "defaultSuspensionSecret": "conformance-fixture-key",
   "fixtureRegistry": {
@@ -7486,6 +7486,397 @@
         "valid": false,
         "errorCode": "invalid_env_name",
         "issuePatternEqualsSchemaDef": "Name"
+      }
+    },
+    {
+      "id": "15c-lock-pool-shared-across-nested-composite-bodies",
+      "rfc": "R1d",
+      "description": "Run-wide ResourceLockPool serializes identical lock names across concurrent sibling forEach bodies and reports total acquisitions in top-level trace.locks.",
+      "flow": {
+        "id": "conf.shared-lock-pool-nested",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "items",
+            "expr": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "type": "forEach",
+            "id": "loop1",
+            "over": "items",
+            "body": {
+              "nodes": [
+                {
+                  "type": "param",
+                  "id": "it",
+                  "name": "item",
+                  "schemaId": "Any@1"
+                },
+                {
+                  "type": "host",
+                  "id": "g1",
+                  "kind": "mock.slow_gpu",
+                  "lock": "gpu",
+                  "config": {
+                    "ms": 15
+                  }
+                }
+              ],
+              "edges": [],
+              "targets": [
+                "g1"
+              ]
+            }
+          },
+          {
+            "type": "forEach",
+            "id": "loop2",
+            "over": "items",
+            "body": {
+              "nodes": [
+                {
+                  "type": "param",
+                  "id": "it",
+                  "name": "item",
+                  "schemaId": "Any@1"
+                },
+                {
+                  "type": "host",
+                  "id": "g2",
+                  "kind": "mock.slow_gpu",
+                  "lock": "gpu",
+                  "config": {
+                    "ms": 15
+                  }
+                }
+              ],
+              "edges": [],
+              "targets": [
+                "g2"
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "items",
+            "to": "loop1",
+            "toPort": "items"
+          },
+          {
+            "from": "items",
+            "to": "loop2",
+            "toPort": "items"
+          }
+        ],
+        "targets": [
+          "loop1",
+          "loop2"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "lockMetrics": {
+          "gpu": {
+            "acquisitions": 4,
+            "maxConcurrent": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "60j-consume-hook-non-boolean-fails-closed",
+      "rfc": "R1d",
+      "kind": "suspensionReuse",
+      "description": "A consumeSuspension hook returning a non-boolean truthy object (e.g. a DB result object { rowCount: 0 }) MUST fail closed with suspension_consume_failed and execute 0 gated actions.",
+      "flow": {
+        "id": "conf.r1d-consume-non-bool",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "resumeSteps": [
+        {
+          "answer": {
+            "approved": true
+          },
+          "consumeSuspension": "returnsObject"
+        }
+      ],
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "steps": [
+          {
+            "status": "Failed",
+            "code": "suspension_consume_failed"
+          }
+        ],
+        "executorCallCounts": {
+          "service.restart": 0
+        }
+      }
+    },
+    {
+      "id": "60k-malformed-suspension-containers-rejected",
+      "rfc": "R1d",
+      "kind": "suspensionTamper",
+      "description": "A deserialized Suspension whose pins container is null MUST return Failed:invalid_suspension (never throw an uncaught TypeError) and run 0 gated actions.",
+      "flow": {
+        "id": "conf.r1d-malformed-pins-null",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "tamper": {
+        "op": "corruptPinsNull"
+      },
+      "resumeAnswer": {
+        "approved": true
+      },
+      "expect": {
+        "valid": true,
+        "firstRunStatus": "Suspended",
+        "resumeStatus": "Failed",
+        "resumeFailCode": "invalid_suspension",
+        "executorCallCounts": {
+          "service.restart": 0
+        },
+        "consumeCalls": 0,
+        "suspensionStaysResumable": true
+      }
+    },
+    {
+      "id": "60l-path-traversal-suspension-id-rejected",
+      "rfc": "R1d",
+      "description": "A host newSuspensionId factory returning a dot-prefixed or path-traversal id (..) MUST fail with invalid_suspension per suspension.schema.json.",
+      "flow": {
+        "id": "conf.r1d-bad-susp-id-dotdot",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionIds": [
+        ".."
+      ],
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "code": "invalid_suspension",
+        "executorCallCounts": {
+          "service.restart": 0
+        }
+      }
+    },
+    {
+      "id": "61e-empty-and-short-hmac-secret-rejected",
+      "rfc": "R1d",
+      "description": "A gated flow started with a short (< 16 bytes) or empty HMAC suspensionSecret MUST fail before any executor runs with suspension_unauthenticated.",
+      "flow": {
+        "id": "conf.r1d-short-hmac-secret",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "probe",
+            "kind": "probe.http"
+          },
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval",
+            "after": [
+              "probe"
+            ]
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "short-key",
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "code": "suspension_unauthenticated",
+        "executorCallCounts": {
+          "probe.http": 0,
+          "service.restart": 0
+        }
+      }
+    },
+    {
+      "id": "62c-missing-descriptor-clamps-retries-under-skip-validation",
+      "rfc": "R1d",
+      "description": "Even when skipValidation:true is set AND the host descriptor is missing from the registry with node.trust omitted, R1c-3 clamps maxAttempts to 1.",
+      "flow": {
+        "id": "conf.r1d-missing-desc-retry-clamp",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "u",
+            "kind": "mock.unregistered_fail",
+            "retries": 2
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "u"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "unknown_kind",
+        "planAndRunEvenIfInvalid": true,
+        "status": "Failed",
+        "executorCallCounts": {
+          "mock.unregistered_fail": 1
+        }
+      }
+    },
+    {
+      "id": "62d-stale-call-pin-does-not-inherit-grant-under-skip-validation",
+      "rfc": "R1d",
+      "description": "Under skipValidation:true, a standing grant on a Call node whose content pin does NOT match the callee documentDigest MUST NOT propagate to T2/T3 hosts inside the callee.",
+      "flow": {
+        "id": "conf.r1d-stale-call-pin-no-grant",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "call",
+            "id": "sub",
+            "flow": "callee_t2",
+            "pin": "content:sha256:0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "sub"
+        ]
+      },
+      "subflows": {
+        "callee_t2": {
+          "id": "callee_t2",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "host",
+              "id": "r",
+              "kind": "service.restart",
+              "config": {
+                "service": "db"
+              }
+            }
+          ],
+          "edges": [],
+          "targets": [
+            "r"
+          ]
+        }
+      },
+      "grantShapeOf": "sub",
+      "expect": {
+        "valid": false,
+        "errorCode": "call_pin_mismatch",
+        "planAndRunEvenIfInvalid": true,
+        "status": "Ok",
+        "executorCallCounts": {
+          "service.restart": 0
+        }
       }
     }
   ]
