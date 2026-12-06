@@ -183,8 +183,8 @@
         },
         "suspensionId": {
           "type": "string",
-          "pattern": "^[A-Za-z0-9._-]{1,128}$",
-          "description": "R1c-1: Suspension ID consumed when resuming this await event; covered by eventDigest."
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+          "description": "R1c-1 + R1d: Suspension ID consumed when resuming this await event; covered by eventDigest."
         },
         "executor": {
           "type": "object",

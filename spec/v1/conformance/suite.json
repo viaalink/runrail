@@ -1,6 +1,6 @@
 {
-  "specVersion": "runrail-spec/v1 R1d",
-  "description": "Self-contained Kotlin-wire-compatible cross-language conformance suite (136 flow cases covering baseline + RFC A–M + R1b/R1c security rules: single-use suspensions, fail-fast config check, runtime retry guard, structured pattern hints + 6 RFC 8785 JCS / Merkle Shapes.document JSON vectors).",
+  "specVersion": "runrail-spec/v1 R1e",
+  "description": "Cross-language conformance suite for Runrail v1 (runrail-spec/v1 R1e): 150 flow cases (01–63b, 15c, 59e, 60j–62i) + 6 RFC 8785 JCS / Merkle JSON vectors (+1 programmatic -0 test).",
   "defaultSuspensionSecret": "conformance-fixture-key",
   "fixtureRegistry": {
     "executors": {
@@ -7876,6 +7876,340 @@
         "status": "Ok",
         "executorCallCounts": {
           "service.restart": 0
+        }
+      }
+    },
+    {
+      "id": "59e-callee-secret-redacted-in-caller-trace",
+      "rfc": "R1e",
+      "kind": "secretRedactionCheck",
+      "description": "Secrets declared inside a called subflow MUST propagate upward to redact the outer caller TraceRecord (and set tainted:true on the call event).",
+      "flow": {
+        "id": "conf.r1e-callee-secret-outer",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "call",
+            "id": "sub",
+            "flow": "callee_secret_sub"
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "sub"
+        ]
+      },
+      "subflows": {
+        "callee_secret_sub": {
+          "id": "callee_secret_sub",
+          "version": 1,
+          "env": [
+            {
+              "name": "SUB_API_KEY",
+              "type": "Secret",
+              "required": true
+            }
+          ],
+          "nodes": [
+            {
+              "type": "param",
+              "id": "k",
+              "name": "SUB_API_KEY",
+              "schemaId": "Secret@1"
+            },
+            {
+              "type": "expr",
+              "id": "hdr",
+              "expr": {
+                "obj": {
+                  "auth": {
+                    "cat": [
+                      "Bearer ",
+                      {
+                        "var": "k"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "k",
+              "to": "hdr",
+              "toPort": "k"
+            }
+          ],
+          "targets": [
+            "hdr"
+          ]
+        }
+      },
+      "env": {
+        "SUB_API_KEY": "sk-callee-secret-99999999"
+      },
+      "expect": {
+        "valid": true,
+        "status": "Ok",
+        "mustNotContain": "sk-callee-secret-99999999",
+        "mustContain": "[REDACTED:Secret]",
+        "taintedNodeIds": [
+          "sub"
+        ]
+      }
+    },
+    {
+      "id": "61f-empty-secret-with-verify-hook-succeeds",
+      "rfc": "R1e",
+      "kind": "suspendResume",
+      "description": "Passing an empty suspensionSecret alongside a host verifySuspension hook MUST normalize empty secret to omitted so suspend and resume succeed cleanly via verifySuspension.",
+      "flow": {
+        "id": "conf.r1e-empty-secret-with-verifier",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "await",
+            "id": "ask",
+            "schemaId": "Approval@1",
+            "awaiting": "approval"
+          },
+          {
+            "type": "host",
+            "id": "restart",
+            "kind": "service.restart",
+            "config": {
+              "service": "cache"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "ask",
+            "to": "restart",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "restart"
+        ]
+      },
+      "suspensionSecret": "",
+      "resumeSuspensionSecret": "",
+      "verifySuspensionReturns": true,
+      "resumeWith": {
+        "resumeAnswer": {
+          "approved": true
+        }
+      },
+      "expect": {
+        "valid": true,
+        "resumeStatus": "Ok",
+        "executorCallCounts": {
+          "service.restart": 1
+        }
+      }
+    },
+    {
+      "id": "62e-validate-catalog-trust-not-downgraded-by-registry",
+      "rfc": "R1e",
+      "kind": "catalogDowngradeCheck",
+      "description": "validateFlow(flow, { catalog, registry }) MUST NOT let an opts.registry override lower a catalog descriptor trust floor or flip idempotent to true.",
+      "flow": {
+        "id": "conf.r1e-validate-catalog-floor",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "r",
+            "kind": "service.restart",
+            "retries": 2
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "r"
+        ]
+      },
+      "overrideRegistry": {
+        "service.restart": {
+          "kind": "service.restart",
+          "trust": "T0",
+          "idempotent": true,
+          "inputs": [],
+          "output": {
+            "name": "out",
+            "schemaId": "ActionResult@1"
+          }
+        }
+      },
+      "expect": {
+        "valid": false,
+        "errorCodes": [
+          "missing_owner_answer",
+          "retry_on_gated_action"
+        ]
+      }
+    },
+    {
+      "id": "62f-jsonlogic-prototype-proto-and-non-finite-safe",
+      "rfc": "R1e",
+      "description": "JSONLogic arithmetic producing NaN (or empty min/max) MUST settle cleanly as Failed:invalid_expression with a valid trace instead of throwing an uncaught JCS error.",
+      "flow": {
+        "id": "conf.r1e-jsonlogic-non-finite",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "bad_math",
+            "expr": {
+              "+": [
+                "not-a-number",
+                1
+              ]
+            }
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "bad_math"
+        ]
+      },
+      "expect": {
+        "valid": true,
+        "status": "Failed",
+        "code": "invalid_expression"
+      }
+    },
+    {
+      "id": "62g-replay-invalid-expression-and-imbalanced-accounting",
+      "rfc": "R1e",
+      "kind": "replayHardeningCheck",
+      "scenario": "invalidExprAndAccounting",
+      "description": "replayFlow() MUST replay legitimate Failed:invalid_expression traces without throwing and MUST flag imbalanced accounting headers even when traceDigest is self-consistent.",
+      "flow": {
+        "id": "conf.r1e-replay-invalid-expr-acct",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "bad",
+            "expr": {
+              "bogus_op": [
+                1
+              ]
+            }
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "bad"
+        ]
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "62h-replay-host-upstream-skip-and-early-stop-level-scope",
+      "rfc": "R1e",
+      "kind": "replayHardeningCheck",
+      "scenario": "hostSkipAndStopLevel",
+      "description": "replayFlow() MUST flag a forged Produced host downstream of a skipped required port (when ready is omitted) and MUST flag deleted events from levels strictly before an Awaiting stop level.",
+      "flow": {
+        "id": "conf.r1e-replay-host-skip",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "src",
+            "expr": 10,
+            "ready": false
+          },
+          {
+            "type": "host",
+            "id": "consumer",
+            "kind": "mock.typed_int"
+          }
+        ],
+        "edges": [
+          {
+            "from": "src",
+            "to": "consumer",
+            "toPort": "count"
+          }
+        ],
+        "targets": [
+          "consumer"
+        ]
+      },
+      "expect": {
+        "valid": true
+      }
+    },
+    {
+      "id": "62i-foreach-invalid-limit-rejected-and-zero-bounded",
+      "rfc": "R1e",
+      "description": "forEach limit=0 fails Phase 1 with invalid_foreach_limit; under skipValidation:true, limit=0 processes 0 items instead of running unbounded.",
+      "flow": {
+        "id": "conf.r1e-foreach-limit-zero",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "expr",
+            "id": "items",
+            "expr": [
+              "a",
+              "b"
+            ]
+          },
+          {
+            "type": "forEach",
+            "id": "each",
+            "over": "items",
+            "limit": 0,
+            "body": {
+              "nodes": [
+                {
+                  "type": "param",
+                  "id": "it",
+                  "name": "item",
+                  "schemaId": "Any@1"
+                },
+                {
+                  "type": "host",
+                  "id": "p",
+                  "kind": "probe.http"
+                }
+              ],
+              "edges": [],
+              "targets": [
+                "p"
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "items",
+            "to": "each",
+            "toPort": "items"
+          }
+        ],
+        "targets": [
+          "each"
+        ]
+      },
+      "expect": {
+        "valid": false,
+        "errorCode": "invalid_foreach_limit",
+        "planAndRunEvenIfInvalid": true,
+        "status": "Ok",
+        "outputs": {
+          "each": []
+        },
+        "executorCallCounts": {
+          "probe.http": 0
         }
       }
     }

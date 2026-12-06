@@ -2,6 +2,18 @@
 
 All notable pre-release changes to `runrail-spec/v1` and `@viaalink/runrail` are documented here per [`GOVERNANCE.md`](./GOVERNANCE.md) §4.
 
+## [runrail-spec/v1 R1e] — 2026-12-06 (External Multi-Review Polish & Replay/JSONLogic/Secret Hardening)
+
+Hardening pass closing all verified code, replay, schema, documentation, and benchmark findings from independent external reviews (**Gemini Neon**, **Vibe Mistral Large**, and **Gemini Carbon**):
+
+- **Shared fail-closed catalog merge (`62e`):** Extracted `mergeCatalogRegistry()` so `validateFlow()` / `validateAndPlan()` and `runFlow()` enforce identical trust-floor and `idempotent` immutability when both `catalog` and `registry` are passed.
+- **JSONLogic prototype, `__proto__`, and finite-number safety (`62f`):** Guarded `resolveVar()` with `Object.hasOwn`, defined `obj` properties via `Object.defineProperty`, rejected `NaN`/`Infinity` (and empty `min`/`max`) with `JsonLogicError`, and wrapped `sha256ValueDigest` inside `expr`'s `try/catch`.
+- **Callee-to-caller secret redaction propagation (`59e`):** Shared `collectedSecrets` across nested `forEach`/`repeat`/`call` sub-runs so callee-declared secrets automatically redact in outer caller `TraceRecord` events (`tainted: true`).
+- **`replayFlow()` hardening (`62g`, `62h`):** Wrapped replay JSONLogic evaluations in `try/catch`, invoked `verifyAccounting()` directly during replay (`$accounting` mismatch), checked host `skipDueToUpstream` when `ready` is omitted, and scoped early-stop missing-event checks to `earliestStopLevel`.
+- **`forEach.limit` static & runtime guard (`62i`) + sequential `concurrency` spec:** Added `invalid_foreach_limit` (Group 1) for non-integer or `< 1` limits, fixed `limit: 0` runtime handling (0 items instead of unbounded), and documented sequential v1 execution in `SEMANTICS.md`.
+- **Empty `suspensionSecret` normalization (`61f`):** Passing `{ suspensionSecret: "", verifySuspension }` normalizes empty secret to omitted on suspend and resume so verifier-based hosts succeed cleanly.
+- **Expanded `scripts/counts.ts` (`A14-counts` + `--emit-website`) & doc/schema sync:** Synced `trace.schema.json`, `GLOSSARY.md`, `COMPLIANCE-EVIDENCE.md`, `SPEC.md`, `CONFORMANCE.md`, `COMPARISON-AND-ROADMAP.md`, `README.md`, `suite.json`, and `site/index.html`; fixed benchmark `T4` scoring so `behaviorCorrect + validButWrong <= finalValid`. Expanded conformance suite to **150 flow cases + 6 JSON vectors / 7 JCS & Merkle tests (178 total tests, 934 assertions)**.
+
 ## [runrail-spec/v1 R1d] — 2026-12-03 (Multi-Model Adversarial Review Hardening)
 
 Hardening pass closing all 7 verified findings from independent read-only audits by Claude (`claude-opus-5-5`), Vibe (`mistral-large-4-0-3`), and Hermes (`deepseek/deepseek-v4.1-flash-1017`):

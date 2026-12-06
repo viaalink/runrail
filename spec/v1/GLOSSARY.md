@@ -29,7 +29,7 @@ This is the canonical plain-words glossary for `runrail-spec/v1`. One term per c
 | **Plan** | **Uitvoeringsplan** | The deterministic level-by-level order in which the engine runs demanded steps. |
 | **Outcome** | **Uitkomst** | What happened to a step: `Produced` (with value and raw digest), `Skipped` (with reason), or `Failed` (with code). |
 | **Suspension** | **Pauze-snapshot** | A single-use saved state of a paused run carrying a unique `suspensionId`, minimal needed values, prior settled events, gated actions (`gates`), and an integrity digest (HMAC/verifier + atomic single-use `consumeSuspension` required for gated `T2`/`T3` runs and resumes). |
-| **Suspension ID (`suspensionId`)** | **Pauze-ID** | Unique per-suspension identifier (`^[A-Za-z0-9._-]{1,128}$`) covered by `suspensionDigest`/HMAC and recorded on the resumed `await` `TraceEvent` so one approval can never be replayed twice. |
+| **Suspension ID (`suspensionId`)** | **Pauze-ID** | Unique per-suspension identifier (`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`) covered by `suspensionDigest`/HMAC and recorded on the resumed `await` `TraceEvent` so one approval can never be replayed twice. |
 | **Gates (`Suspension.gates`)** | **Gekoppelde acties** | The engine-computed list inside a suspension showing every risky step the human answer will unlock and its resolved config. |
 | **Resume** | **Hervatten** | Continuing a paused run with an authenticated person's `Approval@1` answer. |
 | **Document digest (`documentDigest`)** | **Flow-vingerafdruk** | A SHA-256 fingerprint of what the flow does (wiring, expressions, contracts, secret declarations, env defaults); ignores layout and description. |

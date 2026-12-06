@@ -19,7 +19,7 @@ Editorial and narrative content (`docs/PHILOSOPHY.md`, `docs/COMPARISON-AND-ROAD
 ## 2. Principles
 
 1. **The spec is the contract, not the code.** Runtimes conform to the spec; the spec is never defined implicitly by one runtime's quirks. When prose and `spec/v1/conformance/suite.json` disagree, **`suite.json` is canonical** until reconciled via PR.
-2. **No silent breaks.** After the first public `runrail-spec/v1 R1d` release, any change that can alter an existing `documentDigest`, invalidate a stored `Suspension`, or flip a canonical suite outcome is a breaking change and requires a new major spec version.
+2. **No silent breaks.** After the first public `runrail-spec/v1 R1e` release, any change that can alter an existing `documentDigest`, invalidate a stored `Suspension`, or flip a canonical suite outcome is a breaking change and requires a new major spec version.
 3. **Honest gaps.** Every runtime's open conformance gaps are documented publicly in [`CONFORMANCE.md` §3](./CONFORMANCE.md#3-known-gaps-per-runtime-public-always-current) alongside [`spec/v1/KOTLIN-COMPATIBILITY.md`](./spec/v1/KOTLIN-COMPATIBILITY.md). We never claim conformance we have not proven in CI.
 4. **ADR-first.** Normative design decisions are recorded as Architecture Decision Records before they are encoded in the spec. `ADR-0001…` in `docs/adr/` is the **spec ADR series**; `ADR 0011` (suspension-on-failure) and `ADR 0018` (needs-not-hostnames) belong to the **Viaalink app ADR series**.
 
@@ -27,7 +27,7 @@ Editorial and narrative content (`docs/PHILOSOPHY.md`, `docs/COMPARISON-AND-ROAD
 
 ## 3. Versioning
 
-* **`runrail-spec/v1 R1d`, `v2`, … (Major Versions):** Breaking wire changes or semantic-digest-affecting changes only.
+* **`runrail-spec/v1 R1e`, `v2`, … (Major Versions):** Breaking wire changes or semantic-digest-affecting changes only.
 * **Suite Revisions (`v1 R1`, `v1 R2`, …):** Within a major version, the schemas and suite advance by revision for wording clarifications, additional conformance cases, and non-digest-breaking schema fixes. Revisions MUST keep all previously passing conformant implementations passing unless explicitly documenting previously undefined behavior (which MUST be stated in the changelog).
 * Every release publishes a changelog entry naming what changed, whether digests are affected, and which known gaps closed.
 

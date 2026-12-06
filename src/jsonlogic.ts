@@ -10,9 +10,19 @@ function resolveVar(data: unknown, pathSpec: unknown, fallback: JsonValue = null
     if (cur === null || cur === undefined || typeof cur !== "object") {
       return fallback;
     }
+    if (!Object.hasOwn(cur, part)) {
+      return fallback;
+    }
     cur = (cur as Record<string, unknown>)[part];
   }
   return cur === undefined ? fallback : (cur as JsonValue);
+}
+
+function assertFiniteNumber(n: number, op: string): number {
+  if (!Number.isFinite(n)) {
+    throw new JsonLogicError(`operator '${op}' produced non-finite number (${String(n)})`);
+  }
+  return n;
 }
 
 function truthy(v: unknown): boolean {
@@ -136,24 +146,34 @@ export function evalJsonLogic(expr: JsonLogicExpr, data: Record<string, unknown>
       return args.length % 2 === 1 ? evalJsonLogic(args[args.length - 1]!, data) : null;
     }
     case "+":
-      return args.reduce<number>((sum, a) => sum + Number(evalJsonLogic(a, data)), 0);
+      return assertFiniteNumber(
+        args.reduce<number>((sum, a) => sum + Number(evalJsonLogic(a, data)), 0),
+        "+",
+      );
     case "-":
-      if (args.length === 1) return -Number(evalArg(0));
-      return Number(evalArg(0)) - Number(evalArg(1));
+      if (args.length === 1) return assertFiniteNumber(-Number(evalArg(0)), "-");
+      return assertFiniteNumber(Number(evalArg(0)) - Number(evalArg(1)), "-");
     case "*":
-      return args.reduce<number>((prod, a) => prod * Number(evalJsonLogic(a, data)), 1);
+      return assertFiniteNumber(
+        args.reduce<number>((prod, a) => prod * Number(evalJsonLogic(a, data)), 1),
+        "*",
+      );
     case "/": {
       const denom = Number(evalArg(1));
-      return denom === 0 ? null : Number(evalArg(0)) / denom;
+      if (!Number.isFinite(denom)) throw new JsonLogicError("operator '/' received non-finite denominator");
+      return denom === 0 ? null : assertFiniteNumber(Number(evalArg(0)) / denom, "/");
     }
     case "%": {
       const denom = Number(evalArg(1));
-      return denom === 0 ? null : Number(evalArg(0)) % denom;
+      if (!Number.isFinite(denom)) throw new JsonLogicError("operator '%' received non-finite denominator");
+      return denom === 0 ? null : assertFiniteNumber(Number(evalArg(0)) % denom, "%");
     }
     case "min":
-      return Math.min(...args.map((a) => Number(evalJsonLogic(a, data))));
+      if (args.length === 0) throw new JsonLogicError("operator 'min' requires at least one argument");
+      return assertFiniteNumber(Math.min(...args.map((a) => Number(evalJsonLogic(a, data)))), "min");
     case "max":
-      return Math.max(...args.map((a) => Number(evalJsonLogic(a, data))));
+      if (args.length === 0) throw new JsonLogicError("operator 'max' requires at least one argument");
+      return assertFiniteNumber(Math.max(...args.map((a) => Number(evalJsonLogic(a, data)))), "max");
     case "in": {
       const needle = evalArg(0);
       const haystack = evalArg(1);
@@ -213,7 +233,12 @@ export function evalJsonLogic(expr: JsonLogicExpr, data: Record<string, unknown>
       }
       const out: Record<string, JsonValue> = {};
       for (const [k, rule] of Object.entries(spec)) {
-        out[k] = evalJsonLogic(rule as JsonLogicExpr, data);
+        Object.defineProperty(out, k, {
+          value: evalJsonLogic(rule as JsonLogicExpr, data),
+          enumerable: true,
+          writable: true,
+          configurable: true,
+        });
       }
       return out;
     }

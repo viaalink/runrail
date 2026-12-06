@@ -146,6 +146,11 @@ function reachableCallsIn(flow: BodyFlow & { outputs?: Record<string, string>; d
  * required env names (|env:...), and Secret env param names (|secrets:..., RFC B).
  * Explicitly EXCLUDES layout, version, trigger, description, cosmetic env fields, and unreachable draft nodes.
  */
+/**
+ * Builds the canonical Merkle document preimage.
+ * Precondition: identifier delimiter-freedom (`FlowName`, `NodeId`, `Name`) is enforced by Phase 1 `validateFlow()`.
+ * Hosts SHOULD only compute/trust `documentDigest` on flows that pass Phase 1 validation.
+ */
 export function computeDocumentPreimage(
   flow: FlowDefinition,
   subflows?: Record<string, FlowDefinition>,

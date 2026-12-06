@@ -1,6 +1,6 @@
 # Runrail v1 Canonicalization, Hashing & Trace Chain Specification
 
-This document specifies the exact byte-level canonicalization rules for **`runrail-spec/v1 R1d`** so independent runtimes (TypeScript, Kotlin/JVM, Python, Go) compute identical SHA-256 digests.
+This document specifies the exact byte-level canonicalization rules for **`runrail-spec/v1 R1e`** so independent runtimes (TypeScript, Kotlin/JVM, Python, Go) compute identical SHA-256 digests.
 
 ---
 

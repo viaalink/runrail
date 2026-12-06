@@ -25,7 +25,7 @@ Runrail is not trying to replace Temporal at hyperscale or out-connector n8n on 
 
 ### Two-Layer Product Flywheel
 * **Layer 1 — Open-Source Core (`viaalink/runrail`, MIT code / CC-BY-4.0 spec):**
-  * **Shipped (pre-release):** `runrail-spec/v1`, `runrail-ts` (136/136 flow cases + 6/6 vectors), `@viaalink/runrail/mcp`, `@viaalink/runrail/triggers`, standalone `runrail-kt` (42/42 baseline + 6/6 vectors, porting RFC A–E).
+  * **Shipped (pre-release):** `runrail-spec/v1 R1e`, `runrail-ts` (150/150 flow cases + 6/6 vectors, 178 tests), `@viaalink/runrail/authz`, `@viaalink/runrail/mcp`, `@viaalink/runrail/triggers`, standalone `runrail-kt` (42/150 baseline + 6/6 vectors, porting `43a`–`63b`).
   * **In progress / planned:** `reflow-py` (in progress, not yet conformant), `runrail-go` (planned — not yet implemented).
 * **Layer 2 — Runrail Studio (Roadmap, Viaalink Suite):** Visual drag-and-drop DAG editor running `runrail-ts` in the browser, time-travel trace replay viewer, visual `mcp.json` connector browser, authenticated mobile approvals, and zero-open-port **NATS mesh** execution.
 
@@ -33,7 +33,7 @@ Runrail is not trying to replace Temporal at hyperscale or out-connector n8n on 
 
 ## 3. Staged Validation & Release Plan
 
-1. **Stage 0 (Current — Private Review & Pre-Freeze Hardening):** Complete RFC A–M (`ADR-0001`–`ADR-0004`), verify 136 flow conformance cases + 6 JSON digest vectors + programmatic JCS `-0` + MCP/trigger suites (`109 tests`) via `just review-bundle`, and keep internal production playbooks strictly in their respective private service repositories.
-2. **Stage 1 (First-Party Ops Proof — In Progress in SPATIA):** Run SPATIA's active-response playbooks via `@viaalink/runrail` (`runrail.ts` + 7 integration tests passing) and benchmark real LLM flow authoring & self-repair before freezing public `v1.0`.
-3. **Stage 2 (Kotlin & Android Parity):** Port RFC A–E (`43a`–`47a`) into standalone `com.viaalink.runrail` (`runrail-kt` -> 58/58), migrate the Android app's in-tree `Trace.kt` from `fnv1a64:` onto conformant `com.viaalink.runrail` (`sha256:`, `Host.trust`, `placement`/`shortfalls`/`locks`, secret redaction/re-binding), and wire `via` CLI.
+1. **Stage 0 (Current — Private Review & Pre-Freeze Hardening):** Complete RFC A–M (`ADR-0001`–`ADR-0007`) and pre-freeze security hardening (`R1b`–`R1e`), verify 150 flow conformance cases + 6 JSON digest vectors + programmatic JCS `-0` + security/ADR/MCP/trigger suites (`178 tests`) via `just review-bundle`, and keep internal production playbooks strictly in their respective private service repositories.
+2. **Stage 1 (First-Party Ops Proof — In Progress in SPATIA):** Run SPATIA's active-response playbooks via `@viaalink/runrail` (`runrail.ts` + 8 integration tests passing) and benchmark real LLM flow authoring & self-repair before freezing public `v1.0`.
+3. **Stage 2 (Kotlin & Android Parity):** Port `43a`–`63b`, `15c`, and `59e` into standalone `com.viaalink.runrail` (`runrail-kt` → 150/150), migrate the Android app's in-tree `Trace.kt` from `fnv1a64:` onto conformant `com.viaalink.runrail` (`sha256:`, `Host.trust`, `placement`/`shortfalls`/`locks`, secret redaction/re-binding), and wire `via` CLI.
 4. **Stage 3 (Public `v1.0` Launch & Runrail Studio):** Publish `viaalink/runrail` publicly with public CI conformance register, build **Runrail Studio**, and evaluate `runrail-go` for lightweight edge sensors.

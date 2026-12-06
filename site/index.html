@@ -669,7 +669,7 @@ button.term-tip:focus-visible {
     <div class="eyebrow" data-i18n="qs_eyebrow">Zelf draaien zonder server of database</div>
     <h2 data-i18n="qs_title">Draai je eerste flow in 60 seconden</h2>
     <p class="lead" data-i18n="qs_lead">
-      De TypeScript-referentie-engine (<code>runrail-ts</code>) draait direct op Bun met nul externe afhankelijkheden en slaagt voor alle 171 testen (143 flow-cases + 7 RFC 8785/Merkle-testen + 12 security/ADR-testen + 6 MCP- + 3 trigger-testen). Status: pre-release (<code>v1.0.0-alpha.2</code>, privé-preview vóór publieke v1.0-lancering).
+      De TypeScript-referentie-engine (<code>runrail-ts</code>) draait direct op Bun met nul externe afhankelijkheden en slaagt voor alle 178 testen (150 flow-cases + 7 RFC 8785/Merkle-testen + 12 security/ADR-testen + 6 MCP- + 3 trigger-testen). Status: pre-release (<code>v1.0.0-alpha.2</code>, privé-preview vóór publieke v1.0-lancering).
     </p>
 
     <div class="grid-2">
@@ -699,7 +699,7 @@ const result = await runFlow(flow, {
   },
 });
 // Pauzeert automatisch op het await-knooppunt met SHA-256 documentDigest.
-// Controleer zelf de hele suite (171 testen = 143 flow-cases + 7 JCS/Merkle + 12 security/ADR + 6 MCP + 3 triggers):
+// Controleer zelf de hele suite (178 testen = 150 flow-cases + 7 JCS/Merkle + 12 security/ADR + 6 MCP + 3 triggers):
 // bun test</code></pre>
       </div>
     </div>
@@ -829,7 +829,7 @@ const result = await runFlow(flow, {
     <div class="eyebrow" data-i18n="sp_eyebrow">Open standaard · Meerdere runtimes</div>
     <h2 data-i18n="sp_title">Specificatie, Conformance &amp; Licentie</h2>
     <p class="lead" data-i18n="sp_lead">
-      Status: pre-release (<code>v1.0.0-alpha.2</code>). <code>runrail-ts</code> slaagt voor alle 171 testen (143 flow-cases + 7 RFC 8785/Merkle-testen + 12 security/ADR-testen + 6 MCP + 3 triggers). Standalone <code>runrail-kt</code> slaagt voor 42 baseline-cases + 6 vectoren (RFC A–I-port loopt); de in-tree Android-engine migreert nog van <code>fnv1a64:</code> naar <code>sha256:</code>.
+      Status: pre-release (<code>v1.0.0-alpha.2</code>). <code>runrail-ts</code> slaagt voor alle 178 testen (150 flow-cases + 7 RFC 8785/Merkle-testen + 12 security/ADR-testen + 6 MCP + 3 triggers). Standalone <code>runrail-kt</code> slaagt voor 42 baseline-cases + 6 vectoren (RFC A–I-port loopt); de in-tree Android-engine migreert nog van <code>fnv1a64:</code> naar <code>sha256:</code>.
     </p>
 
     <div class="grid-3">
@@ -915,7 +915,7 @@ const I18N = {
     qs_eyebrow: "Zelf draaien zonder server of database",
     qs_title: "Draai je eerste flow in 60 seconden",
     qs_lead:
-      "De TypeScript-referentie-engine (runrail-ts) draait direct op Bun met nul externe afhankelijkheden en slaagt voor alle 171 testen (143 flow-cases + 7 RFC 8785/Merkle-testen + 12 security/ADR-testen + 6 MCP- + 3 trigger-testen). Status: pre-release (v1.0.0-alpha.2, privé-preview vóór publieke v1.0-lancering).",
+      "De TypeScript-referentie-engine (runrail-ts) draait direct op Bun met nul externe afhankelijkheden en slaagt voor alle 178 testen (150 flow-cases + 7 RFC 8785/Merkle-testen + 12 security/ADR-testen + 6 MCP- + 3 trigger-testen). Status: pre-release (v1.0.0-alpha.2, privé-preview vóór publieke v1.0-lancering).",
     qs_step1: "1. Valideer een voorbeeld-flow (in de lokale pre-release repo)",
     qs_step2: "2. Embed in je eigen TypeScript-code + draai de volledige testset",
     cmp_eyebrow: "Waarom een aparte workflow-engine?",
@@ -946,7 +946,7 @@ const I18N = {
     c_tmp_best: "Duurzame, grootschalige backend-workflows over serverclusters.",
     c_tmp_diff: "Vereist een Temporal-cluster; Runrail is een lichtgewicht in-process bibliotheek voor desktops, mobiel, CLI's en edge-apparaten.",
     c_rf_best: "Inbedbare, veilige AI/MCP-automatisering met verplichte menselijke goedkeuring en volledige audit-trace.",
-    c_rf_diff: "Nul externe servers, strikte statische validatie vóór run, gedeelde JSON-standaard met TypeScript (143/143) en standalone Kotlin (42/143 baseline, RFC A–I in port).",
+    c_rf_diff: "Nul externe servers, strikte statische validatie vóór run, gedeelde JSON-standaard met TypeScript (150/150) en standalone Kotlin (42/150 baseline, RFC A–I in port).",
     pr_eyebrow: "Compact ontwerp · 7 node-primitieven + deliver & MCP",
     pr_title: "Bouwstenen & MCP-koppeling",
     pr_lead:
@@ -966,7 +966,7 @@ const I18N = {
     sp_eyebrow: "Open standaard · Meerdere runtimes",
     sp_title: "Specificatie, Conformance & Licentie",
     sp_lead:
-      "Status: pre-release (v1.0.0-alpha.2). runrail-ts slaagt voor alle 171 testen (143 flow-cases + 7 RFC 8785/Merkle-testen + 12 security/ADR-testen + 6 MCP + 3 triggers). Standalone runrail-kt slaagt voor 42 baseline-cases + 6 vectoren (RFC A–I-port loopt); de in-tree Android-engine migreert nog van fnv1a64: naar sha256:.",
+      "Status: pre-release (v1.0.0-alpha.2). runrail-ts slaagt voor alle 178 testen (150 flow-cases + 7 RFC 8785/Merkle-testen + 12 security/ADR-testen + 6 MCP + 3 triggers). Standalone runrail-kt slaagt voor 42 baseline-cases + 6 vectoren (RFC A–I-port loopt); de in-tree Android-engine migreert nog van fnv1a64: naar sha256:.",
     sp1_t: "Normatieve specificatie",
     sp1_d: "Alle regels voor validatie, uitvoering en canonicalisatie zijn openlijk vastgelegd onder CC-BY-4.0.",
     sp2_t: "Gedeelde Conformance Suite",
@@ -1022,7 +1022,7 @@ const I18N = {
     qs_eyebrow: "Run locally with no server or database",
     qs_title: "Run your first flow in 60 seconds",
     qs_lead:
-      "The TypeScript reference engine (runrail-ts) runs on Bun with zero dependencies and passes all 171 tests (143 flow cases + 7 RFC 8785/Merkle tests + 12 security/ADR tests + 6 MCP + 3 trigger tests). Status: pre-release (v1.0.0-alpha.2, private preview until public v1.0 launch).",
+      "The TypeScript reference engine (runrail-ts) runs on Bun with zero dependencies and passes all 178 tests (150 flow cases + 7 RFC 8785/Merkle tests + 12 security/ADR tests + 6 MCP + 3 trigger tests). Status: pre-release (v1.0.0-alpha.2, private preview until public v1.0 launch).",
     qs_step1: "1. Validate an example flow (inside the local pre-release repo)",
     qs_step2: "2. Embed in TypeScript + verify the full suite yourself",
     cmp_eyebrow: "Why a dedicated workflow engine?",
@@ -1053,7 +1053,7 @@ const I18N = {
     c_tmp_best: "Durable, large-scale backend workflows across server clusters.",
     c_tmp_diff: "Requires a Temporal cluster; Runrail is a tiny in-process library for desktops, mobile apps, CLIs, and edge devices.",
     c_rf_best: "Embeddable, safe AI/MCP automation with mandatory human approval gates and verifiable audit traces.",
-    c_rf_diff: "No external server, strict Static Validation before execution, shared JSON standard with TypeScript (143/143) and standalone Kotlin (42/143 baseline, RFC A–I porting).",
+    c_rf_diff: "No external server, strict Static Validation before execution, shared JSON standard with TypeScript (150/150) and standalone Kotlin (42/150 baseline, RFC A–I porting).",
     pr_eyebrow: "Small surface · 7 node primitives + deliver & MCP",
     pr_title: "Building blocks & MCP adapter",
     pr_lead:
@@ -1073,7 +1073,7 @@ const I18N = {
     sp_eyebrow: "Open standard · Multiple runtimes",
     sp_title: "Specification, Conformance & License",
     sp_lead:
-      "Status: pre-release (v1.0.0-alpha.2). runrail-ts passes all 171 tests (143 flow cases + 7 RFC 8785/Merkle tests + 12 security/ADR tests + 6 MCP + 3 triggers). Standalone runrail-kt passes 42 baseline cases + 6 vectors (RFC A–I port in progress); the in-tree Android engine is still migrating from fnv1a64: to sha256:.",
+      "Status: pre-release (v1.0.0-alpha.2). runrail-ts passes all 178 tests (150 flow cases + 7 RFC 8785/Merkle tests + 12 security/ADR tests + 6 MCP + 3 triggers). Standalone runrail-kt passes 42 baseline cases + 6 vectors (RFC A–I port in progress); the in-tree Android engine is still migrating from fnv1a64: to sha256:.",
     sp1_t: "Normative specification",
     sp1_d: "All validation, execution, and canonicalization rules are openly documented under CC-BY-4.0.",
     sp2_t: "Shared Conformance Suite",
@@ -1133,8 +1133,8 @@ const GLOSSARY = [
     title: { nl: "Merkle-hash (Shapes.document)", en: "Merkle Hash (Shapes.document)" },
     category: { nl: "Crypto", en: "Crypto" },
     summary: {
-      nl: "Een recursieve hash-boom over de workflow-definitie zelf (Shapes.document → documentDigest): elke node-hash bevat de hashes van zijn invoer-nodes. De Trace bewaart per-output SHA-256 hashes en outputsDigest (geen handtekening of hash-keten over events).",
-      en: "A recursive hash tree over the workflow definition itself (Shapes.document → documentDigest): each node's shape hashes its upstream feeders. The Trace stores per-output SHA-256 digests and outputsDigest (not a signed hash chain over events).",
+      nl: "Een recursieve hash-boom over de workflow-definitie zelf (Shapes.document → documentDigest): elke node-hash bevat de hashes van zijn invoer-nodes. De Trace koppelt bovendien elk event in een SHA-256 hash-keten (eventDigest → traceDigest, ADR-0006) met optionele host-handtekening.",
+      en: "A recursive hash tree over the workflow definition itself (Shapes.document → documentDigest): each node's shape hashes its upstream feeders. The Trace also links every event in a SHA-256 hash chain (eventDigest → traceDigest, ADR-0006) with optional host signature.",
     },
   },
   {
@@ -1263,8 +1263,8 @@ const GLOSSARY = [
     title: "Conformance Suite",
     category: { nl: "Standaard", en: "Standard" },
     summary: {
-      nl: "Een taalonafhankelijke verzameling JSON-testgevallen (91 workflow-cases inclusief ADR-0001–0007 + 6 JSON hash-vectoren + -0-test). Elke conforme Runrail-engine moet exact dezelfde uitkomst en hash geven.",
-      en: "A language-neutral JSON test suite (91 workflow cases including ADR-0001–0007 + 6 JSON digest vectors + -0 test). Every conformant Runrail engine must produce byte-identical results.",
+      nl: "Een taalonafhankelijke verzameling JSON-testgevallen (150 workflow-cases inclusief ADR-0001–0007 + 6 JSON hash-vectoren + -0-test). Elke conforme Runrail-engine moet exact dezelfde uitkomst en hash geven.",
+      en: "A language-neutral JSON test suite (150 workflow cases including ADR-0001–0007 + 6 JSON digest vectors + -0 test). Every conformant Runrail engine must produce byte-identical results.",
     },
   },
   {

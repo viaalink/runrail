@@ -41,7 +41,7 @@ import type {
   TraceRecord,
   TrustTier,
 } from "./types.ts";
-import { effectiveHostTrust, validateAndPlan } from "./validate.ts";
+import { effectiveHostTrust, mergeCatalogRegistry, validateAndPlan } from "./validate.ts";
 
 export const SUSPENSION_ID_PATTERN: string = suspensionSchema.properties.suspensionId.pattern;
 const SUSPENSION_ID_RE = new RegExp(SUSPENSION_ID_PATTERN);
@@ -70,6 +70,8 @@ interface InternalRunContext {
   enclosingGrant: boolean;
   parentSecretNames: Set<string>;
   lockPool?: ResourceLockPool;
+  /** R1e: Shared secret-value collector so callee/body secrets redact upward in parent traces. */
+  collectedSecrets?: Set<string>;
 }
 
 /** Helper to construct a unified Catalog pairing descriptors and executors (PDF §4). */
@@ -82,25 +84,12 @@ function resolveCatalogOptions(opts: RunOptions): {
   executors?: Record<string, HostExecutor>;
 } {
   if (!opts.catalog) return { registry: opts.registry, executors: opts.executors };
-  const registry: Record<string, ExecutorDescriptor> = {};
   const executors: Record<string, HostExecutor> = {};
   for (const [k, entry] of Object.entries(opts.catalog)) {
-    registry[k] = entry.descriptor;
     executors[k] = entry.execute;
   }
-  for (const [k, override] of Object.entries(opts.registry ?? {})) {
-    const catDesc = registry[k];
-    // Never let an opts.registry override lower a catalog descriptor's trust floor or flip idempotent to true.
-    registry[k] = catDesc
-      ? {
-          ...override,
-          trust: effectiveHostTrust(catDesc.trust, override.trust),
-          idempotent: Boolean(catDesc.idempotent && override.idempotent),
-        }
-      : override;
-  }
   return {
-    registry,
+    registry: mergeCatalogRegistry(opts.catalog, opts.registry),
     executors: { ...executors, ...(opts.executors ?? {}) },
   };
 }
@@ -745,12 +734,12 @@ async function runFlowInternal(
         message: `Refused resume: Suspension digest mismatch (expected ${expectedSuspDigest}, got ${susp.suspensionDigest ?? "missing"}).`,
       };
     }
-    if (opts.suspensionSecret !== undefined) {
+    if (hasNonEmptySecret(opts.suspensionSecret)) {
       if (
         !hasStrongSecret(opts.suspensionSecret) ||
         !susp.signature ||
         susp.signature.alg !== "hmac-sha256" ||
-        !verifySuspensionHmac(susp.suspensionDigest, susp.signature.value, opts.suspensionSecret)
+        !verifySuspensionHmac(susp.suspensionDigest, susp.signature.value, opts.suspensionSecret!)
       ) {
         return {
           status: "Failed",
@@ -861,8 +850,9 @@ async function runFlowInternal(
 
   const resolvedEnv: Record<string, JsonValue> = { ...(opts.env ?? {}) };
   // Claude #C6: Inherit parentSecretNames into nested forEach/repeat/call runs so parent secrets never leak in ctx.env.
+  // R1e (Gemini Carbon M1): Share secretValues upward via internalCtx.collectedSecrets so callee/body secrets redact in parent traces.
   const secretNames = new Set<string>(parentSecretNames);
-  const secretValues = new Set<string>();
+  const secretValues = internalCtx.collectedSecrets ?? new Set<string>();
   for (const name of parentSecretNames) {
     const pv = opts.params?.[name] ?? resolvedEnv[name];
     if (typeof pv === "string") secretValues.add(pv);
@@ -1173,8 +1163,10 @@ async function runFlowInternal(
 
         if (node.type === "expr") {
           let val: JsonValue;
+          let digest: string;
           try {
             val = evalJsonLogic(node.expr, bound);
+            digest = sha256ValueDigest(val);
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
             const outcome: NodeOutcome = { kind: "Failed", code: "invalid_expression", message: msg };
@@ -1183,7 +1175,7 @@ async function runFlowInternal(
             levelState.fatalError = { code: outcome.code, message: outcome.message };
             return;
           }
-          const outcome: NodeOutcome = { kind: "Produced", value: val, digest: sha256ValueDigest(val) };
+          const outcome: NodeOutcome = { kind: "Produced", value: val, digest };
           outcomes.set(nodeId, outcome);
           values.set(nodeId, val);
           events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
@@ -1218,7 +1210,10 @@ async function runFlowInternal(
             return;
           }
 
-          const slice = node.limit ? rawItems.slice(0, node.limit) : rawItems;
+          const slice =
+            typeof node.limit === "number" && Number.isInteger(node.limit)
+              ? rawItems.slice(0, Math.max(0, node.limit))
+              : rawItems;
           const collectMode = node.collect ?? "List";
           const itemName = node.itemName ?? "item";
           const indexName = node.indexName ?? "index";
@@ -1290,6 +1285,7 @@ async function runFlowInternal(
                 enclosingGrant: hasCoveringGrant,
                 parentSecretNames: secretNames,
                 lockPool,
+                collectedSecrets: secretValues,
               },
             );
 
@@ -1390,6 +1386,7 @@ async function runFlowInternal(
                 enclosingGrant: hasCoveringGrant,
                 parentSecretNames: secretNames,
                 lockPool,
+                collectedSecrets: secretValues,
               },
             );
             if (subRes.status === "Failed") {
@@ -1475,6 +1472,7 @@ async function runFlowInternal(
               enclosingGrant: hasCoveringGrant && hasValidPin,
               parentSecretNames: secretNames,
               lockPool,
+              collectedSecrets: secretValues,
             },
           );
           if (subRes.status === "Ok" || subRes.status === "Partial") {
@@ -2046,20 +2044,42 @@ export async function replayFlow(
   let consistent = 0;
   let unverifiable = 0;
 
-  const hadEarlyFatalOrSuspend = recordedTrace.events.some(
-    (e) =>
-      e.path.length === 1 &&
-      ((e.outcome.kind === "Skipped" && e.outcome.reason === "Awaiting") ||
-        (e.outcome.kind === "Failed" && ((byId.get(e.nodeId) as { onError?: string } | undefined)?.onError ?? "Fail") === "Fail")),
-  );
+  // R1e (Gemini Neon Med #3): Verify top-level node accounting conservation directly during replayFlow().
+  const accountingCheck = verifyAccounting(recordedTrace);
+  if (!accountingCheck.ok) {
+    mismatches.push({
+      nodeId: "$accounting",
+      expected: "balanced",
+      actual: accountingCheck.reason ?? "imbalanced",
+    });
+  }
+
+  // R1e (Gemini Carbon M2): Scope early fatal/suspend stop to the earliest stopping topological level
+  // so missing events at levels strictly BEFORE stopLevel are still flagged as missing_event mismatches.
+  const replayLevelByNodeId = new Map<string, number>();
+  plan.levels.forEach((lvl, lIdx) => {
+    for (const nid of lvl) replayLevelByNodeId.set(nid, lIdx);
+  });
+  let earliestStopLevel = Number.POSITIVE_INFINITY;
+  for (const e of recordedTrace.events) {
+    if (e.path.length !== 1) continue;
+    const isStop =
+      (e.outcome.kind === "Skipped" && e.outcome.reason === "Awaiting") ||
+      (e.outcome.kind === "Failed" && ((byId.get(e.nodeId) as { onError?: string } | undefined)?.onError ?? "Fail") === "Fail");
+    if (isStop) {
+      const lvl = replayLevelByNodeId.get(e.nodeId);
+      if (lvl !== undefined && lvl < earliestStopLevel) earliestStopLevel = lvl;
+    }
+  }
 
   for (const nodeId of plan.orderedNodeIds) {
     const node = byId.get(nodeId);
     if (!node) continue;
     const recEv = topRecorded.get(nodeId);
-    // Claude #C5: Missing planned top-level event in a completed trace is a mismatch (cannot delete an await/denial silently).
+    // Claude #C5 + R1e: Missing planned top-level event before earliestStopLevel (or in a completed trace) is a mismatch.
     if (!recEv) {
-      if (!hadEarlyFatalOrSuspend) {
+      const nodeLvl = replayLevelByNodeId.get(nodeId) ?? 0;
+      if (nodeLvl < earliestStopLevel) {
         mismatches.push({ nodeId, expected: "TraceEvent", actual: "missing_event" });
       }
       continue;
@@ -2117,19 +2137,24 @@ export async function replayFlow(
 
     if (node.type === "expr") {
       let computed: NodeOutcome;
-      if (node.ready !== undefined) {
-        const ok = evalPredicate(node.ready, { ...bound, $: { bound: boundNames, outcome: upstreamOutcomeMap } });
-        if (!ok) {
-          computed = { kind: "Skipped", reason: "PredicateFalse" };
+      try {
+        if (node.ready !== undefined) {
+          const ok = evalPredicate(node.ready, { ...bound, $: { bound: boundNames, outcome: upstreamOutcomeMap } });
+          if (!ok) {
+            computed = { kind: "Skipped", reason: "PredicateFalse" };
+          } else {
+            const val = evalJsonLogic(node.expr, bound);
+            computed = { kind: "Produced", value: val, digest: sha256ValueDigest(val) };
+          }
+        } else if (skipDueToUpstream) {
+          computed = { kind: "Skipped", reason: skipDueToUpstream };
         } else {
           const val = evalJsonLogic(node.expr, bound);
           computed = { kind: "Produced", value: val, digest: sha256ValueDigest(val) };
         }
-      } else if (skipDueToUpstream) {
-        computed = { kind: "Skipped", reason: skipDueToUpstream };
-      } else {
-        const val = evalJsonLogic(node.expr, bound);
-        computed = { kind: "Produced", value: val, digest: sha256ValueDigest(val) };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        computed = { kind: "Failed", code: "invalid_expression", message: msg };
       }
 
       if (computed.kind !== recEv.outcome.kind) {
@@ -2144,6 +2169,12 @@ export async function replayFlow(
       } else if (computed.kind === "Skipped" && recEv.outcome.kind === "Skipped") {
         if (computed.reason !== recEv.outcome.reason) {
           mismatches.push({ nodeId, expected: recEv.outcome.reason, actual: computed.reason });
+        } else {
+          recomputed++;
+        }
+      } else if (computed.kind === "Failed" && recEv.outcome.kind === "Failed") {
+        if (computed.code !== recEv.outcome.code) {
+          mismatches.push({ nodeId, expected: recEv.outcome.code, actual: computed.code });
         } else {
           recomputed++;
         }
@@ -2204,6 +2235,18 @@ export async function replayFlow(
         } catch {
           expectedSkip = null;
         }
+      } else if (!expectedSkip) {
+        // R1e (Gemini Carbon M2): When node.ready is omitted, verify required non-owner ports & upstream skips.
+        let hostSkip = skipDueToUpstream;
+        if (!hostSkip && desc) {
+          for (const pSpec of desc.inputs) {
+            if (pSpec.optional !== true && !pSpec.ownerAnswer && bound[pSpec.name] === undefined) {
+              hostSkip = "UnboundRequiredPort";
+              break;
+            }
+          }
+        }
+        if (hostSkip) expectedSkip = hostSkip;
       }
       if (expectedSkip) {
         if (recEv.outcome.kind !== "Skipped" || recEv.outcome.reason !== expectedSkip) {
@@ -2233,13 +2276,21 @@ export async function replayFlow(
         const te = turnEvents[t]!;
         if (te.tainted) break;
         const st = te.outcome.kind === "Produced" ? te.outcome.value : null;
-        const cont = evalPredicate(node.whileTrue, {
-          ...bound,
-          state: st,
-          turn: t,
-          [stateName]: st,
-          [indexName]: t,
-        });
+        let cont: boolean;
+        try {
+          cont = evalPredicate(node.whileTrue, {
+            ...bound,
+            state: st,
+            turn: t,
+            [stateName]: st,
+            [indexName]: t,
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          mismatches.push({ nodeId: `${nodeId}[${t}]`, expected: "valid_whileTrue", actual: `invalid_expression:${msg}` });
+          repeatMismatch = true;
+          break;
+        }
         const isLast = t === turnEvents.length - 1;
         if (!isLast && !cont) {
           mismatches.push({ nodeId: `${nodeId}[${t}]`, expected: "whileTrue=true", actual: "whileTrue=false" });
@@ -2278,7 +2329,12 @@ export async function replayFlow(
       if (out?.kind !== "Produced") continue;
       const val = values.get(d.node);
       const ctx = val && typeof val === "object" && !Array.isArray(val) ? (val as Record<string, unknown>) : { value: val };
-      const expectOk = evalPredicate(d.expect, ctx);
+      let expectOk = false;
+      try {
+        expectOk = evalPredicate(d.expect, ctx);
+      } catch {
+        expectOk = false;
+      }
       const recordedShortfall = recordedTrace.shortfalls.some((s) => s.node === d.node && !s.lost);
       if (!expectOk && !recordedShortfall) {
         mismatches.push({ nodeId: `deliver:${d.node}`, expected: "shortfall", actual: "none" });

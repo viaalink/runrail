@@ -23,6 +23,30 @@ export function effectiveHostTrust(descriptorTrust?: TrustTier, nodeTrust?: Trus
   return TRUST_RANK[dt] >= TRUST_RANK[nt] ? dt : nt;
 }
 
+/** R1e: Fail-closed catalog/registry merge shared between validateAndPlan and runFlow.
+ * Never lets an opts.registry override lower a catalog descriptor's trust floor or flip idempotent to true. */
+export function mergeCatalogRegistry(
+  catalog?: Catalog,
+  registry?: Record<string, ExecutorDescriptor>,
+): Record<string, ExecutorDescriptor> | undefined {
+  if (!catalog) return registry;
+  const merged: Record<string, ExecutorDescriptor> = {};
+  for (const [k, entry] of Object.entries(catalog)) {
+    merged[k] = entry.descriptor;
+  }
+  for (const [k, override] of Object.entries(registry ?? {})) {
+    const catDesc = merged[k];
+    merged[k] = catDesc
+      ? {
+          ...override,
+          trust: effectiveHostTrust(catDesc.trust, override.trust),
+          idempotent: Boolean(catDesc.idempotent && override.idempotent),
+        }
+      : override;
+  }
+  return merged;
+}
+
 export interface ValidateOptions {
   /** Preferred unified catalog; descriptors are extracted automatically. */
   catalog?: Catalog;
@@ -45,6 +69,7 @@ const PRECEDENCE_RANK: Record<ValidationIssue["code"], number> = {
   invalid_node_id: 1,
   duplicate_node_id: 1,
   invalid_repeat_bound: 1,
+  invalid_foreach_limit: 1,
   invalid_env_name: 1,
   invalid_port_name: 1,
   invalid_output_name: 1,
@@ -258,6 +283,17 @@ function validateBody(
           nodeId: `${prefix}${node.id}`,
           ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
           message: `Repeat node '${node.id}' must declare integer maxTurns >= 1.`,
+        });
+      }
+    }
+    if (node.type === "forEach" && node.limit !== undefined) {
+      if (!Number.isInteger(node.limit) || node.limit < 1) {
+        issues.push({
+          code: "invalid_foreach_limit",
+          severity: "Error",
+          nodeId: `${prefix}${node.id}`,
+          ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
+          message: `ForEach node '${node.id}' must declare integer limit >= 1 when specified.`,
         });
       }
     }
@@ -625,13 +661,8 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
   // ADR-0004 (RFC G): Configuration error if host attempts to register webhook/external/callback as a human channel.
   assertValidHumanChannels(opts.humanChannels);
 
-  // Merge unified catalog descriptors into registry if supplied
-  const effectiveRegistry: Record<string, ExecutorDescriptor> | undefined = opts.catalog
-    ? {
-        ...Object.fromEntries(Object.entries(opts.catalog).map(([k, v]) => [k, v.descriptor])),
-        ...(opts.registry ?? {}),
-      }
-    : opts.registry;
+  // Merge unified catalog descriptors into registry fail-closed (never let registry downgrade catalog trust/idempotent)
+  const effectiveRegistry = mergeCatalogRegistry(opts.catalog, opts.registry);
   const resolvedOpts: ValidateOptions = { ...opts, registry: effectiveRegistry };
 
   const issues: ValidationIssue[] = [];

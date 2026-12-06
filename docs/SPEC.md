@@ -1,11 +1,11 @@
-# Runrail Canonical Specification (`runrail-spec/v1 R1d`)
+# Runrail Canonical Specification (`runrail-spec/v1 R1e`)
 
 Machine-readable JSON Schemas live in [`spec/v1/`](../spec/v1/):
 * [`flow.schema.json`](../spec/v1/flow.schema.json)
 * [`protocols.schema.json`](../spec/v1/protocols.schema.json)
 * [`trace.schema.json`](../spec/v1/trace.schema.json)
 * [`suspension.schema.json`](../spec/v1/suspension.schema.json)
-* [`conformance/suite.json`](../spec/v1/conformance/suite.json) (**76 executable cross-language cases + 6 JSON vectors + 1 `-0` JCS test**)
+* [`conformance/suite.json`](../spec/v1/conformance/suite.json) (**150 executable cross-language cases + 6 JSON vectors + 1 `-0` JCS test**)
 
 ---
 
@@ -22,7 +22,7 @@ Machine-readable JSON Schemas live in [`spec/v1/`](../spec/v1/):
 
 ## 2. Alignment With Kotlin `Flow.kt` & ADR 0018
 
-`runrail-spec/v1 R1d` matches Kotlin `Flow.kt` 1:1 on all existing JSON wire fields (`Host.kind`, `Call.flow`/`output`/`pin`, `outputs: Map<String, String>`, `PortSpec.optional`, `Suspension.atNodeId`/`resumeAt`), with **two optional additive fields** on `NodeDef.Host` (both omitted when unused so existing `Shapes.document` digests stay identical):
+`runrail-spec/v1 R1e` matches Kotlin `Flow.kt` 1:1 on all existing JSON wire fields (`Host.kind`, `Call.flow`/`output`/`pin`, `outputs: Map<String, String>`, `PortSpec.optional`, `Suspension.atNodeId`/`resumeAt`), with **two optional additive fields** on `NodeDef.Host` (both omitted when unused so existing `Shapes.document` digests stay identical):
 
 | Field | Type | Default | Purpose |
 |---|---|---|---|
@@ -49,10 +49,12 @@ Machine-readable JSON Schemas live in [`spec/v1/`](../spec/v1/):
 
 ## 4. Conformance Contract (`suite.json`)
 
-Every conformant runtime must pass all **76 executable flow cases + 6 RFC 8785 / Merkle JSON vectors (+ `-0` normalization)** in [`suite.json`](../spec/v1/conformance/suite.json) in CI before claiming conformance. Key groups:
+Every conformant runtime must pass all **150 executable flow cases + 6 RFC 8785 / Merkle JSON vectors (+ `-0` normalization)** in [`suite.json`](../spec/v1/conformance/suite.json) in CI before claiming conformance. Key groups:
 
-1. `01`–`31`: Baseline linear execution, demand-driven pruning, outer `cycle`, forged/missing `ownerAnswer`, `ready`/`after`, `onError: Skip`, `await` suspend/resume & secret re-binding, `forEach`/`repeat`, `deliver` shortfalls & per-hop accounting, `lock`/`resource`, ADR 0018 placement, `call` pins, and `replayFlow()`.
+1. `01`–`31`, `15c`: Baseline linear execution, demand-driven pruning, outer `cycle`, forged/missing `ownerAnswer`, `ready`/`after`, `onError: Skip`, `await` suspend/resume & secret re-binding, `forEach`/`repeat`, `deliver` shortfalls & per-hop accounting, run-wide `lock`/`resource` serialization across nested bodies (`15c`), ADR 0018 placement, `call` pins, and `replayFlow()`.
 2. `43a`–`43e`, `45a`–`45b`, `49a`–`49d`: **RFC A & G (`ADR-0001`)** — Executor trust floor (`max(descriptor.trust, node.trust)`), exact case-sensitive `humanChannels` allowlist, and shape-bound `standingGrants`.
-3. `44a`–`44e`, `46a`–`46b`, `51a`–`51e`: **RFC B, D & I (`ADR-0002`)** — `|secrets:` suffix, `outputs`/`deliver` demand-root shapes, `invalid_env_name` delimiter guard, and JCS-encoded `deliver.because`.
-4. `45c`, `47a`: **RFC C & E (`ADR-0003`)** — Static `call_cycle` rejection and substring redaction of derived secrets & `Failed.message`.
+3. `44a`–`44e`, `46a`–`46b`, `51a`–`51e`: **RFC B, D & I (`ADR-0002`, `ADR-0005`)** — `|secrets:` suffix, `outputs`/`deliver` demand-root shapes, `invalid_env_name` delimiter guard, and JCS-encoded `deliver.because`.
+4. `45c`, `47a`, `59a`–`59e`: **RFC C & E (`ADR-0003`, `R1b`/`R1e`)** — Static `call_cycle` rejection, `Secret@1` param redaction, and upward callee-to-caller secret redaction (`59e`).
 5. `48a`–`48d`, `50a`–`50e`: **RFC F & H (`ADR-0004`)** — Normative `Approval@1` (`{ approved: boolean }`), `invalid_owner_answer`, engine-enforced `Skipped:OwnerDenied` ahead of `ready`, `Suspension.gates`, and recursive T2 validation in `forEach`/`repeat`/`call` bodies.
+6. `52a`–`55b`: **RFC J, K, L & M (`ADR-0006`, `ADR-0007`)** — Hash-chained traces (`eventDigest` / `traceDigest`), redaction taint & offline replay classification, AuthZEN `authorizeResume` / `authorizeCall`, `Suspension.gates`, and `TraceEvent.approver` / `TraceEvent.executor`.
+7. `56a`–`63b`: **Pre-Freeze Security Hardening (`R1b`–`R1e`)** — Mandatory authenticated single-use suspensions (`suspensionId`, `consumeSuspension`, 16-byte HMAC floor, strict boolean hooks, container checks), fail-fast config (`61a`–`61f`), `retry_on_gated_action` & runtime retry/pin/JSONLogic/replay/`forEach.limit` guards (`58a`–`58f`, `62a`–`62i`), and schema-sourced `ValidationIssue.pattern` (`63a`, `63b`).

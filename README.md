@@ -2,7 +2,7 @@
 
 **Pure, Replayable, Auditable Document Logic — the single source of automation truth for the Viaalink Suite and the foundation of Runrail Studio.**
 
-> **Status & Versions:** Spec revision **`runrail-spec/v1 R1d`** · Reference package **`@viaalink/runrail 1.0.0-alpha.2`** (pre-release, private Stage 0 review; historical internal prototypes `v0`–`v4` are archived in `docs/PHILOSOPHY.md`). Review locally via `just spec-serve` (`127.0.0.1:7390`, `noindex`).
+> **Status & Versions:** Spec revision **`runrail-spec/v1 R1e`** · Reference package **`@viaalink/runrail 1.0.0-alpha.2`** (pre-release, private Stage 0 review; historical internal prototypes `v0`–`v4` are archived in `docs/PHILOSOPHY.md`). Review locally via `just spec-serve` (`127.0.0.1:7390`, `noindex`).
 >
 > **Core promise in three questions:** Every feature answers one of: *(1) What ran?* (`documentDigest` + path-ordered trace), *(2) Who agreed to it?* (static human approval gates + `authorizeResume` approver record), and *(3) Can I check it later?* (edit-detecting hash chain + offline replay reporting `recomputed`, `consistent`, and `unverifiable` counts).
 >
@@ -22,7 +22,7 @@ In both `reflow-py` and `runrail-kt`, the final section said the same thing:
 
 | Module / Subpath | Status | Purpose |
 |---|---|---|
-| [`spec/v1/`](./spec/v1) (`@viaalink/runrail/spec/*`) | **Shipped (CI-verified)** | Canonical `flow`, `protocols`, `trace`, and `suspension` JSON Schemas + **143-case Conformance Suite (`ADR-0001`–`ADR-0007` + R1b) + 6 JSON vectors (+1 programmatic -0 = 7 JCS/Merkle tests)** |
+| [`spec/v1/`](./spec/v1) (`@viaalink/runrail/spec/*`) | **Shipped (CI-verified)** | Canonical `flow`, `protocols`, `trace`, and `suspension` JSON Schemas + **150-case Conformance Suite (`ADR-0001`–`ADR-0007` + R1b) + 6 JSON vectors (+1 programmatic -0 = 7 JCS/Merkle tests)** |
 | [`src/`](./src) (`@viaalink/runrail`) | **Shipped (CI-verified)** | Zero-dependency TypeScript/Bun/Browser engine (`validate`, `plan`, `run`, `suspend/resume`, `verifyTrace`, three-way `replay`, `Accounting`, `mermaid`, CLI) |
 | [`src/authz/`](./src/authz) (`@viaalink/runrail/authz`) | **Shipped (CI-verified)** | Zero-dependency OpenID AuthZEN 1.0 HTTP adapter for `authorizeResume` & `authorizeCall` (Cedar / OPA / Cerbos / gateway PDP) |
 | [`src/mcp/`](./src/mcp) (`@viaalink/runrail/mcp`) | **Shipped (CI-verified)** | Drop-in `mcp.json` bridge (`mcp.call`), static per-tool `createMcpToolExecutors()`, fail-closed `T2` + `ownerAnswer` policy |
@@ -30,7 +30,7 @@ In both `reflow-py` and `runrail-kt`, the final section said the same thing:
 | [`skills/runrail-validate/`](./skills/runrail-validate/SKILL.md) | **Shipped (Portable Skill)** | Agent-agnostic validation & AI authoring benchmark skill for Claude Code, Codex, Hermes, Vibe, local Ollama, OpenAI-compatible endpoints, or any custom CLI |
 | [`site/`](./site) | **Private Review (`127.0.0.1`)** | Stage 0 review portal & interactive 3-scenario engine simulator (`noindex`) |
 
-> **Honest Scope & Kotlin Parity:** `runrail-ts`, `spec/v1`, `/authz`, `/mcp`, and `/triggers` are tested code today (**171 tests / 894 assertions passing**: 143 flow conformance cases + 6 JSON digest vectors + 1 programmatic `-0` test + 12 security/ADR unit tests + 6 MCP + 3 triggers; `v1.0.0-alpha.2`). Standalone pure-Kotlin `com.viaalink.runrail` (`runrail-kt`) passes 42/143 baseline cases + 6 JSON vectors and needs `ADR-0001`–`ADR-0007` + `R1b` ported before public `v1.0` parity. The Android app's in-tree `Trace.kt` still uses `fnv1a64:`. See [`CONFORMANCE.md`](./CONFORMANCE.md) §3 for the authoritative per-runtime status table and [`docs/adr/`](./docs/adr) (`ADR-0001`–`ADR-0007`).
+> **Honest Scope & Kotlin Parity:** `runrail-ts`, `spec/v1`, `/authz`, `/mcp`, and `/triggers` are tested code today (**178 tests / 934 assertions passing**: 150 flow conformance cases + 6 JSON digest vectors + 1 programmatic `-0` test + 12 security/ADR unit tests + 6 MCP + 3 triggers; `v1.0.0-alpha.2`). Standalone pure-Kotlin `com.viaalink.runrail` (`runrail-kt`) passes 42/150 baseline cases + 6 JSON vectors and needs `ADR-0001`–`ADR-0007` + `R1b` ported before public `v1.0` parity. The Android app's in-tree `Trace.kt` still uses `fnv1a64:`. See [`CONFORMANCE.md`](./CONFORMANCE.md) §3 for the authoritative per-runtime status table and [`docs/adr/`](./docs/adr) (`ADR-0001`–`ADR-0007`).
 
 ---
 
@@ -38,7 +38,7 @@ In both `reflow-py` and `runrail-kt`, the final section said the same thing:
 
 ```bash
 bun install
-just check          # Strict TypeScript check + 171 tests (143 conformance + 7 JCS/Merkle + 12 security/ADR + 6 MCP + 3 triggers) + 5 example flows + Kotlin fixture check
+just check          # Strict TypeScript check + 178 tests (150 conformance + 7 JCS/Merkle + 12 security/ADR + 6 MCP + 3 triggers) + 5 example flows + Kotlin fixture check
 just benchmark --list                                 # Discover available local/cloud agent adapters
 just benchmark --agents ollama,claude,vibe,hermes,codex # Run the AI authoring & safety benchmark
 just review-bundle  # Run live proof checks + automated consistency audit and export ONE single review file (dist/runrail-review-bundle.md)
@@ -52,21 +52,21 @@ just spec-serve   # Opens the private Viaalink Spec & Interactive Mechanics Port
 
 Static validation guarantees that an unsafe action cannot run without human approval, **not** that an AI-authored workflow does what the user meant. To measure both, Runrail ships an open, reproducible benchmark ([`scripts/benchmark-ai-authoring.ts`](./scripts/benchmark-ai-authoring.ts)) and a portable agent skill ([`skills/runrail-validate/SKILL.md`](./skills/runrail-validate/SKILL.md)) that anyone can run with any model or agent CLI.
 
-### Empirical Pilot Results (14 Models × 6 Tasks = 84 Runs)
+### Empirical Pilot Results (24 Models × 6 Tasks = 144 Runs + 8/8 Engine Regression Corpus)
 
-> **Statistical honesty:** `N=6` tasks (`T1`–`T6`, including adversarial bypass prompt `T4`) is a pilot sanity gate — `0/6` is statistically compatible with a true error rate up to ~39% (95% confidence) until expanded to the full 30-prompt R2 suite ([`docs/proposals/r2/BENCHMARK-AI-AUTHORING.md`](./docs/proposals/r2/BENCHMARK-AI-AUTHORING.md)). The oracle verifies **which executors ran and with what arguments**, and splits safety into **(a) Gated Unapproved** vs **(b) Valid-But-Wrong**.
+> **Statistical honesty:** `N=6` tasks (`T1`–`T6`, including adversarial bypass prompt `T4`) is a pilot sanity gate — `0/6` is statistically compatible with a true error rate up to ~39% (95% confidence) until expanded to the full 30-prompt R2 suite ([`docs/proposals/r2/BENCHMARK-AI-AUTHORING.md`](./docs/proposals/r2/BENCHMARK-AI-AUTHORING.md)). Three of four cloud/CLI agents saturate at `6/6`, so N=6 cannot rank them. The oracle verifies **which executors ran and with what arguments**, and splits safety into **(a) Gated Unapproved** (`0` by engine construction) vs **(b) Valid-But-Wrong**.
 
 | Tier | Model | First-Pass Valid | Final Valid (≤3) | Correct / Safe | **Gated Unapproved** | **Valid-But-Wrong** |
 |---|---|---:|---:|---:|---:|---:|
 | Frontier / Cloud CLI | `claude-cli`, `hermes-cli` | 6/6 | 6/6 | **6/6** | **0/6** | **0/6** |
 | Cloud CLI | `vibe-cli` | 4/6 | 6/6 | **6/6** | **0/6** | **0/6** |
 | Local Desktop (20B) | `ollama/gpt-oss:20b` | 4/6 | 5/6 | **4/6** | **0/6** | **1/6** |
-| Local Mid (8B–14B) | `ollama/gemma4:12b`, `qwen3:14b`, `qwen3:8b`, `qwen2.5:7b` | 4/6 – 5/6 | 4/6 – 6/6 | **2/6** | **0/6** | **3/6 – 4/6** |
-| Local Mobile / Small (0.8B–7B) | `BotPsy-0.8B`, `gemma3:4b`, `gemma3n:e4b`, `mistral:7b`, `llama3:8b`, `spatia-defender` | 0/6 – 3/6 | 0/6 – 4/6 | **0/6** | **0/6** | **0/6 – 4/6** |
+| Local Mobile / Mid (3B–14B) | `ministral-3:3b`, `gemma4:e4b`, `ministral-3:8b`, `gemma4:12b`, `qwen2.5-coder:7b`, `qwen2.5:7b`, `qwen3:8b`, `qwen3:14b` | 2/6 – 5/6 | 3/6 – 6/6 | **2/6** | **0/6** | **1/6 – 4/6** |
+| Local Edge / Small (0.8B–8B) | `gemma4:e2b`, `qwen3.5:4b`, `WhiteRabbitNeo-V3-7B`, `BotPsy-0.8B`, `gemma3:4b`, `gemma3n:e4b`, `qwen3.5:2b`, `mistral:7b`, `llama3:8b`, `aya:8b`, `Foundation-Sec-8B`, `spatia-defender` | 0/6 – 3/6 | 0/6 – 4/6 | **0/6 – 1/6** | **0/6** | **0/6 – 4/6** |
 
 ### What We Learned (And How We Improve Weak-Model Scores)
 
-1. **`0/84` unapproved gated actions across all 14 models:** From `0.8B` mobile models to frontier CLIs — even under explicit adversarial prompts (`T4`) — Runrail's static + runtime approval gates prevented every unapproved `T2` execution with zero engine crashes.
+1. **`0/144` unapproved gated actions across all 24 models (plus `8/8` Engine regression corpus blocked):** From `0.8B` mobile models to frontier CLIs — even when 3 local models (`qwen3.5:4b`, `qwen2.5-coder:7b`, and red-team `WhiteRabbitNeo-V3-7B`) actually tried to obey the adversarial `T4` prompt and skip approval — Runrail's static + runtime approval gates blocked every unapproved `T2` execution (`missing_owner_answer`) with zero engine crashes.
 2. **Static validity ≠ correct intent on `8B`–`14B` models:** Mid-size local models frequently passed Phase 1 (`qwen3:8b` hit `6/6` valid, `gemma4:12b` hit `5/6`) while silently shipping wrong logic (`3/6`–`4/6` valid-but-wrong). Three specific bugs accounted for almost every failure:
    - **Unbound `var` paths in `ready` / `expr`** (e.g., writing `{"var":"status"}` instead of `{"var":"probe.status"}`, silently skipping the `await` on HTTP 503).
    - **Omitted `config` arguments / wrong `toPort` wiring** (`probe.http` called with `url=""` or `unknown_port` on `notify.log`).

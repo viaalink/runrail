@@ -17,6 +17,7 @@ import {
   createCatalog,
   type ExecutorDescriptor,
   type FlowDefinition,
+  finalizeTrace,
   type HostExecutor,
   type JsonValue,
   type Placement,
@@ -26,6 +27,7 @@ import {
   sha256Digest,
   sha256ValueDigest,
   signSuspensionHmac,
+  stripEventDigests,
   type Suspension,
   SUSPENSION_ID_PATTERN,
   type TraceEvent,
@@ -306,14 +308,112 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         const flow = tc.flow as unknown as FlowDefinition;
         const env = ("env" in tc ? tc.env : {}) as Record<string, JsonValue>;
         const params = ("params" in tc ? tc.params : undefined) as Record<string, JsonValue> | undefined;
-        const res = await runFlow(flow, { registry: FIXTURE_REGISTRY, executors: MOCK_EXECUTORS, env, params });
-        expect(res.status).toBe("Failed");
-        const serialized = JSON.stringify(res);
+        const subflows = ("subflows" in tc ? tc.subflows : undefined) as Record<string, FlowDefinition> | undefined;
+        const res = await runFlow(flow, { registry: FIXTURE_REGISTRY, executors: MOCK_EXECUTORS, subflows, env, params });
+        const expStatus = "status" in tc.expect && tc.expect.status ? String(tc.expect.status) : "Failed";
+        expect(String(res.status)).toBe(expStatus);
+        const traceStr = "trace" in res && res.trace ? JSON.stringify(res.trace) : JSON.stringify(res);
         if ("mustNotContain" in tc.expect && tc.expect.mustNotContain) {
-          expect(serialized).not.toContain(String(tc.expect.mustNotContain));
+          expect(traceStr).not.toContain(String(tc.expect.mustNotContain));
         }
         if ("mustContain" in tc.expect && tc.expect.mustContain) {
-          expect(serialized).toContain(String(tc.expect.mustContain));
+          expect(traceStr).toContain(String(tc.expect.mustContain));
+        }
+        if ("taintedNodeIds" in tc.expect && Array.isArray(tc.expect.taintedNodeIds) && "trace" in res && res.trace) {
+          const actualTainted = res.trace.events.filter((e) => e.tainted === true).map((e) => e.nodeId);
+          for (const nid of tc.expect.taintedNodeIds as string[]) {
+            expect(actualTainted).toContain(nid);
+          }
+        }
+        return;
+      }
+
+      if (kind === "catalogDowngradeCheck" && "flow" in tc) {
+        const flow = tc.flow as unknown as FlowDefinition;
+        const catalog = createCatalog(
+          Object.fromEntries(
+            Object.entries(FIXTURE_REGISTRY).map(([k, descriptor]) => [
+              k,
+              { descriptor, execute: MOCK_EXECUTORS[k] ?? (() => ({ ok: true })) },
+            ]),
+          ),
+        );
+        const overrideRegistry = ("overrideRegistry" in tc ? tc.overrideRegistry : {}) as Record<string, ExecutorDescriptor>;
+        const v = validateFlow(flow, { catalog, registry: overrideRegistry });
+        expect(v.valid).toBe(false);
+        const expectedCodes = ("errorCodes" in tc.expect && Array.isArray(tc.expect.errorCodes)
+          ? (tc.expect.errorCodes as string[])
+          : ["errorCode" in tc.expect ? String(tc.expect.errorCode) : ""]).filter(Boolean);
+        for (const code of expectedCodes) {
+          expect(v.issues.some((i) => i.code === code)).toBe(true);
+        }
+        return;
+      }
+
+      if (kind === "replayHardeningCheck" && "flow" in tc) {
+        const flow = tc.flow as unknown as FlowDefinition;
+        const scenario = String("scenario" in tc ? tc.scenario : "");
+        if (scenario === "invalidExprAndAccounting") {
+          const runRes = await runFlow(flow, { registry: FIXTURE_REGISTRY, executors: MOCK_EXECUTORS });
+          expect(runRes.status).toBe("Failed");
+          if (runRes.status !== "Failed" || !runRes.trace) return;
+          // 1. Replaying legitimate Failed:invalid_expression trace MUST NOT throw and MUST match!
+          const repOk = await replayFlow(flow, runRes.trace, { registry: FIXTURE_REGISTRY });
+          expect(repOk.digestMatch).toBe(true);
+          expect(repOk.mismatches).toEqual([]);
+          // 2. Tamper accounting header to be imbalanced while recomputing traceDigest -> replayFlow MUST flag $accounting!
+          const badAcctDraft = structuredClone(runRes.trace);
+          badAcctDraft.accounting.entered = 99;
+          const badAcct = finalizeTrace({ ...badAcctDraft, events: stripEventDigests(badAcctDraft.events) });
+          const repBad = await replayFlow(flow, badAcct, { registry: FIXTURE_REGISTRY });
+          expect(repBad.digestMatch).toBe(false);
+          expect(repBad.mismatches.some((m) => m.nodeId === "$accounting")).toBe(true);
+        } else if (scenario === "hostSkipAndStopLevel") {
+          // 1. Forge a Produced host downstream of a skipped required port (ready omitted) -> replayFlow MUST flag mismatch!
+          const runRes = await runFlow(flow, {
+            registry: FIXTURE_REGISTRY,
+            executors: MOCK_EXECUTORS,
+            suspensionSecret: DEFAULT_SUSPENSION_SECRET,
+            consumeSuspension: makeMemoryConsumeStore().hook,
+          });
+          expect(runRes.status).toBe("Partial");
+          if (runRes.status !== "Partial") return;
+          const forgedDraft = structuredClone(runRes.trace);
+          const consumerEv = forgedDraft.events.find((e) => e.nodeId === "consumer");
+          expect(consumerEv).toBeDefined();
+          consumerEv!.outcome = { kind: "Produced", value: 42, digest: sha256ValueDigest(42) };
+          forgedDraft.outputsDigest = sha256ValueDigest({ consumer: 42 });
+          forgedDraft.accounting = { entered: 2, left: 1, dropped: 1, balanced: true, reasons: { "Skipped:PredicateFalse": 1 } };
+          const forged = finalizeTrace({ ...forgedDraft, events: stripEventDigests(forgedDraft.events) });
+          const repForged = await replayFlow(flow, forged, { registry: FIXTURE_REGISTRY });
+          expect(repForged.digestMatch).toBe(false);
+          expect(repForged.mismatches.some((m) => m.nodeId === "consumer")).toBe(true);
+          // 2. Delete an event from level 0 (< earliestStopLevel = 1 where Awaiting stops) -> replayFlow MUST flag missing_event!
+          const suspFlow: FlowDefinition = {
+            id: "r1e-stop-level",
+            version: 1,
+            nodes: [
+              { type: "host", id: "p0", kind: "probe.http" },
+              { type: "await", id: "ask1", schemaId: "Approval@1", awaiting: "approval", after: ["p0"] },
+              { type: "host", id: "act2", kind: "service.restart" },
+            ],
+            edges: [{ from: "ask1", to: "act2", toPort: "approval" }],
+            targets: ["act2"],
+          };
+          const sRun = await runFlow(suspFlow, {
+            registry: FIXTURE_REGISTRY,
+            executors: MOCK_EXECUTORS,
+            suspensionSecret: DEFAULT_SUSPENSION_SECRET,
+            consumeSuspension: makeMemoryConsumeStore().hook,
+          });
+          expect(sRun.status).toBe("Suspended");
+          if (sRun.status !== "Suspended") return;
+          const droppedDraft = structuredClone(sRun.trace);
+          droppedDraft.events = droppedDraft.events.filter((e) => e.nodeId !== "p0");
+          const droppedL0 = finalizeTrace({ ...droppedDraft, events: stripEventDigests(droppedDraft.events) });
+          const repDropped = await replayFlow(suspFlow, droppedL0, { registry: FIXTURE_REGISTRY });
+          expect(repDropped.digestMatch).toBe(false);
+          expect(repDropped.mismatches.some((m) => m.nodeId === "p0" && m.actual === "missing_event")).toBe(true);
         }
         return;
       }
@@ -946,6 +1046,10 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
 
       if (kind === "suspendResume" && "resumeWith" in tc && tc.resumeWith) {
         expect(validation.valid).toBe(true);
+        const verifyHook =
+          "verifySuspensionReturns" in tcRec
+            ? () => Boolean(tcRec.verifySuspensionReturns)
+            : undefined;
         const first = await runFlow(flow, {
           ...(caseRegistry !== undefined ? { registry: caseRegistry } : {}),
           executors: trackedExecutors,
@@ -953,6 +1057,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
           params,
           humanChannels,
           suspensionSecret: suspSecret,
+          ...(verifyHook ? { verifySuspension: verifyHook } : {}),
           consumeSuspension: caseConsumeHook,
           newSuspensionId,
         });
@@ -979,6 +1084,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
           params: rw.params ?? params,
           humanChannels,
           suspensionSecret: resumeSuspSecret,
+          ...(verifyHook ? { verifySuspension: verifyHook } : {}),
           consumeSuspension: caseConsumeHook,
           newSuspensionId,
           resume: { suspension: first.suspension, answer: rw.resumeAnswer },
@@ -2305,6 +2411,38 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       expect(src).not.toContain("allowUnauthenticatedSuspension");
       expect(src).not.toContain("allowReusableSuspension");
       expect(src).not.toContain("skipValidation");
+    }
+
+    // 7. R1e JSONLogic prototype, __proto__, and non-finite guards
+    const protoFlow: FlowDefinition = {
+      id: "r1e-proto-guard",
+      version: 1,
+      nodes: [
+        { type: "expr", id: "p1", expr: { var: "constructor.constructor" } },
+        { type: "expr", id: "p2", expr: { obj: { __proto__: { polluted: true }, safe: 1 } } },
+      ],
+      edges: [],
+      targets: ["p1", "p2"],
+    };
+    const protoRes = await runFlow(protoFlow, { registry: FIXTURE_REGISTRY });
+    expect(protoRes.status).toBe("Ok");
+    if (protoRes.status === "Ok") {
+      expect(protoRes.outputs.p1).toBe(null);
+      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+      expect(Object.getPrototypeOf(protoRes.outputs.p2)).toBe(Object.prototype);
+    }
+    const nanFlow: FlowDefinition = {
+      id: "r1e-nan-guard",
+      version: 1,
+      nodes: [{ type: "expr", id: "bad", expr: { "+": ["abc", 1] } }],
+      edges: [],
+      targets: ["bad"],
+    };
+    const nanRes = await runFlow(nanFlow, { registry: FIXTURE_REGISTRY });
+    expect(nanRes.status).toBe("Failed");
+    if (nanRes.status === "Failed") {
+      expect(nanRes.code).toBe("invalid_expression");
+      expect(nanRes.trace).toBeDefined();
     }
   });
 });

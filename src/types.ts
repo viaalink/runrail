@@ -326,7 +326,7 @@ export interface SuspensionSignature {
 
 /** Wire-compatible with Suspension.kt + v1 audit fields */
 export interface Suspension {
-  /** R1c-1: Required unique suspension identifier (`^[A-Za-z0-9._-]{1,128}$`), covered by suspensionDigest & HMAC. */
+  /** R1c-1 + R1d: Required unique suspension identifier (`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`), covered by suspensionDigest & HMAC. */
   suspensionId: string;
   flowId: string;
   atNodeId: string;
@@ -368,6 +368,7 @@ export interface ValidationIssue {
     | "missing_required_env"
     | "secret_default"
     | "invalid_repeat_bound"
+    | "invalid_foreach_limit"
     | "unknown_deliver_node"
     | "call_unresolved"
     | "call_cycle"
