@@ -67,14 +67,14 @@ See [`docs/COMPLIANCE-EVIDENCE.md`](./docs/COMPLIANCE-EVIDENCE.md) for the exact
 
 ---
 
-## One Open Specification for APIs, Contracts, Workflows & Live Flow Diagrams
+## One Open Specification for APIs, Contracts, Workflows & Living Diagrams From Code
 
-Because `runrail-spec/v1` is a compact, language-neutral JSON IR with typed ports, static verification, Merkle digests, and built-in Mermaid diagram export (`toMermaid()`), it acts as a shared contract across systems that traditionally spoke incompatible formats:
+Because `runrail-spec/v1` is a compact, language-neutral JSON IR with typed ports, static verification, Merkle digests, and built-in Mermaid export (`flowToMermaid()` / `runrail mermaid <flow.json>` / Kotlin `Mermaid.kt`), it acts as a shared contract across systems that traditionally spoke incompatible formats — and **generates living diagrams directly from code or JSON IR without executing side effects** (just like Python `reflow-py` extracts graphs from typed Python source):
 
 | Domain | What Runrail Specifies | Concrete Examples |
 |---|---|---|
 | **APIs & Service Contracts** | Typed input/output `PortSpec`s, explicit `deliver` success contracts, bounded retries, and resource locks | REST/HTTP health & provisioning pipelines, webhook ingestion with fail-closed `T2` mutation gates, database schema/data migrations |
-| **Visual Workflows & Live Flow Diagrams** | A single verifiable JSON IR that renders directly as a flow diagram (`toMermaid()`) *and* executes against real live host adapters — bridging visual editors and production code | Exporting/importing **n8n**, **Windmill**, **Node-RED**, **Kestra**, or **BPMN / Mermaid** diagrams with real HTTP/CLI/SDK interfacing and zero arbitrary JS `Code` nodes |
+| **Living Diagrams From Code & Visual Workflows** | A single verifiable JSON IR generated from typed code (`reflow-py`, TS/Kotlin builders) or visual editors that exports live diagrams (`flowToMermaid()`) *and* executes against real live host adapters — zero stale wiki diagrams, zero arbitrary JS `Code` nodes | Extracting diagrams directly from Python/TS/Kotlin workflows, overlaying `TraceRecord` run outcomes on the same graph, or bridging **n8n**, **Windmill**, **Node-RED**, **Kestra**, and **BPMN / Mermaid** with real HTTP/CLI/SDK interfacing |
 | **Auditable & Regulated Systems** | Immutable RFC 8785 `documentDigest`, hash-chained `TraceRecord`, secret redaction, dual conservation accounting, and GDPR Art. 22 human `await` boundaries | **NEN 7510** care-administration handovers & clinician sign-offs, **ISO 27001** infrastructure/security remediation (**SPATIA**), financial invoice & payout approvals |
 | **Deterministic Offline Replay & Forensics** | Path-ordered `TraceEvent`s + per-output SHA-256 digests enabling `replayFlow()` with zero live network calls | Reproducing production incidents offline, verifying zero regressions before deploying a workflow edit, independent audit verification months after execution |
 | **Typed External Tool Bridges (incl. MCP)** | Static per-tool descriptors (`mcp.<server>.<tool>`), OpenID AuthZEN PDP hooks (`authorizeCall` / `authorizeResume`), and fail-closed `T2` defaults | GitHub PR review & gated merge (`examples/03-github-pr-review-approve.flow.json`), ticketing/CRM tool servers, multi-host fleet sweeps (`examples/05-fleet-health-sweep-bounded.flow.json`) |
