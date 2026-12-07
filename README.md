@@ -61,6 +61,28 @@ See [`docs/COMPLIANCE-EVIDENCE.md`](./docs/COMPLIANCE-EVIDENCE.md) for the exact
 
 ---
 
+## One Open Specification for APIs, Contracts, Workflows & Live Flow Diagrams
+
+Because `runrail-spec/v1` is a compact, language-neutral JSON IR with typed ports, static verification, Merkle digests, and built-in Mermaid diagram export (`toMermaid()`), it acts as a shared contract across systems that traditionally spoke incompatible formats:
+
+| Domain | What Runrail Specifies | Concrete Examples |
+|---|---|---|
+| **APIs & Service Contracts** | Typed input/output `PortSpec`s, explicit `deliver` success contracts, bounded retries, and resource locks | REST/HTTP health & provisioning pipelines, webhook ingestion with fail-closed `T2` mutation gates, database schema/data migrations |
+| **Visual Workflows & Live Flow Diagrams** | A single verifiable JSON IR that renders directly as a flow diagram (`toMermaid()`) *and* executes against real live host adapters — bridging visual editors and production code | Exporting/importing **n8n**, **Windmill**, **Node-RED**, **Kestra**, or **BPMN / Mermaid** diagrams with real HTTP/CLI/SDK interfacing and zero arbitrary JS `Code` nodes |
+| **Auditable & Regulated Systems** | Immutable RFC 8785 `documentDigest`, hash-chained `TraceRecord`, secret redaction, dual conservation accounting, and GDPR Art. 22 human `await` boundaries | **NEN 7510** care-administration handovers & clinician sign-offs, **ISO 27001** infrastructure/security remediation (**SPATIA**), financial invoice & payout approvals |
+| **Deterministic Offline Replay & Forensics** | Path-ordered `TraceEvent`s + per-output SHA-256 digests enabling `replayFlow()` with zero live network calls | Reproducing production incidents offline, verifying zero regressions before deploying a workflow edit, independent audit verification months after execution |
+| **Typed External Tool Bridges (incl. MCP)** | Static per-tool descriptors (`mcp.<server>.<tool>`), OpenID AuthZEN PDP hooks (`authorizeCall` / `authorizeResume`), and fail-closed `T2` defaults | GitHub PR review & gated merge (`examples/03-github-pr-review-approve.flow.json`), ticketing/CRM tool servers, multi-host fleet sweeps (`examples/05-fleet-health-sweep-bounded.flow.json`) |
+
+### Shipped Executable Examples (`examples/`)
+
+- **`01-multi-node-service-recovery.flow.json`** — Multi-host API health probe (`T0`), deterministic JSONLogic escalation rule, authenticated operator `await` gate, gated service restart (`T2`), and post-restart `deliver` verification.
+- **`02-storage-mount-recovery.flow.json`** — Storage mount diagnostic & lock-serialized recovery workflow with secret-safe audit traces.
+- **`03-github-pr-review-approve.flow.json`** — CI/API contract pipeline that checks build/diff status (`T0`), suspends for signed human approval (`await` + AuthZEN), and executes the merge (`T2`) pinned to `documentDigest`.
+- **`04-forged-ai-approval-blocked.flow.json`** — Negative security proof: demonstrates Phase 1 rejecting a forged `{ approved: true }` expression with `decision_not_an_answer` before a single external interface runs.
+- **`05-fleet-health-sweep-bounded.flow.json`** — Bounded `forEach` fleet sweep with `Collect.Keyed` and dual conservation accounting (`entered == left + dropped`) so zero silent drops can pass as `Ok`.
+
+---
+
 ## Constraining Untrusted External Callers (Scripts, MCP Servers & LLMs)
 
 Runrail is **not** an LLM or agent framework — it contains no model runtime, prompt orchestrator, or generative component. Instead, it serves as a **fail-closed static verification boundary** when untrusted external callers (such as third-party scripts, webhooks, MCP servers, or external LLMs) propose workflows or invoke external tools:
