@@ -150,7 +150,7 @@ export function auditCountConsistency(root = REPO_ROOT, websiteRoot = WEBSITE_RO
     { label: "stale 7 RFC 8785 JSON vectors", re: /\b7 RFC 8785(?:[^.\n]{0,25})?vectors\b/i },
     { label: "stale pre-R1d suspensionId regex", re: /\^\[A-Za-z0-9\._-\]\{1,128\}\$/ },
     { label: "stale pre-ADR-0006 no-hash-chain claim", re: /rather than a signed hash chain|not a signed hash chain over events|geen handtekening of hash-keten over events/i },
-    { label: "GenAI/LLM pitch framing (Restack rule)", re: /AI-Agent Era|AI agent framework|AI & MCP orchestration|AI- & MCP-orkestratie/i },
+    { label: "GenAI/LLM pitch framing (Restack rule)", re: /AI-Agent Era|AI-Agent Principles|AI agent framework|AI & MCP orchestration|AI- & MCP-orkestratie/i },
   ];
 
   const checkedFiles: string[] = [];
