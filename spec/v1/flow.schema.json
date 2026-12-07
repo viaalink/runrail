@@ -61,7 +61,7 @@
         "properties": {
           "node": { "$ref": "#/$defs/NodeId" },
           "expect": {
-            "$comment": "JSONLogic predicate evaluated directly over the target node's produced value."
+            "$comment": "Strict JSONLogic predicate (closed 37-operator set in SEMANTICS.md Appendix A and suite.json#operators) evaluated directly over the target node's produced value."
           },
           "because": { "type": "string", "minLength": 1 }
         }
@@ -131,7 +131,10 @@
       "required": ["nodes", "edges", "targets"],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string" },
+        "id": {
+          "type": "string",
+          "$comment": "Intentionally unconstrained (unlike top-level FlowDefinition.id): BodyFlow.id is not hashed into documentDigest (body hashes use structural node content). Conformant runtimes MUST NOT reject valid non-FlowName body IDs."
+        },
         "version": { "type": "integer", "minimum": 0 },
         "nodes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/NodeDef" } },
         "edges": { "type": "array", "items": { "$ref": "#/$defs/EdgeDef" } },

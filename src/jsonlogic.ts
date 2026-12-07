@@ -51,12 +51,14 @@ function deepEqual(a: unknown, b: unknown): boolean {
   return false;
 }
 
-const OPERATORS = new Set([
+export const JSONLOGIC_OPERATORS = [
   "var", "missing", "==", "===", "!=", "!==", "<", "<=", ">", ">=",
   "and", "or", "!", "!!", "if", "?:", "+", "-", "*", "/", "%",
   "min", "max", "in", "cat", "merge", "all", "some", "none",
   "map", "filter", "len", "length", "substr", "obj", "join", "take",
-]);
+] as const;
+
+const OPERATORS = new Set<string>(JSONLOGIC_OPERATORS);
 
 export class JsonLogicError extends Error {
   constructor(message: string) {

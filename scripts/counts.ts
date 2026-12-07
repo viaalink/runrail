@@ -65,6 +65,7 @@ export function computeSuiteCounts(root = REPO_ROOT): SuiteCounts {
     readFileSync(join(root, "spec/v1/conformance/suite.json"), "utf8"),
   ) as {
     specVersion: string;
+    operators?: string[];
     cases: Array<{ id: string }>;
     jcsVectors: unknown[];
     documentDigestExclusionVector?: unknown;
@@ -97,7 +98,7 @@ export function computeSuiteCounts(root = REPO_ROOT): SuiteCounts {
     triggerTests,
     totalTests,
     kotlinBaselineCases: 42,
-    operators: 37,
+    operators: suite.operators?.length ?? 37,
     nodeTypes: 7,
     suspensionIdPattern: suspSchema.properties.suspensionId.pattern,
     benchmarkModels: bench.models,

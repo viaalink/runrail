@@ -23,7 +23,7 @@
     "reason": {
       "enum": ["await", "failure"],
       "default": "await",
-      "description": "ADR 0011 hook: distinguishes human/channel await suspension from failure resume (per ADR-0004 RFC G, webhook channels are forbidden for ownerAnswer ports)."
+      "description": "Optional v1 hook (omitted MUST be treated as 'await'). 'await' denotes human/channel await suspension (per ADR-0004 RFC G, webhook channels are forbidden for ownerAnswer ports). 'failure' is reserved for host-specific ADR 0011 failure-resume extensions outside normative v1 scope; strict v1 runtimes MUST reject 'failure' with invalid_suspension."
     },
     "resumeAt": {
       "type": "integer",

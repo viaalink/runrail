@@ -14,7 +14,7 @@ This document tracks exact wire compatibility and digest migration status betwee
 
 | Runtime | Digest Algorithm | Conformance Suite Status | Open Work Before Public `v1.0` |
 |---|---|---|---|
-| **`runrail-ts`** (`@viaalink/runrail` `v1.0.0-alpha.2`) | RFC 8785 JCS + `sha256:` (incl. RFC B, D, I, R1b/R1c) | **150/150 flow cases + 6/6 JSON vectors (+1 programmatic `-0` test = 7 JCS/Merkle tests, 178 total tests) passing** | Public CI run at `v1.0` launch |
+| **`runrail-ts`** (`@viaalink/runrail` `v1.0.0-alpha.2`) | RFC 8785 JCS + `sha256:` (incl. RFC B, D, I, R1b/R1c) | **150/150 flow cases + 6/6 JSON vectors (5 `jcsVectors` + 1 `documentDigestExclusionVector`) + 1 programmatic `-0` test (= 7 JCS/Merkle tests) + 21 engine/adapter unit tests (12 security/ADR + 6 MCP + 3 triggers) = 178 total tests passing** | Public CI run at `v1.0` launch |
 | **`runrail-kt` (standalone `com.viaalink.runrail`)** | RFC 8785 JCS + `sha256:` (baseline) | **42/150 baseline flow cases + 6/6 JSON vectors passing** | Port **RFC A–M** (`ADR-0001`–`ADR-0007`, cases `43a`–`55b`), **R1b** (`56a`–`59d`), and **R1c–R1e** (`60a`–`63b`, `15c`, `59e`, incl. `Suspension.suspensionId`, `TraceEvent.suspensionId`, `suspension_consume_required`, `suspension_already_used`, `suspension_consume_failed`) to reach `150/150` |
 | **Android in-tree (`ext/viaalink` `host.asd.vialink.reflow`)** | **`fnv1a64:` (legacy)** | **Not yet SHA-256 conformant** (`check-kotlin-compat.ts` parses 2 live fixtures cleanly with 4 upgrade warnings) | Replace in-tree `host.asd.vialink.reflow` with standalone `com.viaalink.runrail` (`sha256:` + `R1c`) |
 

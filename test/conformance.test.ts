@@ -19,10 +19,13 @@ import {
   computeTracePreimage,
   type ConsumeSuspensionHook,
   createCatalog,
+  evalJsonLogic,
   type ExecutorDescriptor,
   type FlowDefinition,
   finalizeTrace,
   type HostExecutor,
+  JSONLOGIC_OPERATORS,
+  JsonLogicError,
   type JsonValue,
   type Placement,
   replayFlow,
@@ -2448,5 +2451,28 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       expect(nanRes.code).toBe("invalid_expression");
       expect(nanRes.trace).toBeDefined();
     }
+
+    // 8. Normative closed 37-operator set in suite.json & strict v1 rejection of reserved reason: "failure"
+    const suiteOperators = (suite as unknown as { operators?: string[] }).operators ?? [];
+    expect(suiteOperators.length).toBe(37);
+    expect([...suiteOperators].sort()).toEqual([...JSONLOGIC_OPERATORS].sort());
+    expect(() => evalJsonLogic({ nonexistent_op: [1, 2] }, {})).toThrow(JsonLogicError);
+
+    const r1eSecret = "r1e-normative-test-secret-32bytes";
+    const failureReasonSusp = structuredClone(s.suspension);
+    failureReasonSusp.reason = "failure";
+    failureReasonSusp.suspensionDigest = computeSuspensionDigest(failureReasonSusp);
+    failureReasonSusp.signature = {
+      alg: "hmac-sha256",
+      value: signSuspensionHmac(failureReasonSusp.suspensionDigest, r1eSecret),
+    };
+    const failureReasonRes = await resumeFlow(gatedFlow, failureReasonSusp, { approved: true }, {
+      registry: FIXTURE_REGISTRY,
+      executors: execs,
+      suspensionSecret: r1eSecret,
+      consumeSuspension: mem.hook,
+    });
+    expect(failureReasonRes.status).toBe("Failed");
+    if (failureReasonRes.status === "Failed") expect(failureReasonRes.code).toBe("invalid_suspension");
   });
 });

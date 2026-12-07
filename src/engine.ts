@@ -639,6 +639,7 @@ async function runFlowInternal(
       typeof susp.suspendedAt !== "string" ||
       !isPlainObject(susp.pins) ||
       !isPlainObject(susp.context) ||
+      (susp.reason !== undefined && susp.reason !== "await") ||
       (susp.gates !== undefined && !Array.isArray(susp.gates)) ||
       !priorEventsValid
     ) {

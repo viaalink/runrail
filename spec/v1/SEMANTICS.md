@@ -113,8 +113,9 @@ This document specifies normative runtime, static-validation, redaction, trace-c
 ## 6. Known v1 Schema Limitations & Suite Conventions
 
 1. **Nominal `schemaId` labels (`Fact@1`, `Any@1` wildcard):** Checked statically on edges, not external JSON Schema URIs.
-2. **Open JSONLogic trees in JSON Schema:** `expr`, `ready`, `whileTrue`, `configExpr`, and `deliver.expect` are validated by runtime evaluators rather than static JSON Schema 2020-12.
+2. **Open JSONLogic trees in JSON Schema:** `expr`, `ready`, `whileTrue`, `configExpr`, and `deliver.expect` are validated by runtime evaluators against the closed 37-operator set in **Appendix A** (and `suite.json#operators`) rather than static JSON Schema 2020-12.
 3. **Suite harness inputs:** Case-level `env`, `params`, `subflows`, `humanChannels`, and `resumeAnswer` in `suite.json` are harness inputs, not `FlowDefinition` properties.
+4. **`Suspension.reason` (`await` vs. reserved `failure`):** `Suspension.reason` is optional in `v1`; when omitted, conformant runtimes MUST treat it as `"await"`. The value `"failure"` is reserved for host-specific failure-resume extensions (`ADR 0011`, out of normative `v1` scope): a strict `v1` runtime receiving `reason: "failure"` without an explicit host extension MUST reject `resume()` with `invalid_suspension` rather than resuming as an `"await"`.
 
 ---
 
@@ -135,3 +136,23 @@ This document specifies normative runtime, static-validation, redaction, trace-c
    - **Replay never invokes either hook.**
 2. **RFC L — `Suspension.gates`:** When a suspended `await` feeds at least one `ownerAnswer: true` port, `Suspension.gates` lists every gated consumer (`{ nodeId, kind, effectiveTrust, port, shape, config?, dynamic }`). When all non-await inputs are pinned at suspension time, `configExpr` is evaluated and placed in `config` (redacted) with `dynamic: false` (Case `54b`); otherwise `dynamic: true` (Case `54c`). Hosts MUST render `gates` alongside `context` and pass `gates` to `authorizeResume` in `context.gates`.
 3. **RFC M — Executor & Model Identity:** `ExecutorDescriptor.version` is copied into `TraceEvent.executor.version`; executors may also return `digest` and `model`. Covered by the trace hash chain (Cases `55a`, `55b`).
+
+---
+
+## Appendix A — Normative Closed JSONLogic Operator Set (37 Operators)
+
+Every conformant `runrail-spec/v1` runtime MUST implement **exactly** these **37** operators (mirrored normatively in `spec/v1/conformance/suite.json#operators`) and MUST fail closed (`Failed:invalid_expression`) on any unlisted operator, multi-key expression object, or non-finite numeric result (`NaN`, `Infinity`, `-Infinity`):
+
+| Category | Operators (37 total) |
+|---|---|
+| **Data Access (2)** | `var`, `missing` |
+| **Equality & Comparison (8)** | `==`, `===`, `!=`, `!==`, `<`, `<=`, `>`, `>=` |
+| **Boolean & Branching (6)** | `and`, `or`, `!`, `!!`, `if`, `?:` |
+| **Finite Arithmetic (7)** | `+`, `-`, `*`, `/`, `%`, `min`, `max` |
+| **Strings & Containment (4)** | `in`, `cat`, `substr`, `join` |
+| **Collections & Higher-Order (9)** | `merge`, `all`, `some`, `none`, `map`, `filter`, `len`, `length`, `take` |
+| **Structured Record Construction (1)** | `obj` |
+
+- `var` MUST perform own-property lookup only (`Object.hasOwn` semantics; prototype properties such as `constructor` or `toString` resolve to fallback/`null`).
+- `obj` MUST define own data properties safely (never mutating object prototypes via `"__proto__"`).
+- `/` and `%` return `null` on zero denominator and throw on non-finite operands; `min`/`max` reject empty argument lists.

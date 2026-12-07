@@ -16,7 +16,7 @@ export {
   signSuspensionHmac,
   verifySuspensionHmac,
 } from "./digest.ts";
-export { evalJsonLogic, evalPredicate } from "./jsonlogic.ts";
+export { evalJsonLogic, evalPredicate, JSONLOGIC_OPERATORS, JsonLogicError } from "./jsonlogic.ts";
 export { assertValidHumanChannels, effectiveHostTrust, mergeCatalogRegistry, validateAndPlan, validateFlow } from "./validate.ts";
 export type { ValidateOptions } from "./validate.ts";
 export {
