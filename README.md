@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Runrail (`viaalink/runrail`)
 
 **Deterministic, Fail-Closed Workflow Intermediate Representation (IR), Static Verifier, and Offline-Replayable Audit Engine.**
@@ -110,9 +116,12 @@ Runrail is **not** an LLM or agent framework — it contains no model runtime, p
 * [**Developer Guide & External Tool Bridges**](./docs/DEVELOPER-GUIDE.md) — Writing leaf Host Ops, constraining external `mcp.json` tool servers with automatic `T2` / `ownerAnswer` gates, time-travel replay debugging, and closing unauthenticated resume channels.
 * [**Comparison & Runrail Studio Roadmap**](./docs/COMPARISON-AND-ROADMAP.md) — Runrail vs. n8n, Temporal, Windmill, and raw `via.yaml`, plus the roadmap to **Runrail Studio** and SPATIA integration.
 
-## License
+## License (REUSE 3.3 / SPDX Compliant)
 
-* **Code, JSON Schemas & Conformance Suite:** MIT — see [`LICENSE`](./LICENSE).
-* **Normative Specification Prose:** CC-BY-4.0 — see [`LICENSE-SPEC`](./LICENSE-SPEC) and [`NOTICE`](./NOTICE).
+This repository complies with the [REUSE 3.3 Specification](https://reuse.software/) (`just reuse` / `uvx reuse lint`). Full canonical license texts live in [`LICENSES/`](./LICENSES) and non-commentable asset mappings in [`REUSE.toml`](./REUSE.toml):
+
+* **Code, JSON Schemas & Conformance Suite:** `MIT` — see [`LICENSES/MIT.txt`](./LICENSES/MIT.txt) and [`LICENSE`](./LICENSE).
+* **Normative Specification Prose & Documentation:** `CC-BY-4.0` — see [`LICENSES/CC-BY-4.0.txt`](./LICENSES/CC-BY-4.0.txt), [`LICENSE-SPEC`](./LICENSE-SPEC), and [`NOTICE`](./NOTICE).
+* **Bundled Offline Portal Web Fonts:** `OFL-1.1` — see [`LICENSES/OFL-1.1.txt`](./LICENSES/OFL-1.1.txt).
 
 Designed by Kelvin R. Wuite / Viaalink.

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Runrail Philosophy, Lineage & Developer Principles
 
 > **Core Thesis:** Runrail is **Pure, Replayable, Auditable Document Logic**. A workflow is not an opaque script that crashes halfway through production — it is a static, inspectable document whose safety, termination bounds, hardware locks, and human approvals are verified *before* a single side-effect occurs.

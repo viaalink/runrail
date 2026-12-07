@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Runrail v1 Normative Semantics
 
 This document specifies normative runtime, static-validation, redaction, trace-chain, and authorization semantics for `runrail-spec/v1 R1e`. Where prose and [`spec/v1/conformance/suite.json`](./conformance/suite.json) ever disagree, **`suite.json` is canonical**.

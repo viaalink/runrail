@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+//
+// SPDX-License-Identifier: MIT
+
 import type { FlowDefinition } from "./types.ts";
 
 function sanitizeLabel(text: string): string {

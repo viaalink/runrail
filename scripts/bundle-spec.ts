@@ -1,4 +1,9 @@
 #!/usr/bin/env bun
+
+// SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+//
+// SPDX-License-Identifier: MIT
+
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 

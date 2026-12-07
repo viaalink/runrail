@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Kotlin (`runrail-kt` & `ext/viaalink`) Compatibility & Migration Notes
 
 This document tracks exact wire compatibility and digest migration status between **`runrail-spec/v1 R1e`** (`runrail-ts` `v1.0.0-alpha.2`) and the Kotlin engines, verified automatically by `just check-kotlin` (`scripts/check-kotlin-compat.ts`).

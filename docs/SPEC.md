@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Runrail Canonical Specification (`runrail-spec/v1 R1e`)
 
 Machine-readable JSON Schemas live in [`spec/v1/`](../spec/v1/):

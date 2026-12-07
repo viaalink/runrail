@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+//
+// SPDX-License-Identifier: MIT
+
 export type TrustTier = "T0" | "T1" | "T2" | "T3";
 export type Cardinality = "One" | "Many";
 export type OnErrorPolicy = "Fail" | "Skip";

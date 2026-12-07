@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Runrail Spec Governance
 
 Version: `1.0-draft` · Status: proposal · Maintainer: Kelvin R. Wuite (Viaalink)

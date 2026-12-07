@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Handover: Runrail ADR-0008 … ADR-0015 (customer- and AI-authored flows)
 
 **Date:** 2026-12-03 · **Status of all eight:** Proposed (parked for R2 after R1c external review + Kotlin parity).

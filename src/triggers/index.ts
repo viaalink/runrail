@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+//
+// SPDX-License-Identifier: MIT
+
 import type { FlowDefinition, HostExecutor, JsonValue, TriggerSpec } from "../types.ts";
 
 export interface IncomingEvent {

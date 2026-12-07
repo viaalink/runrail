@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+//
+// SPDX-License-Identifier: MIT
+
 import flowSchema from "../spec/v1/flow.schema.json" with { type: "json" };
 import { computeDocumentDigest, computeNodeShapes } from "./digest.ts";
 import type {

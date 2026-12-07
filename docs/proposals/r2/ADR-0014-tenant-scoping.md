@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # ADR-0014: Tenant Scoping of Grants, Channels, Secrets, Catalogues & Suspensions (RFC S)
 
 - **Status:** Proposed

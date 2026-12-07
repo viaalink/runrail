@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Runrail Across the Viaalink Suite, Regulated Sectors & `@viaalink/sdk`
 
 > **Target Public Page:** `https://viaalink.com/runrail`  

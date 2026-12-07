@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+//
+// SPDX-License-Identifier: MIT
+
 import { randomUUID } from "node:crypto";
 import suspensionSchema from "../spec/v1/suspension.schema.json" with { type: "json" };
 import {

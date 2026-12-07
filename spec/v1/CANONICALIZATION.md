@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Runrail v1 Canonicalization, Hashing & Trace Chain Specification
 
 This document specifies the exact byte-level canonicalization rules for **`runrail-spec/v1 R1e`** so independent runtimes (TypeScript, Kotlin/JVM, Python, Go) compute identical SHA-256 digests.

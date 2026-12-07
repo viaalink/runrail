@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+//
+// SPDX-License-Identifier: MIT
+
 import { canonicalJson, sha256Digest } from "./digest.ts";
 import type { TraceEvent, TraceRecord } from "./types.ts";
 

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Pre-Release Brand Name Audit & Wire Rename Decision Matrix
 
 Prepared from `Reflow naming and explanation improvements (1).pdf` (Dec 2, 2026) + live web/GitHub/npm conflict checks so Kelvin can sign off on all 9 pre-freeze decisions in one pass.

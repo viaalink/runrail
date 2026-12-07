@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # ADR-0011: Rule-Generated Flow Summary & Change Summary (RFC P)
 
 - **Status:** Proposed

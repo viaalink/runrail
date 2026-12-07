@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # ADR-0002: Secret Parameters, Demand-Root Coverage & Delimiter-Safe Preimages in `documentDigest` (RFC B, RFC D & RFC I)
 
 - **Status:** Accepted (pre-release `runrail-spec/v1 R1`, package `1.0.0-alpha.2`)

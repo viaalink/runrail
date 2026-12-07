@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+//
+// SPDX-License-Identifier: MIT
+
 import { describe, expect, test } from "bun:test";
 import type { FlowDefinition } from "../src/types.ts";
 import { createViaTaskExecutor, matchesCron, TriggerRouter } from "../src/triggers/index.ts";

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Task Brief: AI Authoring Benchmark (R2 Priority #1)
 
 - **Status:** Queued (starts immediately after external review of frozen `runrail-spec/v1 R1` and `ADR-0008` implementation)

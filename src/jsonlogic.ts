@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+//
+// SPDX-License-Identifier: MIT
+
 import type { JsonLogicExpr, JsonValue } from "./types.ts";
 
 function resolveVar(data: unknown, pathSpec: unknown, fallback: JsonValue = null): JsonValue {

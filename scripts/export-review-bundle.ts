@@ -1,4 +1,9 @@
 #!/usr/bin/env bun
+
+// SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+//
+// SPDX-License-Identifier: MIT
+
 /**
  * Repeatable single-file proof & review exporter (`just review-bundle`).
  *

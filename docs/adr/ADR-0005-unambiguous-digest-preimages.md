@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # ADR-0005: Unambiguous `documentDigest` Preimages (RFC I)
 
 - **Status:** Accepted — implemented in `runrail-ts 1.0.0-alpha.2` (`runrail-spec/v1 R1`)

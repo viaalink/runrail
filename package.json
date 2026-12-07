@@ -9,8 +9,11 @@
   "files": [
     "src/",
     "spec/v1/",
+    "LICENSES/",
+    "REUSE.toml",
     "README.md",
     "LICENSE",
+    "LICENSE-SPEC",
     "NOTICE",
     "CHANGELOG.md"
   ],

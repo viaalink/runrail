@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+//
+// SPDX-License-Identifier: MIT
+
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { BodyFlow, FlowDefinition, JsonValue, NodeDef, Suspension } from "./types.ts";
 

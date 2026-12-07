@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # ADR-0001: Executor Trust Floor, Shape-Bound Standing Grants, Allowlisted Human Channels & Fail-Closed MCP Defaults (RFC A & RFC G)
 
 - **Status:** Accepted (pre-release `runrail-spec/v1 R1`, package `1.0.0-alpha.2`)

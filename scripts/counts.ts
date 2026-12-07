@@ -1,4 +1,9 @@
 #!/usr/bin/env bun
+
+// SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+//
+// SPDX-License-Identifier: MIT
+
 /**
  * Authoritative Runrail v1 suite & test count calculator (§2.2 + R1e expanded audit).
  * Reads spec/v1/conformance/suite.json, spec/v1/suspension.schema.json, and test/*.test.ts directly

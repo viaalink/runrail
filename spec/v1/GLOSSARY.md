@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Runrail v1 Plain-Words Glossary (EN / NL)
 
 This is the canonical plain-words glossary for `runrail-spec/v1`. One term per concept; landing pages, hover tooltips, and developer docs derive their definitions from this file.

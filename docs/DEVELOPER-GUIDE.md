@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Runrail Developer Guide & MCP Integration
 
 This guide explains how to embed `@viaalink/runrail`, build reusable leaf Host Ops, connect MCP tools safely with fail-closed per-tool trust kinds, replay production traces offline, and set honest expectations for adopters.

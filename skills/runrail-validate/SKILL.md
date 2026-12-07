@@ -3,6 +3,12 @@ name: runrail-validate
 description: Validate Runrail v1 workflows, run the 150-case cross-language conformance suite, and run the AI authoring & safety benchmark against ANY agent setup (Claude Code, Codex, Hermes, Vibe, local Ollama, any OpenAI-compatible HTTP endpoint, or any custom CLI command). Use when asked to verify Runrail conformance, check whether an AI model can safely author Runrail flows, measure valid-but-wrong rates, or independently audit a Runrail release.
 ---
 
+<!--
+SPDX-FileCopyrightText: 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Runrail Validate & AI Authoring Benchmark
 
 Use this skill to verify a **Runrail v1** (`runrail-spec/v1`) runtime, statically validate any workflow JSON, or benchmark **any AI agent / LLM setup** for safe Runrail flow authoring.

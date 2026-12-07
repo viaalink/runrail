@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # ADR-0003: Static `call_cycle` Rejection & Derived-Secret / Error-Message Substring Redaction + Replay Semantics (RFC C & RFC E)
 
 - **Status:** Accepted (pre-release `runrail-spec/v1 R1`, package `1.0.0-alpha.2`)

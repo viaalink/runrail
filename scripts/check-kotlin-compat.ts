@@ -1,4 +1,9 @@
 #!/usr/bin/env bun
+
+// SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+//
+// SPDX-License-Identifier: MIT
+
 /**
  * Validates real production Kotlin FlowDefinition JSON fixtures in `ext/viaalink`
  * against `runrail-spec/v1` and emits explicit update warnings for `runrail-kt`.

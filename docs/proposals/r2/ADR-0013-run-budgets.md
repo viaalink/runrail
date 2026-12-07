@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # ADR-0013: Run Budgets — Bounded Is Not the Same as Affordable (RFC R)
 
 - **Status:** Proposed

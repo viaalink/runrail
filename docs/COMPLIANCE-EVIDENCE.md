@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Why Replayable, Secret-Redacted Traces Support NEN 7510, ISO 27001 & GDPR Art. 22
 
 > **Important Legal Framing:** Runrail is a **technical verification and audit-evidence layer**, NOT a standalone legal or organizational certification. Achieving NEN 7510, ISO 27001, or GDPR compliance always requires organizational policies, DPAs, infrastructure hardening, and audits. What Runrail provides is **deterministic, formally verifiable engineering evidence** that ordinary imperative scripts and ad-hoc external tool glue cannot produce.

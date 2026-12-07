@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
 # Runrail Conformance Program
 
 Version: `1.0-draft` · Spec Revision: `runrail-spec/v1 R1e` · Status: pre-release proposal
