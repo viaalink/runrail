@@ -1,15 +1,15 @@
-# Why Replayable, Secret-Redacted Traces Support NEN 7510, GDPR & EU AI Act
+# Why Replayable, Secret-Redacted Traces Support NEN 7510, ISO 27001 & GDPR Art. 22
 
-> **Important Legal Framing:** Runrail is a **technical architecture and evidence layer**, NOT a standalone legal or organizational certification. Achieving NEN 7510, ISO 27001, GDPR, or EU AI Act compliance always requires organizational policies, DPAs, infrastructure hardening, and audits. What Runrail provides is **verifiable engineering evidence** that ordinary AI/MCP glue code cannot easily produce.
+> **Important Legal Framing:** Runrail is a **technical verification and audit-evidence layer**, NOT a standalone legal or organizational certification. Achieving NEN 7510, ISO 27001, or GDPR compliance always requires organizational policies, DPAs, infrastructure hardening, and audits. What Runrail provides is **deterministic, formally verifiable engineering evidence** that ordinary imperative scripts and ad-hoc external tool glue cannot produce.
 
 ---
 
-## 1. The Compliance Problem With Ordinary AI & MCP Integrations
+## 1. The Compliance Problem With Imperative Scripts & External Tool Integrations
 
-When organizations add AI or MCP tool-calling to care, financial, or customer workflows using ad-hoc code or untyped automation tools, auditors immediately hit four recurring gaps:
+When organizations automate care, financial, or infrastructure workflows using ad-hoc imperative code or untyped external tool callers (such as webhooks, MCP servers, or external LLMs), auditors immediately hit four recurring gaps:
 1. **Unverifiable wiring:** Nobody can prove *which exact version* of the declarative workflow logic executed months ago.
 2. **Silent drops or hidden branches:** When an exception is caught or a branch returns `null`, steps or items quietly disappear without a reason.
-3. **Unprovable human oversight:** Claims of *"human-in-the-loop"* fail audit when software or an AI agent can programmatically pass `{ approved: true }` inside the workflow.
+3. **Unprovable human oversight:** Claims of *"human-in-the-loop"* (GDPR Art. 22) fail audit when a script or untrusted external caller can programmatically pass `{ approved: true }` inside the workflow.
 4. **Log leakage vs. auditability conflict:** Logging full payloads risks leaking sensitive credentials; stripping logs destroys traceability.
 
 ---
@@ -20,7 +20,7 @@ When organizations add AI or MCP tool-calling to care, financial, or customer wo
 |---|---|---|
 | **NEN 7510:2024 / ISO 27001:2022** *(Control 8.15 Logging)* | *"Show deterministic, reproducible execution records proving which workflow definition ran and whether every planned step or accounted batch completed cleanly."* | **`documentDigest` (RFC 8785 + SHA-256)** pins all demand-reachable flow wiring, expressions, contracts, and `|secrets:` declarations (external host binary code & LLM weights remain outside `documentDigest`); **`TraceRecord` v1 (`ADR-0006`)** records every step in deterministic structural `path` order (`[seq, idx, childSeq]`) linked by a per-event SHA-256 **hash chain (`eventDigest` → `traceDigest`)** plus optional host `signature` for tamper-evidence; **`TraceEvent.approver` & `TraceEvent.executor` (`ADR-0007`)** record authenticated approver and executor/model metadata inside the chain; **run-level `Accounting`** (`entered == left + dropped`) plus **opt-in per-hop unit accounting** (`accountedIn - accountedOut - accountedDropped`) detect unreported drops. |
 | **GDPR** *(Art. 5(1)(c) Data Minimization; Art. 5(2) Accountability; Art. 22 Automated Decisions; Art. 32 Security)* | *"Prove you minimize persisted state, prevent secret leaks in traces, and enforce human intervention on impactful decisions."* | **`ParamType.Secret`** automatically substring-redacts secret values (`[REDACTED:Secret]`) across `TraceEvent` values, `Failed.message`, and `Suspension` (host executors must still avoid printing secrets directly to stdout/stderr); **`Suspension.pins`** persists *only* minimal upstream values needed by remaining steps; **`ownerAnswer` + executor trust floor (`ADR-0001` / `ADR-0004`)** enforces a human `NodeDef.Await` boundary with engine-enforced `Skipped:OwnerDenied` refusal handling (paired with an authenticated host `resume(answer)` channel). |
-| **EU AI Act** *(Art. 12 Record-Keeping / Automatic Logging; Art. 14 Human Oversight)* | *"Show automatic, traceable logs of AI workflow runs and technical controls preventing unreviewed automated actions."* | Every run emits a machine-verifiable **`TraceRecord`** (`trace.schema.json`) with **`outputsDigest`** supporting offline **`replayFlow()`**; **`decision_not_an_answer`** statically blocks AI/expression/`webhook` nodes from feeding `ownerAnswer` on effective `T2`/`T3` ports before execution starts; **`repeat(maxTurns)`** (default `10`) and static `cycle` / `call_cycle` checks bound loops. |
+| **Automated Decision Governance** *(EU AI Act Art. 12 Record-Keeping & Art. 14 Human Oversight, where applicable)* | *"Show automatic, traceable logs of automated runs and technical controls preventing unreviewed side effects when external callers or models participate."* | Every run emits a machine-verifiable **`TraceRecord`** (`trace.schema.json`) with **`outputsDigest`** supporting offline **`replayFlow()`**; **`decision_not_an_answer`** statically blocks untrusted expression, host, or `webhook` nodes from feeding `ownerAnswer` on effective `T2`/`T3` ports before execution starts; **`repeat(maxTurns)`** (default `10`) and static `cycle` / `call_cycle` checks guarantee loop termination. |
 
 ---
 

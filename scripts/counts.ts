@@ -114,6 +114,7 @@ export function auditCountConsistency(root = REPO_ROOT, websiteRoot = WEBSITE_RO
     { label: "README.md", fullPath: join(root, "README.md"), requireFlowCount: true },
     { label: "CONFORMANCE.md", fullPath: join(root, "CONFORMANCE.md"), requireFlowCount: true },
     { label: "docs/SPEC.md", fullPath: join(root, "docs/SPEC.md"), requireFlowCount: true },
+    { label: "docs/PHILOSOPHY.md", fullPath: join(root, "docs/PHILOSOPHY.md"), requireFlowCount: false },
     { label: "docs/COMPLIANCE-EVIDENCE.md", fullPath: join(root, "docs/COMPLIANCE-EVIDENCE.md"), requireFlowCount: false },
     { label: "docs/COMPARISON-AND-ROADMAP.md", fullPath: join(root, "docs/COMPARISON-AND-ROADMAP.md"), requireFlowCount: true },
     { label: "spec/v1/GLOSSARY.md", fullPath: join(root, "spec/v1/GLOSSARY.md"), requireFlowCount: false },
@@ -144,6 +145,7 @@ export function auditCountConsistency(root = REPO_ROOT, websiteRoot = WEBSITE_RO
     { label: "stale 7 RFC 8785 JSON vectors", re: /\b7 RFC 8785(?:[^.\n]{0,25})?vectors\b/i },
     { label: "stale pre-R1d suspensionId regex", re: /\^\[A-Za-z0-9\._-\]\{1,128\}\$/ },
     { label: "stale pre-ADR-0006 no-hash-chain claim", re: /rather than a signed hash chain|not a signed hash chain over events|geen handtekening of hash-keten over events/i },
+    { label: "GenAI/LLM pitch framing (Restack rule)", re: /AI-Agent Era|AI agent framework|AI & MCP orchestration|AI- & MCP-orkestratie/i },
   ];
 
   const checkedFiles: string[] = [];

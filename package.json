@@ -1,7 +1,7 @@
 {
   "name": "@viaalink/runrail",
   "version": "1.0.0-alpha.2",
-  "description": "Runrail v1 — Pure, replayable, auditable workflow engine with canonical spec, conformance suite, drop-in MCP bridge, and triggers for the Viaalink Suite.",
+  "description": "Runrail v1 — Deterministic, fail-closed workflow IR, static verifier, and offline-replayable audit engine with canonical spec, conformance suite, AuthZEN hooks, and typed tool bridges.",
   "license": "MIT",
   "type": "module",
   "main": "./src/index.ts",
