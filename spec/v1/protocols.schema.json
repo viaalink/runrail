@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://viaalink.com/schemas/runrail/v1/protocols.schema.json",
   "title": "Runrail ExecutorDescriptor & PortSpec Registry v1 (Kotlin Flow.kt Wire-Compatible)",
-  "description": "Authoritative registry of host executor descriptors matching host.asd.viaalink.reflow.model.ExecutorDescriptor and PortSpec.",
+  "description": "Authoritative registry of host executor descriptors matching com.viaalink.runrail.model.ExecutorDescriptor and PortSpec (legacy in-tree name: host.asd.vialink.reflow.model.*).",
   "type": "object",
   "required": ["executors"],
   "additionalProperties": false,

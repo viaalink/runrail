@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://viaalink.com/schemas/runrail/v1/suspension.schema.json",
   "title": "Runrail Zero-Database Suspension Snapshot v1 (Kotlin Suspension.kt Wire-Compatible)",
-  "description": "Minimal serialisable snapshot matching host.asd.viaalink.reflow.state.Suspension plus v1 audit fields (`suspendedAt`, `priorEvents`, ADR 0011 `reason`). Secret values MUST never appear unredacted.",
+  "description": "Minimal serialisable snapshot matching com.viaalink.runrail.state.Suspension (legacy in-tree name: host.asd.vialink.reflow.state.Suspension) plus v1 audit fields (`suspendedAt`, `priorEvents`, ADR 0011 `reason`). Secret values MUST never appear unredacted.",
   "type": "object",
   "required": ["suspensionId", "flowId", "atNodeId", "awaiting", "schemaId", "resumeAt", "documentDigest", "suspendedAt", "pins", "context", "priorEvents", "suspensionDigest"],
   "additionalProperties": false,
@@ -23,7 +23,7 @@
     "reason": {
       "enum": ["await", "failure"],
       "default": "await",
-      "description": "ADR 0011 hook: distinguishes human/webhook await suspension from failure resume."
+      "description": "ADR 0011 hook: distinguishes human/channel await suspension from failure resume (per ADR-0004 RFC G, webhook channels are forbidden for ownerAnswer ports)."
     },
     "resumeAt": {
       "type": "integer",
