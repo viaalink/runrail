@@ -1159,8 +1159,8 @@ button.term-tip[data-term-active="true"] {
             <p data-i18n="ev_o1_d">De 42 basiscases en 6 JSON-vectoren slagen, maar ADR-0001 t/m ADR-0007 en R1b t/m R1e (108 cases) moeten nog worden geport naar <code>com.viaalink.runrail</code>.</p>
           </li>
           <li>
-            <strong data-i18n="ev_o2_t">Android in-tree engine (host.asd.vialink.reflow)</strong>
-            <p data-i18n="ev_o2_d">Gebruikt nog legacy <code>fnv1a64:</code>-hashes; migratie naar RFC 8785 <code>sha256:</code> (met <code>legacy_digest_invalidation</code>) staat als aparte stap gepland.</p>
+            <strong data-i18n="ev_o2_t">Mobiele app-runtime (migratie naar SHA-256)</strong>
+            <p data-i18n="ev_o2_d">De ingebedde Android-runtime gebruikt nog oudere <code>fnv1a64:</code>-hashes; migratie naar Runrail RFC 8785 <code>sha256:</code> (met <code>legacy_digest_invalidation</code>) staat als aparte stap gepland.</p>
           </li>
           <li>
             <strong data-i18n="ev_o3_t">Python (runrail-py) &amp; Go (runrail-go) conformantie</strong>
@@ -1379,8 +1379,8 @@ const I18N = {
     ev_p4_d: "Elke bronfile staat onder MIT, elk normatief spec-document onder CC-BY-4.0, zonder ontbrekende headers of conflicterende licenties.",
     ev_o1_t: "Standalone Kotlin runtime (runrail-kt): 42 / 150 baseline",
     ev_o1_d: "De 42 basiscases en 6 JSON-vectoren slagen, maar ADR-0001 t/m ADR-0007 en R1b t/m R1e (108 cases) moeten nog worden geport naar <code>com.viaalink.runrail</code>.",
-    ev_o2_t: "Android in-tree engine (host.asd.vialink.reflow)",
-    ev_o2_d: "Gebruikt nog legacy <code>fnv1a64:</code>-hashes; migratie naar RFC 8785 <code>sha256:</code> (met <code>legacy_digest_invalidation</code>) staat als aparte stap gepland.",
+    ev_o2_t: "Mobiele app-runtime (migratie naar SHA-256)",
+    ev_o2_d: "De ingebedde Android-runtime gebruikt nog oudere <code>fnv1a64:</code>-hashes; migratie naar Runrail RFC 8785 <code>sha256:</code> (met <code>legacy_digest_invalidation</code>) staat als aparte stap gepland.",
     ev_o3_t: "Python (runrail-py) & Go (runrail-go) conformantie",
     ev_o3_d: "Nog niet gekoppeld aan de gedeelde <code>suite.json</code> in CI; de status in <code>CONFORMANCE.md</code> blijft leeg totdat alle 150 cases aantoonbaar groen zijn.",
     ev_o4_t: "Onafhankelijke externe audit & publieke v1.0-freeze",
@@ -1502,8 +1502,8 @@ const I18N = {
     ev_p4_d: "All code and schemas are MIT, all normative spec documents are CC-BY-4.0, with zero missing headers or license conflicts.",
     ev_o1_t: "Standalone Kotlin runtime (runrail-kt): 42 / 150 baseline",
     ev_o1_d: "The 42 baseline cases and 6 JSON vectors pass, while ADR-0001 through ADR-0007 and R1b through R1e (108 cases) remain to be ported to <code>com.viaalink.runrail</code>.",
-    ev_o2_t: "Android in-tree engine (host.asd.vialink.reflow)",
-    ev_o2_d: "Still uses legacy <code>fnv1a64:</code> digests; migration to RFC 8785 <code>sha256:</code> (with <code>legacy_digest_invalidation</code>) is planned separately.",
+    ev_o2_t: "Mobile app runtime (SHA-256 migration)",
+    ev_o2_d: "The embedded Android runtime still uses legacy <code>fnv1a64:</code> digests; migration to Runrail RFC 8785 <code>sha256:</code> (with <code>legacy_digest_invalidation</code>) is planned separately.",
     ev_o3_t: "Python (runrail-py) & Go (runrail-go) conformance",
     ev_o3_d: "Not yet wired to the shared <code>suite.json</code> in CI; <code>CONFORMANCE.md</code> stays blank until all 150 cases pass.",
     ev_o4_t: "Independent external audit & public v1.0 freeze",
