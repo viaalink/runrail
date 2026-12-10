@@ -29,10 +29,10 @@ const sections: Array<{ title: string; path: string; lang?: string }> = [
   { title: "6. Compliance Technical Evidence Mapping (NEN 7510 / GDPR / EU AI Act)", path: "docs/COMPLIANCE-EVIDENCE.md" },
   { title: "7. Philosophy, Lineage & Overhead Boundary", path: "docs/PHILOSOPHY.md" },
   { title: "8. Fair Comparison & Staged Release Gate", path: "docs/COMPARISON-AND-ROADMAP.md" },
-  { title: "9. JSON Schema — flow.schema.json", path: "spec/v1/flow.schema.json", lang: "json" },
-  { title: "10. JSON Schema — protocols.schema.json", path: "spec/v1/protocols.schema.json", lang: "json" },
-  { title: "11. JSON Schema — trace.schema.json", path: "spec/v1/trace.schema.json", lang: "json" },
-  { title: "12. JSON Schema — suspension.schema.json", path: "spec/v1/suspension.schema.json", lang: "json" },
+  { title: "9. JSON Schema - flow.schema.json", path: "spec/v1/flow.schema.json", lang: "json" },
+  { title: "10. JSON Schema - protocols.schema.json", path: "spec/v1/protocols.schema.json", lang: "json" },
+  { title: "11. JSON Schema - trace.schema.json", path: "spec/v1/trace.schema.json", lang: "json" },
+  { title: "12. JSON Schema - suspension.schema.json", path: "spec/v1/suspension.schema.json", lang: "json" },
   { title: "13. Self-Contained Conformance Suite & RFC 8785 JCS Vectors (suite.json)", path: "spec/v1/conformance/suite.json", lang: "json" },
 ];
 

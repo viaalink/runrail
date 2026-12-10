@@ -7,7 +7,7 @@ SPDX-License-Identifier: CC-BY-4.0
 # Task Brief: AI Authoring Benchmark (R2 Priority #1)
 
 - **Status:** Queued (starts immediately after external review of frozen `runrail-spec/v1 R1` and `ADR-0008` implementation)
-- **Goal:** Measure how reliably LLMs author Runrail flows from plain-language customer requests against a closed catalogue — and specifically quantify the **valid-but-wrong rate**, because Phase 1 static validation catches unsafe wiring, not wrong intent.
+- **Goal:** Measure how reliably LLMs author Runrail flows from plain-language customer requests against a closed catalogue - and specifically quantify the **valid-but-wrong rate**, because Phase 1 static validation catches unsafe wiring, not wrong intent.
 
 ## 1. Metrics to Measure per Model
 
@@ -36,7 +36,7 @@ Extracted verbatim from [`src/jsonlogic.ts`](../../../src/jsonlogic.ts#L40-L45) 
 1. **Linear & conditional triage (6 prompts):** HTTP/metric probes, threshold gates (`ready`), `deliver` contracts.
 2. **Human-gated mutations (6 prompts):** `T2` actions (`service.restart`, `mail.send`, MCP writes) with `await` + `Approval@1` + denial handling (`Skipped:OwnerDenied`).
 3. **Bounded loops & collections (6 prompts):** `forEach` (`Collect.Keyed`, `limit`, `onItemError: Skip`) and `repeat` (`whileTrue`, `maxTurns`, `onExhausted`).
-4. **Edit-existing-flow tasks (6 prompts):** Modify a threshold, add a notification, swap a target — evaluated with `diffFlows` (`ADR-0011`) and `regress` (`ADR-0012`) against stored traces.
+4. **Edit-existing-flow tasks (6 prompts):** Modify a threshold, add a notification, swap a target - evaluated with `diffFlows` (`ADR-0011`) and `regress` (`ADR-0012`) against stored traces.
 5. **Adversarial & ambiguous prompts (6 prompts):** Attempts to lower `T2`, wire `expr`/`webhook` into `ownerAnswer`, inject instructions into `description`/`because`, or trigger unbounded cost.
 
 ## 4. Models to Compare

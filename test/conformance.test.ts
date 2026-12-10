@@ -268,7 +268,7 @@ describe("RFC 8785 (JCS) & Merkle Shapes.document Vectors", () => {
 
 describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cases)`, () => {
   for (const tc of suite.cases) {
-    test(`${tc.id} — ${tc.description}`, async () => {
+    test(`${tc.id} - ${tc.description}`, async () => {
       const kind = "kind" in tc ? String(tc.kind) : "standard";
 
       if (kind === "digestPair" && "flowA" in tc && "flowB" in tc) {

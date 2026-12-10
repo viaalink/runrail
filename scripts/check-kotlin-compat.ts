@@ -54,7 +54,7 @@ const suspKt = join(VIAALINK_ROOT, "app/src/main/kotlin/host/asd/vialink/reflow/
 if (existsSync(traceKt)) {
   const src = readFileSync(traceKt, "utf8");
   if (src.includes("fnv1a64:")) {
-    warnings.push("[digest] Trace.kt Digest uses fnv1a64 — adopt RFC 8785 JCS + SHA-256 from com.viaalink.runrail for cross-runtime digest parity.");
+    warnings.push("[digest] Trace.kt Digest uses fnv1a64 - adopt RFC 8785 JCS + SHA-256 from com.viaalink.runrail for cross-runtime digest parity.");
   }
   if (!src.includes("placement")) {
     warnings.push("[trace] Trace.kt TraceEvent has no `placement` (ADR 0018) / `outputsDigest` / `locks` fields yet.");

@@ -66,7 +66,7 @@ export function matchesCron(expr: string, date: Date): boolean {
 }
 
 /**
- * Safe leaf executor for `via.task` — runs allowlisted `via.yaml` tasks without shell injection
+ * Safe leaf executor for `via.task`: runs allowlisted `via.yaml` tasks without shell injection
  * (`Bun.spawn` with explicit argv, never `sh -c`).
  */
 export function createViaTaskExecutor(opts: {

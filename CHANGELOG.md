@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 All notable pre-release changes to `runrail-spec/v1` and `@viaalink/runrail` are documented here per [`GOVERNANCE.md`](./GOVERNANCE.md) §4.
 
-## [runrail-spec/v1 R1e] — 2026-12-06 (External Multi-Review Polish & Replay/JSONLogic/Secret Hardening)
+## [runrail-spec/v1 R1e]: 2026-12-06 (External Multi-Review Polish & Replay/JSONLogic/Secret Hardening)
 
 Hardening pass closing all verified code, replay, schema, documentation, and benchmark findings from independent external reviews (**Gemini Neon**, **Vibe Mistral Large**, and **Gemini Carbon**):
 
@@ -20,7 +20,7 @@ Hardening pass closing all verified code, replay, schema, documentation, and ben
 - **Empty `suspensionSecret` normalization (`61f`):** Passing `{ suspensionSecret: "", verifySuspension }` normalizes empty secret to omitted on suspend and resume so verifier-based hosts succeed cleanly.
 - **Expanded `scripts/counts.ts` (`A14-counts` + `--emit-website`) & doc/schema sync:** Synced `trace.schema.json`, `GLOSSARY.md`, `COMPLIANCE-EVIDENCE.md`, `SPEC.md`, `CONFORMANCE.md`, `COMPARISON-AND-ROADMAP.md`, `README.md`, `suite.json`, and `site/index.html`; fixed benchmark `T4` scoring so `behaviorCorrect + validButWrong <= finalValid`. Expanded conformance suite to **150 flow cases + 6 JSON vectors / 7 JCS & Merkle tests (178 total tests, 934 assertions)**.
 
-## [runrail-spec/v1 R1d] — 2026-12-03 (Multi-Model Adversarial Review Hardening)
+## [runrail-spec/v1 R1d]: 2026-12-03 (Multi-Model Adversarial Review Hardening)
 
 Hardening pass closing all 7 verified findings from independent read-only audits by Claude (`claude-opus-5-5`), Vibe (`mistral-large-4-0-3`), and Hermes (`deepseek/deepseek-v4.1-flash-1017`):
 
@@ -32,7 +32,7 @@ Hardening pass closing all 7 verified findings from independent read-only audits
 - **Run-wide `ResourceLockPool` (`15c`):** Shared across nested `forEach`/`repeat`/`call` sub-runs so locks serialize across composite boundaries and report total acquisitions in top-level `trace.locks`.
 - **Plain Node 22 ESM & packaging (`package.json`):** Added `with { type: "json" }` import attributes and explicit `files` manifest (`src/`, `spec/v1/`); verified direct load under Node `v22.22.0`. Expanded conformance suite to **143 flow cases + 6 JSON vectors / 7 JCS & Merkle tests (171 total tests)**.
 
-## [runrail-spec/v1 R1c] — 2026-12-03 (Pre-Freeze Security, Single-Use Suspensions & Cleanup)
+## [runrail-spec/v1 R1c]: 2026-12-03 (Pre-Freeze Security, Single-Use Suspensions & Cleanup)
 
 ### Breaking Change (Stored Pre-R1c Suspensions)
 - **`Suspension.suspensionId` is now required (`^[A-Za-z0-9._-]{1,128}$`).** Previously persisted `Suspension` snapshots lacking `suspensionId` are rejected on `resume()` with `invalid_suspension` and must be re-triggered.
@@ -44,21 +44,21 @@ Hardening pass closing all 7 verified findings from independent read-only audits
 - **`R1c-4` Structured Identifier Pattern Hints (`63a`, `63b`):** `ValidationIssue.pattern` is populated directly from `spec/v1/flow.schema.json` `$defs` (`NodeId`, `Name`, `FlowName`) for identifier validation errors.
 - **Suite & Brand Unification:** Renamed `Reflow` → `Runrail` (`@viaalink/runrail`, `runrail-spec/v1 R1c`); expanded `suite.json` to **136 flow cases + 6 JSON vectors (+1 programmatic `-0` test = 7 JCS/Merkle tests, 163 total tests)** with generated counts (`scripts/counts.ts`) and proof check `A14-counts`.
 
-## [1.0.0-alpha.2] — 2026-12-02 (Pre-Public Freeze Hardening: `ADR-0001`–`ADR-0007`)
+## [1.0.0-alpha.2]: 2026-12-02 (Pre-Public Freeze Hardening: `ADR-0001`–`ADR-0007`)
 
 ### Security, Digest, Trace Chain & Authz RFCs (`ADR-0001`–`ADR-0007`)
-- **RFC A (`ADR-0001`) — Trust Floor & Shape-Bound Grants:** Effective trust = `max(descriptor.trust, node.trust)` (`43a`–`43e`); `standingGrants` bound to recursive Merkle `shape(nodeId)` (`45b`); fail-closed MCP defaults + static per-tool `createMcpToolExecutors()`.
-- **RFC B & D (`ADR-0002`) — Secret Params & Demand-Root Hashing *(digest-affecting pre-public)*:** Added optional `|secrets:<sorted-names>` suffix (`44a`–`44e`, legacy flows unchanged `44d`); included `shape(nodeId)` in `|outputs:` and `|deliver:` and expanded `reachableCallsIn` to `targets ∪ outputs ∪ deliver.node` (`46a`, `46b`).
-- **RFC C & E (`ADR-0003`) — Call Cycles & Derived-Secret Redaction:** Phase 1 `call_cycle` rejection (`45c`) and substring redaction across trace values & `Failed.message` (`47a`).
-- **RFC F, G & H (`ADR-0004`) — Affirmative Approval, Human-Channel Allowlist & Bodies/Callees:**
+- **RFC A (`ADR-0001`) - Trust Floor & Shape-Bound Grants:** Effective trust = `max(descriptor.trust, node.trust)` (`43a`–`43e`); `standingGrants` bound to recursive Merkle `shape(nodeId)` (`45b`); fail-closed MCP defaults + static per-tool `createMcpToolExecutors()`.
+- **RFC B & D (`ADR-0002`) - Secret Params & Demand-Root Hashing *(digest-affecting pre-public)*:** Added optional `|secrets:<sorted-names>` suffix (`44a`–`44e`, legacy flows unchanged `44d`); included `shape(nodeId)` in `|outputs:` and `|deliver:` and expanded `reachableCallsIn` to `targets ∪ outputs ∪ deliver.node` (`46a`, `46b`).
+- **RFC C & E (`ADR-0003`) - Call Cycles & Derived-Secret Redaction:** Phase 1 `call_cycle` rejection (`45c`) and substring redaction across trace values & `Failed.message` (`47a`).
+- **RFC F, G & H (`ADR-0004`) - Affirmative Approval, Human-Channel Allowlist & Bodies/Callees:**
   - Normative `Approval@1` (`{ approved: boolean, ... }`), `invalid_owner_answer` on malformed resume (`48b`, `48c`), engine-enforced `Skipped:OwnerDenied` ahead of `ready` (`48a`, `48d`).
   - Exact case-sensitive `humanChannels` allowlist (`49a`–`49d`); config error refusing `"webhook"`, `"webhook:*"`, `"external"`, `"callback"`.
   - Phase 1 recursion into `forEach`/`repeat` bodies and resolved `Call` subflows with `path: string[]` issues (`50a`–`50e`); standing grant on enclosing `shape(forEachId)`/`shape(repeatId)` and pinned `shape(callId)`.
-- **RFC I (`ADR-0005`) — Unambiguous Digest Preimages *(digest-affecting for flows with `deliver[].because` only)*:**
+- **RFC I (`ADR-0005`) - Unambiguous Digest Preimages *(digest-affecting for flows with `deliver[].because` only)*:**
   - Enforced delimiter-free `Name` / `FlowName` patterns (`invalid_env_name`, `invalid_port_name`, `invalid_output_name`, `invalid_flow_name`; `51a`–`51c`) and JCS-encoded `deliver[].because` (`51d`, `51e`).
-- **RFC J (`ADR-0006`) — Hash-Chained Trace, Redaction Taint & Replay Verification Levels:**
+- **RFC J (`ADR-0006`) - Hash-Chained Trace, Redaction Taint & Replay Verification Levels:**
   - Added per-event `eventDigest`, trace-level `traceDigest`, optional host-supplied `signature`, `tainted: true` on redacted events, `verifyTrace()`, and three-way offline replay classification (`verified` / `unverifiable` / `mismatched`, `outputsDigest: "match" | "mismatch" | "unverifiable"`, `trace_chain_mismatch`; `52a`–`52f`).
-- **RFC K, L & M (`ADR-0007`) — AuthZEN Hooks, `Suspension.gates` & Approver/Executor Identity:**
+- **RFC K, L & M (`ADR-0007`) - AuthZEN Hooks, `Suspension.gates` & Approver/Executor Identity:**
   - Added optional OpenID AuthZEN-shaped `authorizeResume` (`resume_not_authorized`, `resume_channel_mismatch`, `TraceEvent.approver`) and `authorizeCall` (`Failed:policy_denied`, `extras.authz`), plus zero-dependency `@viaalink/runrail/authz` HTTP adapter (`53a`–`53d`).
   - Added `Suspension.gates` with resolved `config` when non-await inputs are pinned and `dynamic: true` otherwise (`54a`–`54c`).
   - Added `ExecutorDescriptor.version` and `TraceEvent.executor` (`version`, `digest`, `model`), covered by the trace hash chain (`55a`, `55b`).

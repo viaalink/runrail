@@ -22,4 +22,4 @@ SPDX-License-Identifier: CC-BY-4.0
 3. **RFC I (Delimiter Injection Prevention):**
    - `ParamSpec.name` and `ParamNode.name` MUST match `^[A-Za-z_][A-Za-z0-9_.-]{0,63}$` (rejecting `|`, `,`, etc. at Phase 1 precedence 1 with `invalid_env_name`, Cases `51a`–`51c`).
    - `deliver.because` is interpolated as `JCS(because)` (quoted, escaped JSON string) so free text containing `, : | =` cannot spoof adjacent entries or suffixes (Cases `51d`, `51e`).
-4. **Scope Boundary:** `documentDigest` pins declarative flow wiring, expressions, contracts, and secret declarations — not external host binary code or LLM model weights.
+4. **Scope Boundary:** `documentDigest` pins declarative flow wiring, expressions, contracts, and secret declarations - not external host binary code or LLM model weights.

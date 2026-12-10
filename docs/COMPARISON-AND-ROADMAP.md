@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 ## 1. Fair Landscape Comparison (Strengths & Trade-Offs)
 
-Runrail is not trying to replace Temporal at hyperscale or out-connector n8n on Day 1. Each tool excels in a different category *(landscape summary as of December 2026 — verify vendor licenses and architectures directly against current upstream docs)*:
+Runrail is not trying to replace Temporal at hyperscale or out-connector n8n on Day 1. Each tool excels in a different category *(landscape summary as of December 2026 - verify vendor licenses and architectures directly against current upstream docs)*:
 
 | Tool | Where It Excels | Trade-Offs for Embeddable AI/MCP Flows |
 |---|---|---|
@@ -16,7 +16,7 @@ Runrail is not trying to replace Temporal at hyperscale or out-connector n8n on 
 | **Temporal** | **Hyperscale distributed sagas:** battle-tested multi-region backend, long-running multi-month durable code execution, mature multi-language SDK ecosystem. | Requires a dedicated Temporal server/backend; workflows are imperative code (harder to inspect/tune as static JSON data or embed directly inside desktop/mobile apps). |
 | **n8n** | **Visual & connector maturity:** hundreds of turnkey SaaS integrations, polished drag-and-drop canvas, large template library and community. | Separate Node.js server + database; source-available licensing limits commercial white-label embedding; arbitrary JS `Code` nodes weaken static AI-safety invariants. |
 | **Windmill** | **Developer-speed internal tooling:** fast multi-language scripts (TS/Py/Go/Bash), worker pools, auto-generated internal UIs, strong self-hosted ergonomics. | Server + Postgres architecture; arbitrary script execution prioritizes flexibility over static approval/loop invariants. |
-| **Raw `via.yaml`** | **Zero-ceremony leaf task runner:** concise declarative local/SSH CLI commands and service orchestration. | Intentionally has no DAG state machine, no `Suspension`, no human approval gates, and no cryptographic trace replay — best kept as Runrail's **leaf executor (`via.task`)**. |
+| **Raw `via.yaml`** | **Zero-ceremony leaf task runner:** concise declarative local/SSH CLI commands and service orchestration. | Intentionally has no DAG state machine, no `Suspension`, no human approval gates, and no cryptographic trace replay - best kept as Runrail's **leaf executor (`via.task`)**. |
 
 ### When NOT to Use Runrail
 * Don't use Runrail for ordinary 15-line pure application functions (overhead without value).
@@ -30,16 +30,16 @@ Runrail is not trying to replace Temporal at hyperscale or out-connector n8n on 
 > **n8n** is a server-based automation platform. **Runrail Studio** *(roadmap)* is planned as a local-first, AI-safe, multi-device automation studio where every workflow is statically verified, human-approved, and cryptographically replayable.
 
 ### Two-Layer Product Flywheel
-* **Layer 1 — Open-Source Core (`viaalink/runrail`, MIT code / CC-BY-4.0 spec):**
+* **Layer 1 - Open-Source Core (`viaalink/runrail`, MIT code / CC-BY-4.0 spec):**
   * **Shipped (pre-release):** `runrail-spec/v1 R1e`, `runrail-ts` (150/150 flow cases + 6/6 vectors, 178 tests), `@viaalink/runrail/authz`, `@viaalink/runrail/mcp`, `@viaalink/runrail/triggers`, standalone `runrail-kt` (42/150 baseline + 6/6 vectors, porting `43a`–`63b`).
-  * **In progress / planned:** `reflow-py` (in progress, not yet conformant), `runrail-go` (planned — not yet implemented).
-* **Layer 2 — Runrail Studio (Roadmap, Viaalink Suite):** Visual drag-and-drop DAG editor running `runrail-ts` in the browser, time-travel trace replay viewer, visual `mcp.json` connector browser, authenticated mobile approvals, and zero-open-port **NATS mesh** execution.
+  * **In progress / planned:** `reflow-py` (in progress, not yet conformant), `runrail-go` (planned - not yet implemented).
+* **Layer 2 - Runrail Studio (Roadmap, Viaalink Suite):** Visual drag-and-drop DAG editor running `runrail-ts` in the browser, time-travel trace replay viewer, visual `mcp.json` connector browser, authenticated mobile approvals, and zero-open-port **NATS mesh** execution.
 
 ---
 
 ## 3. Staged Validation & Release Plan
 
-1. **Stage 0 (Current — Private Review & Pre-Freeze Hardening):** Complete RFC A–M (`ADR-0001`–`ADR-0007`) and pre-freeze security hardening (`R1b`–`R1e`), verify 150 flow conformance cases + 6 JSON digest vectors + programmatic JCS `-0` + security/ADR/MCP/trigger suites (`178 tests`) via `just review-bundle`, and keep internal production playbooks strictly in their respective private service repositories.
-2. **Stage 1 (First-Party Ops Proof — In Progress in SPATIA):** Run SPATIA's active-response playbooks via `@viaalink/runrail` (`runrail.ts` + 8 integration tests passing) and benchmark real LLM flow authoring & self-repair before freezing public `v1.0`.
+1. **Stage 0 (Current - Private Review & Pre-Freeze Hardening):** Complete RFC A–M (`ADR-0001`–`ADR-0007`) and pre-freeze security hardening (`R1b`–`R1e`), verify 150 flow conformance cases + 6 JSON digest vectors + programmatic JCS `-0` + security/ADR/MCP/trigger suites (`178 tests`) via `just review-bundle`, and keep internal production playbooks strictly in their respective private service repositories.
+2. **Stage 1 (First-Party Ops Proof - In Progress in SPATIA):** Run SPATIA's active-response playbooks via `@viaalink/runrail` (`runrail.ts` + 8 integration tests passing) and benchmark real LLM flow authoring & self-repair before freezing public `v1.0`.
 3. **Stage 2 (Kotlin & Android Parity):** Port `43a`–`63b`, `15c`, and `59e` into standalone `com.viaalink.runrail` (`runrail-kt` → 150/150), migrate the Android app's in-tree `Trace.kt` from `fnv1a64:` onto conformant `com.viaalink.runrail` (`sha256:`, `Host.trust`, `placement`/`shortfalls`/`locks`, secret redaction/re-binding), and wire `via` CLI.
 4. **Stage 3 (Public `v1.0` Launch & Runrail Studio):** Publish `viaalink/runrail` publicly with public CI conformance register, build **Runrail Studio**, and evaluate `runrail-go` for lightweight edge sensors.

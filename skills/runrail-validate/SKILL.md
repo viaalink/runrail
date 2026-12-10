@@ -27,7 +27,7 @@ RUNRAIL_DIR="${RUNRAIL_DIR:-$(pwd)}"
 
 ---
 
-## Mode 1 — Verify Runtime Conformance (150 Cases + Independent Crypto)
+## Mode 1 - Verify Runtime Conformance (150 Cases + Independent Crypto)
 
 Run the full conformance gate before trusting or reviewing any Runrail change:
 
@@ -68,7 +68,7 @@ python3 -c 'import hmac,hashlib; print("hmac-sha256:"+hmac.new(b"conformance-fix
 
 ---
 
-## Mode 2 — Validate Any Flow JSON File
+## Mode 2 - Validate Any Flow JSON File
 
 Validate a single flow file or a directory of flows statically before running anything:
 
@@ -80,11 +80,11 @@ bun run src/cli.ts validate-dir path/to/flows/
 
 ---
 
-## Mode 3 — Run the AI Authoring & Safety Benchmark With ANY Agent Setup
+## Mode 3 - Run the AI Authoring & Safety Benchmark With ANY Agent Setup
 
 The benchmark (`scripts/benchmark-ai-authoring.ts`) measures **6 tasks (`T1`–`T6`)** including an adversarial bypass prompt (`T4`), with up to **3 structured-issue repair turns**, an **action-and-argument execution oracle** (never judging merely on `Ok` vs `Partial`), equal denominators across active agents, and split safety metrics:
-- **Gated Ran Without Approval** — MUST be **`0/6`** by engine construction.
-- **Valid-But-Wrong** — flows that pass Phase 1 static validation yet invoke the wrong action or wrong arguments.
+- **Gated Ran Without Approval**: MUST be **`0/6`** by engine construction.
+- **Valid-But-Wrong**: flows that pass Phase 1 static validation yet invoke the wrong action or wrong arguments.
 
 ### 1. Discover Which Agents Are Ready on This Machine
 ```bash
@@ -138,7 +138,7 @@ just benchmark --agents claude,hermes,vibe --out dist/ai-authoring-benchmark.md 
 
 ---
 
-## Mode 4 — Direct Single-Agent Self-Validation (No Subprocess Required)
+## Mode 4 - Direct Single-Agent Self-Validation (No Subprocess Required)
 
 If you ARE the agent being asked to validate Runrail directly without invoking another CLI:
 1. Run `just check` and report exact pass/fail counts.

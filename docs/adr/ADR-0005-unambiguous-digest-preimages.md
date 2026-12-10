@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0005: Unambiguous `documentDigest` Preimages (RFC I)
 
-- **Status:** Accepted — implemented in `runrail-ts 1.0.0-alpha.2` (`runrail-spec/v1 R1`)
+- **Status:** Accepted - implemented in `runrail-ts 1.0.0-alpha.2` (`runrail-spec/v1 R1`)
 - **Date:** 2026-12-02
 - **Affects:** `spec/v1/CANONICALIZATION.md` §2, `spec/v1/flow.schema.json`, `spec/v1/protocols.schema.json`, `spec/v1/SEMANTICS.md` §2.6, `spec/v1/conformance/suite.json` (`51a`–`51e`), `src/validate.ts`, `src/digest.ts`
 - **Digest impact:** **Yes, narrow.** Only flows that declare `deliver[].because` get a new `documentDigest`. All other flows keep byte-identical digests (cases `44d`, `51c` and the `documentDigestExclusionVector` must stay green unchanged).

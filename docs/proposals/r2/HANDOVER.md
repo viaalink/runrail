@@ -25,7 +25,7 @@ Not adoption. Two things:
 | `ADR-0010` | Flow release approval: only approved digests run | Core hook + host profile | No | `ADR-0011` for the summary it records |
 | `ADR-0011` | Rule-generated flow summary and change summary | Core (pure) | No | Catalogue (`ADR-0008`) |
 | `ADR-0012` | Regression by replay against an edited flow | Core (pure) | No | Stored flow per released digest (`ADR-0010`) |
-| `ADR-0013` | Run budgets | Core + host profile | No | — |
+| `ADR-0013` | Run budgets | Core + host profile | No | - |
 | `ADR-0014` | Tenant scoping of grants, channels, secrets, catalogues, suspensions | Core + host profile | No | `ADR-0010` for digest-bound grants |
 | `ADR-0015` | Personal data in traces: classes, value store, retention, erasure | Core + host profile | No | Trace chain & taint (`ADR-0006`, **shipped**) |
 
@@ -33,14 +33,14 @@ None of the eight changes `documentDigest`. They can all land after the R1b free
 
 ## Suggested order
 
-1. **`ADR-0008`** — small, moves a runtime failure to Phase 1, and fixes the interface the AI works against.
-2. **`ADR-0013`** — small, closes the cost gap, independent of the rest.
-3. **`ADR-0011`** — pure functions with test vectors; needed by `ADR-0010`.
-4. **`ADR-0010`** — the main control for AI-edited flows.
-5. **`ADR-0014`** — required before a second customer shares a host.
-6. **`ADR-0012`** — builds on `ADR-0010`'s stored flows.
-7. **`ADR-0015`** — largest; builds on the shipped `ADR-0006` trace chain and taint model.
-8. **`ADR-0009`** — expands the shipped AuthZEN adapter (`src/authz/index.ts`) with MCP enterprise authorization.
+1. **`ADR-0008`**: small, moves a runtime failure to Phase 1, and fixes the interface the AI works against.
+2. **`ADR-0013`**: small, closes the cost gap, independent of the rest.
+3. **`ADR-0011`**: pure functions with test vectors; needed by `ADR-0010`.
+4. **`ADR-0010`**: the main control for AI-edited flows.
+5. **`ADR-0014`**: required before a second customer shares a host.
+6. **`ADR-0012`**: builds on `ADR-0010`'s stored flows.
+7. **`ADR-0015`**: largest; builds on the shipped `ADR-0006` trace chain and taint model.
+8. **`ADR-0009`**: expands the shipped AuthZEN adapter (`src/authz/index.ts`) with MCP enterprise authorization.
 
 ## Prerequisites from R1 / R1b (Now Shipped)
 
@@ -48,11 +48,11 @@ None of the eight changes `documentDigest`. They can all land after the R1b free
 - **Trace chain and taint (`ADR-0006` / RFC J):** **Shipped** (`eventDigest`, `traceDigest`, `tainted: true`, offline replay with separate `recomputed`, `consistent`, `unverifiable`, and `mismatched` counts; external `sha256sum` verified on `52a`).
 - **Authorization hooks & approver identity (`ADR-0007` / RFC K):** **Shipped** (`authorizeResume`, `authorizeCall`, mandatory `subject`, `createAuthzenAuthorizer` fail-closed adapter).
 - **`Suspension.gates` (`ADR-0007` / RFC L) & executor identity (`RFC M`):** **Shipped**, including evaluated `config` when inputs are pinned (`dynamic: false`).
-- **`R1b` & `R1c` Security Hardening (`56a`–`63b`):** **Shipped** — mandatory suspension authentication (`suspension_unauthenticated`), single-use `Suspension.suspensionId` + atomic `consumeSuspension` (`suspension_consume_required`, `suspension_already_used`, `suspension_consume_failed`), fail-fast configuration check on first run, static + runtime non-idempotent gated retry ban (`retry_on_gated_action` + `maxAttempts = 1`), and machine-readable `ValidationIssue.pattern` sourced from `flow.schema.json`.
+- **`R1b` & `R1c` Security Hardening (`56a`–`63b`):** **Shipped**: mandatory suspension authentication (`suspension_unauthenticated`), single-use `Suspension.suspensionId` + atomic `consumeSuspension` (`suspension_consume_required`, `suspension_already_used`, `suspension_consume_failed`), fail-fast configuration check on first run, static + runtime non-idempotent gated retry ban (`retry_on_gated_action` + `maxAttempts = 1`), and machine-readable `ValidationIssue.pattern` sourced from `flow.schema.json`.
 
 ## New document to create in R2
 
-`spec/v1/HOST-PROFILE.md` — "Managed host profile". It collects the MUST rules for hosts that let customers or AI author flows (from `ADR-0010` §3, `ADR-0013` §5, `ADR-0014` §5, `ADR-0015` §5). Reason: it keeps the core spec small. An embedded single-owner use (your own apps) conforms to the core; a multi-customer platform conforms to core + profile. Give the profile its own section in `suite.json` (`profileCases`) so the 136 core cases stay the conformance gate.
+`spec/v1/HOST-PROFILE.md`: "Managed host profile". It collects the MUST rules for hosts that let customers or AI author flows (from `ADR-0010` §3, `ADR-0013` §5, `ADR-0014` §5, `ADR-0015` §5). Reason: it keeps the core spec small. An embedded single-owner use (your own apps) conforms to the core; a multi-customer platform conforms to core + profile. Give the profile its own section in `suite.json` (`profileCases`) so the 136 core cases stay the conformance gate.
 
 ## New surface, in one place
 

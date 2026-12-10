@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0007: Authorization Hooks, Approval Binding (`gates`) & Approver / Executor Identity (RFC K, L, M)
 
-- **Status:** Accepted — implemented in `runrail-ts 1.0.0-alpha.2` (`runrail-spec/v1 R1`)
+- **Status:** Accepted - implemented in `runrail-ts 1.0.0-alpha.2` (`runrail-spec/v1 R1`)
 - **Date:** 2026-12-02
 - **Affects:** `spec/v1/SEMANTICS.md` §2.8 (+ new §8), `spec/v1/suspension.schema.json`, `spec/v1/trace.schema.json`, `spec/v1/protocols.schema.json`, `spec/v1/conformance/suite.json` (new `53a`–`55b`, to be written), `src/engine.ts`, new subpath `@viaalink/runrail/authz`
 - **Digest impact:** None.
@@ -21,7 +21,7 @@ The engine must stay zero-dependency and replay must never call an external serv
 
 ## Decision
 
-### RFC K — Authorization hooks (interfaces only)
+### RFC K - Authorization hooks (interfaces only)
 
 Two optional functions on `RunOptions`. The request and response follow the OpenID AuthZEN shape so any policy engine can sit behind them.
 
@@ -49,7 +49,7 @@ authorizeCall?:   (req: AuthzRequest) => Promise<AuthzDecision>;
 4. **Normative host requirement (replaces the "MUST bind to an authenticated human channel" sentence in §2.8):** a deployment that claims human-in-the-loop enforcement MUST supply `authorizeResume`, MUST derive `subject` from an authenticated session and not from the answer payload, and MUST NOT expose `resume` to the supervised agent. A trace whose gated await has no `approver` MUST be treated as "approver unknown".
 5. Adapters (Cedar, OPA, Cerbos, a NATS capability-token check) live in `@viaalink/runrail/authz/*` and are not part of the core package's dependency graph.
 
-### RFC L — `Suspension.gates`: what you approve is what runs
+### RFC L - `Suspension.gates`: what you approve is what runs
 
 When the suspended `await` feeds at least one `ownerAnswer: true` port, the `Suspension` MUST contain `gates`, one entry per gated consumer:
 
@@ -65,7 +65,7 @@ When the suspended `await` feeds at least one `ownerAnswer: true` port, the `Sus
 - Hosts MUST render `gates` in the approval UI in addition to the author-selected `context`, and MUST flag `dynamic: true` entries as "final parameters not yet known".
 - `gates` is passed to `authorizeResume` as `context.gates`, so policy can refuse approvals of dynamic gates.
 
-### RFC M — Executor and model identity
+### RFC M - Executor and model identity
 
 - `ExecutorDescriptor.version?: string` (free-form, for example a package version or git sha).
 - `TraceEvent.executor?: { version?: string; digest?: Digest; model?: string }`. The engine copies `version` from the descriptor; an executor may return `digest` and `model` through its result metadata.

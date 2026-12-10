@@ -1,7 +1,7 @@
 {
   "name": "@viaalink/runrail",
   "version": "1.0.0-alpha.2",
-  "description": "Runrail v1 — Deterministic, fail-closed workflow IR, static verifier, and offline-replayable audit engine with canonical spec, conformance suite, AuthZEN hooks, and typed tool bridges.",
+  "description": "Runrail v1 - Deterministic, fail-closed workflow IR, static verifier, and offline-replayable audit engine with canonical spec, conformance suite, AuthZEN hooks, and typed tool bridges.",
   "license": "MIT",
   "repository": {
     "type": "git",

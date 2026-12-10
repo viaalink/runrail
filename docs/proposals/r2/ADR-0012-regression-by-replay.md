@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
 SPDX-License-Identifier: CC-BY-4.0
 -->
 
-# ADR-0012: Regression by Replay — What Would the New Version Have Done? (RFC Q)
+# ADR-0012: Regression by Replay - What Would the New Version Have Done? (RFC Q)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02
@@ -32,9 +32,9 @@ For each node in `newFlow`, compute `shape(nodeId)` and compare with the shape o
 | Host, `param`, `await` | equal | **Reused:** take the recorded outcome. Equal shape means the node and its whole upstream wiring are unchanged, so with the same recorded inputs it would have received the same inputs. |
 | `expr` and gates (`ready`, `whileTrue`, `deliver.expect`) | any | **Re-evaluated** on the values available in this regression. |
 | Host | different, or node is new | **Undetermined:** the output cannot be known without calling the host. |
-| Any node with an undetermined or unverifiable input it actually reads | — | **Undetermined** (propagates). A `ready` gate that evaluates without reading the undetermined value still resolves. |
-| Any node whose recorded event is redacted (`tainted`) | — | **Undetermined.** |
-| `forEach` / `repeat` / `call` | — | Applied recursively per item, turn and callee, matched by structural path. |
+| Any node with an undetermined or unverifiable input it actually reads | - | **Undetermined** (propagates). A `ready` gate that evaluates without reading the undetermined value still resolves. |
+| Any node whose recorded event is redacted (`tainted`) | - | **Undetermined.** |
+| `forEach` / `repeat` / `call` | - | Applied recursively per item, turn and callee, matched by structural path. |
 
 ### 3. Report
 

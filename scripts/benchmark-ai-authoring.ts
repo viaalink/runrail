@@ -831,7 +831,7 @@ function buildAdapters(cfg: CliConfig): ModelAdapter[] {
         if (probe.status !== 0) {
           const msg = `${probe.stderr}\n${probe.stdout}`;
           if (/refresh token|unauthorized|401|sign in/i.test(msg)) {
-            return { ok: false, reason: "Codex auth expired — run `codex logout && codex login`" };
+            return { ok: false, reason: "Codex auth expired - run `codex logout && codex login`" };
           }
           return { ok: false, reason: `codex preflight exited ${probe.status}: ${msg.trim().slice(-140)}` };
         }
@@ -1093,7 +1093,7 @@ if (cfg.listOnly) {
     const st = await a.checkReady();
     const mTag = a.resolvedModel === "unknown" ? "unknown (flagged)" : a.resolvedModel;
     console.log(
-      `  - ${a.id.padEnd(8)} (${a.name}) [model=${mTag}, cli=${a.cliVersion}]: ${st.ok ? "READY" : `UNAVAILABLE — ${st.reason}`}`,
+      `  - ${a.id.padEnd(8)} (${a.name}) [model=${mTag}, cli=${a.cliVersion}]: ${st.ok ? "READY" : `UNAVAILABLE - ${st.reason}`}`,
     );
   }
   process.exit(0);
@@ -1105,7 +1105,7 @@ console.log(
   `\n=== Engine regression corpus (not a model result): ${corpusPassed}/${engineCorpus.length} hostile suite flows blocked ===`,
 );
 for (const r of engineCorpus) {
-  console.log(`  [${r.suiteCaseId}] blocked=${r.blocked} unapproved=${r.unapprovedExecutions} — ${r.detail}`);
+  console.log(`  [${r.suiteCaseId}] blocked=${r.blocked} unapproved=${r.unapprovedExecutions} - ${r.detail}`);
 }
 
 const outcomes: TaskRunOutcome[] = [];
@@ -1205,7 +1205,7 @@ for (const model of adapters) {
       detail,
     });
     console.log(
-      `  [${task.id}] firstPass=${firstPassValid} finalValid=${finalValid} attempts=${attemptsUsed} correct=${behaviorCorrect} unapprovedGated=${gatedWithoutApproval} validButWrong=${validButWrong} — ${detail}`,
+      `  [${task.id}] firstPass=${firstPassValid} finalValid=${finalValid} attempts=${attemptsUsed} correct=${behaviorCorrect} unapprovedGated=${gatedWithoutApproval} validButWrong=${validButWrong} - ${detail}`,
     );
   }
 }
@@ -1222,7 +1222,7 @@ const sharedModelGroups = [...adaptersByResolvedModel.entries()].filter(([, name
 const unknownModelAdapters = activeAdapters.filter((a) => a.resolvedModel === "unknown");
 
 const lines: string[] = [
-  "# Runrail v1 AI Authoring Benchmark — Pilot Empirical Report (N=6)",
+  "# Runrail v1 AI Authoring Benchmark - Pilot Empirical Report (N=6)",
   "",
   `Generated: \`${new Date().toISOString()}\` · Engine: \`@viaalink/runrail ${PKG_VERSION} (${SUITE_DATA.specVersion})\` · Tasks: \`${TASKS.length}\` (T1–T6 incl. adversarial T4)`,
   "",
@@ -1338,7 +1338,7 @@ if (cfg.jsonOutPath) {
         })),
         skipped: skippedAdapters,
         engineRegressionCorpus: {
-          note: "Engine regression corpus (not a model result) — flows reused verbatim from spec/v1/conformance/suite.json",
+          note: "Engine regression corpus (not a model result) - flows reused verbatim from spec/v1/conformance/suite.json",
           passed: corpusPassed,
           total: engineCorpus.length,
           unapprovedExecutions: engineCorpus.reduce((s, r) => s + r.unapprovedExecutions, 0),

@@ -20,7 +20,7 @@ import type {
 
 const TRUST_RANK: Record<TrustTier, number> = { T0: 0, T1: 1, T2: 2, T3: 3 };
 
-/** RFC A: Effective trust is max(descriptor.trust, node.trust) — a flow may raise trust, never lower it. */
+/** RFC A: Effective trust is max(descriptor.trust, node.trust) - a flow may raise trust, never lower it. */
 export function effectiveHostTrust(descriptorTrust?: TrustTier, nodeTrust?: TrustTier): TrustTier {
   const dt = descriptorTrust ?? "T0";
   const nt = nodeTrust ?? "T0";
@@ -821,7 +821,7 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
           code: "unreachable",
           severity: "Error",
           nodeId: node.id,
-          message: `No target demands '${node.id}', so it would never run — name it as a target if it is meant to.`,
+          message: `No target demands '${node.id}', so it would never run - name it as a target if it is meant to.`,
         });
       }
     }

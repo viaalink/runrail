@@ -72,7 +72,7 @@ const server = Bun.serve({
 <meta charset="utf-8" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>${safeRel} — viaalink/runrail</title>
+<title>${safeRel} - viaalink/runrail</title>
 <style>
   :root { color-scheme: light dark; }
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; line-height: 1.6; max-width: 920px; margin: 0 auto; padding: 28px 24px 64px; background: #0d1117; color: #e6edf3; }

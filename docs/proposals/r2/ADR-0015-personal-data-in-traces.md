@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
 SPDX-License-Identifier: CC-BY-4.0
 -->
 
-# ADR-0015: Personal Data in Traces — Classification, Minimisation, Retention & Erasure (RFC T)
+# ADR-0015: Personal Data in Traces - Classification, Minimisation, Retention & Erasure (RFC T)
 
 - **Status:** Proposed
 - **Date:** 2026-12-02

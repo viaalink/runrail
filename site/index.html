@@ -8,7 +8,7 @@ SPDX-License-Identifier: MIT
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Runrail — Workflows met statische menselijke goedkeuringspoorten</title>
+<title>Runrail - Workflows met statische menselijke goedkeuringspoorten</title>
 <meta name="description" content="Runrail is een compacte, afhankelijkheidsvrije JSON-workflowengine die veiligheids- en akkoordregels statisch controleert vóór uitvoering en elke run vastlegt in een SHA-256 replaybare trace." />
 <style>
 @font-face { font-family: "Space Grotesk"; font-weight: 500 700; font-display: swap; src: url("/assets/fonts/space-grotesk.woff2") format("woff2"); }
@@ -529,7 +529,7 @@ button.term-tip:focus-visible {
       <div class="eyebrow" data-i18n="hero_eyebrow">Open workflow-specificatie · JSON DAG-engine · Zero dependencies</div>
       <h1 data-i18n="hero_title">Workflows met statische menselijke goedkeuringspoorten.</h1>
       <p class="lead" data-i18n="hero_lead">
-        Runrail is een compacte, afhankelijkheidsvrije bibliotheek die workflows uitvoert die als gewone JSON (een DAG) zijn geschreven — zonder aparte server of database. Via statische validatie geldt de trust-vloer van de executor (<code>max(descriptor.trust, node.trust)</code>): een ownerAnswer-poort kan binnen de flow nooit door AI-uitvoer worden vervalst, zolang de host-app <code>resume(answer)</code> aan een geauthenticeerd menselijk kanaal bindt. Elke run levert een SHA-256 Trace op voor offline deterministische replay.
+        Runrail is een compacte, afhankelijkheidsvrije bibliotheek die workflows uitvoert die als gewone JSON (een DAG) zijn geschreven - zonder aparte server of database. Via statische validatie geldt de trust-vloer van de executor (<code>max(descriptor.trust, node.trust)</code>): een ownerAnswer-poort kan binnen de flow nooit door AI-uitvoer worden vervalst, zolang de host-app <code>resume(answer)</code> aan een geauthenticeerd menselijk kanaal bindt. Elke run levert een SHA-256 Trace op voor offline deterministische replay.
       </p>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
@@ -730,28 +730,28 @@ const result = await runFlow(flow, {
         <tbody>
           <tr>
             <td><strong data-i18n="r1_q">Welke versie van de flow draaide?</strong></td>
-            <td data-i18n="r1_old"><span class="no">Onbekend</span> — code of canvas is later aangepast zonder semantische hash.</td>
-            <td data-i18n="r1_new"><span class="yes">Aantoonbaar</span> — elke run stempelt een SHA-256 documentDigest (via RFC 8785 JCS) over de exacte flow-definitie.</td>
+            <td data-i18n="r1_old"><span class="no">Onbekend</span> - code of canvas is later aangepast zonder semantische hash.</td>
+            <td data-i18n="r1_new"><span class="yes">Aantoonbaar</span> - elke run stempelt een SHA-256 documentDigest (via RFC 8785 JCS) over de exacte flow-definitie.</td>
           </tr>
           <tr>
             <td><strong data-i18n="r2_q">Kan een niet-vertrouwde aanroeper akkoord vervalsen?</strong></td>
-            <td data-i18n="r2_old"><span class="no">Ja, bij injectie of foutieve code</span> — een script, webhook of modeluitvoer kan <code>approved: true</code> invullen.</td>
-            <td data-i18n="r2_new"><span class="yes">Geblokkeerd vóór uitvoering</span> — effectieve trust = <code>max(descriptor.trust, node.trust)</code>; een ownerAnswer-invoer mag uitsluitend vanaf een echt <code>await</code>-knooppunt komen (anders decision_not_an_answer). De host-app houdt het <code>resume(answer)</code>-kanaal op een geauthenticeerd menselijk kanaal.</td>
+            <td data-i18n="r2_old"><span class="no">Ja, bij injectie of foutieve code</span> - een script, webhook of modeluitvoer kan <code>approved: true</code> invullen.</td>
+            <td data-i18n="r2_new"><span class="yes">Geblokkeerd vóór uitvoering</span> - effectieve trust = <code>max(descriptor.trust, node.trust)</code>; een ownerAnswer-invoer mag uitsluitend vanaf een echt <code>await</code>-knooppunt komen (anders decision_not_an_answer). De host-app houdt het <code>resume(answer)</code>-kanaal op een geauthenticeerd menselijk kanaal.</td>
           </tr>
           <tr>
             <td><strong data-i18n="r3_q">Waarom is stap 4 overgeslagen?</strong></td>
-            <td data-i18n="r3_old"><span class="no">Gissen</span> — zoeken in tekstregels en hopen dat niets stil <code>null</code> teruggaf.</td>
-            <td data-i18n="r3_new"><span class="yes">Expliciet getypeerd</span> — elke stap krijgt een vaste reden zoals PredicateFalse of UpstreamSkipped.</td>
+            <td data-i18n="r3_old"><span class="no">Gissen</span> - zoeken in tekstregels en hopen dat niets stil <code>null</code> teruggaf.</td>
+            <td data-i18n="r3_new"><span class="yes">Expliciet getypeerd</span> - elke stap krijgt een vaste reden zoals PredicateFalse of UpstreamSkipped.</td>
           </tr>
           <tr>
             <td><strong data-i18n="r4_q">Zijn er stilletjes items verdwenen?</strong></td>
-            <td data-i18n="r4_old"><span class="no">Onzichtbaar</span> — fouten in een lus vallen vaak weg zonder telling.</td>
-            <td data-i18n="r4_new"><span class="yes">Dubbele boekhouding</span> — op run-niveau geldt entered == left + dropped voor top-level knooppunten, en per hop signaleert <code>accountedIn − accountedOut − accountedDropped</code> elk onverklaard verlies richting deliver-eindcontracten.</td>
+            <td data-i18n="r4_old"><span class="no">Onzichtbaar</span> - fouten in een lus vallen vaak weg zonder telling.</td>
+            <td data-i18n="r4_new"><span class="yes">Dubbele boekhouding</span> - op run-niveau geldt entered == left + dropped voor top-level knooppunten, en per hop signaleert <code>accountedIn − accountedOut − accountedDropped</code> elk onverklaard verlies richting deliver-eindcontracten.</td>
           </tr>
           <tr>
             <td><strong data-i18n="r5_q">Kunnen we een run offline nabootsen?</strong></td>
-            <td data-i18n="r5_old"><span class="no">Alleen live opnieuw draaien</span> — met risico op dubbele acties.</td>
-            <td data-i18n="r5_new"><span class="yes">Deterministische replay</span> — herhaal de hele beslissingslogica offline vanuit de opgeslagen Trace en vergelijk de Merkle-hash.</td>
+            <td data-i18n="r5_old"><span class="no">Alleen live opnieuw draaien</span> - met risico op dubbele acties.</td>
+            <td data-i18n="r5_new"><span class="yes">Deterministische replay</span> - herhaal de hele beslissingslogica offline vanuit de opgeslagen Trace en vergelijk de Merkle-hash.</td>
           </tr>
         </tbody>
       </table>
@@ -792,7 +792,7 @@ const result = await runFlow(flow, {
     <div class="eyebrow" data-i18n="pr_eyebrow">Compact ontwerp · 7 node-primitieven + deliver &amp; MCP</div>
     <h2 data-i18n="pr_title">Bouwstenen &amp; MCP-koppeling</h2>
     <p class="lead" data-i18n="pr_lead">
-      Elke Runrail-workflow gebruikt 7 vaste JSON node-primitieven (<code>host</code>, <code>expr</code>, <code>param</code>, <code>await</code>, <code>forEach</code>, <code>repeat</code>, <code>call</code>) zonder willekeurige script-evaluatie. Externe tools — inclusief elke MCP-server — koppelen via een getypeerde PortSpec.
+      Elke Runrail-workflow gebruikt 7 vaste JSON node-primitieven (<code>host</code>, <code>expr</code>, <code>param</code>, <code>await</code>, <code>forEach</code>, <code>repeat</code>, <code>call</code>) zonder willekeurige script-evaluatie. Externe tools - inclusief elke MCP-server - koppelen via een getypeerde PortSpec.
     </p>
 
     <div class="grid-3">
@@ -809,7 +809,7 @@ const result = await runFlow(flow, {
       <div class="mini-card">
         <span class="pill danger" style="margin-bottom:8px;">await · Suspension</span>
         <h3 data-i18n="pr3_t">Pauzeren zonder geheugenverlies</h3>
-        <p data-i18n="pr3_d">Een wachtende run wordt opgeslagen als compacte Suspension met minimale pins en de documentDigest (inclusief <code>|secrets:</code>) — je proces mag gewoon herstarten.</p>
+        <p data-i18n="pr3_d">Een wachtende run wordt opgeslagen als compacte Suspension met minimale pins en de documentDigest (inclusief <code>|secrets:</code>) - je proces mag gewoon herstarten.</p>
       </div>
       <div class="mini-card">
         <span class="pill" style="margin-bottom:8px;">forEach / repeat</span>
@@ -856,7 +856,7 @@ const result = await runFlow(flow, {
       </div>
       <div class="mini-card">
         <h3 data-i18n="sp3_t">Open licenties &amp; bestuur</h3>
-        <p data-i18n="sp3_d">Code onder MIT, specificatie onder CC-BY-4.0 — volledig inbedbaar in zowel open-source als commerciële software.</p>
+        <p data-i18n="sp3_d">Code onder MIT, specificatie onder CC-BY-4.0 - volledig inbedbaar in zowel open-source als commerciële software.</p>
         <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
           <a class="btn" href="/readme?file=GOVERNANCE.md">GOVERNANCE.md</a>
           <a class="btn" href="/readme?file=README.md">README.md</a>
@@ -874,7 +874,7 @@ const result = await runFlow(flow, {
 // ─── 1. Bilingual Copy (NL + EN) ─────────────────────────────────────────────
 const I18N = {
   nl: {
-    doc_title: "Runrail — Workflows met statische menselijke goedkeuringspoorten",
+    doc_title: "Runrail - Workflows met statische menselijke goedkeuringspoorten",
     nav_what: "Wat is het",
     nav_demo: "Demo",
     nav_quick: "Snel starten",
@@ -931,20 +931,20 @@ const I18N = {
     t_old: "Imperatieve scripts / losse logs",
     t_new: "Met Runrail (runrail-spec/v1)",
     r1_q: "Welke versie van de flow draaide?",
-    r1_old: '<span class="no">Onbekend</span> — code of canvas is later aangepast zonder semantische hash.',
-    r1_new: '<span class="yes">Aantoonbaar</span> — elke run stempelt een SHA-256 documentDigest (via RFC 8785 JCS) over de exacte flow-definitie.',
+    r1_old: '<span class="no">Onbekend</span> - code of canvas is later aangepast zonder semantische hash.',
+    r1_new: '<span class="yes">Aantoonbaar</span> - elke run stempelt een SHA-256 documentDigest (via RFC 8785 JCS) over de exacte flow-definitie.',
     r2_q: "Kan een niet-vertrouwde aanroeper akkoord vervalsen?",
-    r2_old: '<span class="no">Ja, bij injectie of foutieve code</span> — een script, webhook of modeluitvoer kan <code>approved: true</code> invullen.',
-    r2_new: '<span class="yes">Geblokkeerd vóór uitvoering</span> — effectieve trust = <code>max(descriptor.trust, node.trust)</code>; een ownerAnswer-invoer mag uitsluitend vanaf een echt <code>await</code>-knooppunt komen (anders decision_not_an_answer). De host-app houdt <code>resume(answer)</code> op een geauthenticeerd menselijk kanaal.',
+    r2_old: '<span class="no">Ja, bij injectie of foutieve code</span> - een script, webhook of modeluitvoer kan <code>approved: true</code> invullen.',
+    r2_new: '<span class="yes">Geblokkeerd vóór uitvoering</span> - effectieve trust = <code>max(descriptor.trust, node.trust)</code>; een ownerAnswer-invoer mag uitsluitend vanaf een echt <code>await</code>-knooppunt komen (anders decision_not_an_answer). De host-app houdt <code>resume(answer)</code> op een geauthenticeerd menselijk kanaal.',
     r3_q: "Waarom is stap 4 overgeslagen?",
-    r3_old: '<span class="no">Gissen</span> — zoeken in tekstregels en hopen dat niets stil <code>null</code> teruggaf.',
-    r3_new: '<span class="yes">Expliciet getypeerd</span> — elke stap krijgt een vaste reden zoals PredicateFalse of UpstreamSkipped.',
+    r3_old: '<span class="no">Gissen</span> - zoeken in tekstregels en hopen dat niets stil <code>null</code> teruggaf.',
+    r3_new: '<span class="yes">Expliciet getypeerd</span> - elke stap krijgt een vaste reden zoals PredicateFalse of UpstreamSkipped.',
     r4_q: "Zijn er stilletjes items verdwenen?",
-    r4_old: '<span class="no">Onzichtbaar</span> — fouten in een lus vallen vaak weg zonder telling.',
-    r4_new: '<span class="yes">Dubbele boekhouding</span> — op run-niveau geldt entered == left + dropped voor top-level knooppunten, en per hop signaleert <code>accountedIn − accountedOut − accountedDropped</code> elk onverklaard verlies richting deliver-eindcontracten.',
+    r4_old: '<span class="no">Onzichtbaar</span> - fouten in een lus vallen vaak weg zonder telling.',
+    r4_new: '<span class="yes">Dubbele boekhouding</span> - op run-niveau geldt entered == left + dropped voor top-level knooppunten, en per hop signaleert <code>accountedIn − accountedOut − accountedDropped</code> elk onverklaard verlies richting deliver-eindcontracten.',
     r5_q: "Kunnen we een run offline nabootsen?",
-    r5_old: '<span class="no">Alleen live opnieuw draaien</span> — met risico op dubbele acties.',
-    r5_new: '<span class="yes">Deterministische replay</span> — herhaal de beslissingslogica offline vanuit de opgeslagen Trace en vergelijk de per-output SHA-256 hashes en <code>outputsDigest</code>.',
+    r5_old: '<span class="no">Alleen live opnieuw draaien</span> - met risico op dubbele acties.',
+    r5_new: '<span class="yes">Deterministische replay</span> - herhaal de beslissingslogica offline vanuit de opgeslagen Trace en vergelijk de per-output SHA-256 hashes en <code>outputsDigest</code>.',
     c_tool: "Tool / aanpak", c_best: "Sterk in", c_diff: "Verschil met Runrail",
     c_n8n_best: "Visuele SaaS-koppelingen en honderden kant-en-klare integraties met eigen server.",
     c_n8n_diff: "Draait als aparte server en valideert goedkeuringspaden niet statisch vóór uitvoering; geen offline SHA-256 replay.",
@@ -955,13 +955,13 @@ const I18N = {
     pr_eyebrow: "Compact ontwerp · 7 node-primitieven + deliver & MCP",
     pr_title: "Bouwstenen & MCP-koppeling",
     pr_lead:
-      "Elke Runrail-workflow gebruikt 7 vaste JSON node-primitieven (<code>host</code>, <code>expr</code>, <code>param</code>, <code>await</code>, <code>forEach</code>, <code>repeat</code>, <code>call</code>) zonder willekeurige script-evaluatie. Externe tools — inclusief elke MCP-server — koppelen via een getypeerde PortSpec.",
+      "Elke Runrail-workflow gebruikt 7 vaste JSON node-primitieven (<code>host</code>, <code>expr</code>, <code>param</code>, <code>await</code>, <code>forEach</code>, <code>repeat</code>, <code>call</code>) zonder willekeurige script-evaluatie. Externe tools - inclusief elke MCP-server - koppelen via een getypeerde PortSpec.",
     pr1_t: "Alleen-lezen vs. wijzigend",
     pr1_d: "De <code>ExecutorDescriptor</code> bepaalt de trust-vloer (<code>max(descriptor.trust, node.trust)</code>): T0 voor metingen, T2 voor wijzigende acties die verplicht een ownerAnswer vragen via een getypeerde PortSpec.",
     pr2_t: "Beslisregels, parameters & subflows",
     pr2_d: "Geen <code>eval()</code>: <code>expr</code> draait deterministische JSONLogic, <code>param</code> leest getypeerde invoer (inclusief weggelakte secrets), en <code>call</code> roept gepinde subflows aan.",
     pr3_t: "Pauzeren zonder geheugenverlies",
-    pr3_d: "Een wachtende run wordt opgeslagen als compacte Suspension met minimale pins en de documentDigest (inclusief <code>|secrets:</code>) — je proces mag gewoon herstarten.",
+    pr3_d: "Een wachtende run wordt opgeslagen als compacte Suspension met minimale pins en de documentDigest (inclusief <code>|secrets:</code>) - je proces mag gewoon herstarten.",
     pr4_t: "Begrensde herhaling",
     pr4_d: "<code>repeat</code> heeft een hard maximum via <code>maxTurns</code> (standaard 10); <code>forEach</code> ondersteunt optionele <code>limit</code> en optionele <code>keyBy</code> voor deterministische resultaten per item.",
     pr5_t: "Harde eindcontracten",
@@ -977,11 +977,11 @@ const I18N = {
     sp2_t: "Gedeelde Conformance Suite",
     sp2_d: "Elke runtime in elke taal (TypeScript, Kotlin, later Go of Python) wordt geverifieerd tegen dezelfde JSON-testset.",
     sp3_t: "Open licenties & bestuur",
-    sp3_d: "Code onder MIT, specificatie onder CC-BY-4.0 — volledig inbedbaar in zowel open-source als commerciële software.",
+    sp3_d: "Code onder MIT, specificatie onder CC-BY-4.0 - volledig inbedbaar in zowel open-source als commerciële software.",
     footer_text: "Runrail (runrail-spec/v1) · Code: MIT · Specificatie: CC-BY-4.0 · Gemaakt door Viaalink",
   },
   en: {
-    doc_title: "Runrail — Workflows with static human approval gates",
+    doc_title: "Runrail - Workflows with static human approval gates",
     nav_what: "What it is",
     nav_demo: "Demo",
     nav_quick: "Quickstart",
@@ -1038,20 +1038,20 @@ const I18N = {
     t_old: "Imperative scripts / scattered text logs",
     t_new: "With Runrail (runrail-spec/v1)",
     r1_q: "Which exact workflow version ran?",
-    r1_old: '<span class="no">Unknown</span> — code or canvas changed later with no semantic hash.',
-    r1_new: '<span class="yes">Provable</span> — every run stamps a SHA-256 documentDigest (via RFC 8785 JCS) over the exact flow definition.',
+    r1_old: '<span class="no">Unknown</span> - code or canvas changed later with no semantic hash.',
+    r1_new: '<span class="yes">Provable</span> - every run stamps a SHA-256 documentDigest (via RFC 8785 JCS) over the exact flow definition.',
     r2_q: "Can an untrusted caller forge human approval?",
-    r2_old: '<span class="no">Yes, via injection or faulty code</span> — a script, webhook, or model output can pass <code>approved: true</code>.',
-    r2_new: '<span class="yes">Blocked before running</span> — effective trust = <code>max(descriptor.trust, node.trust)</code>; an ownerAnswer port can only be wired from a real <code>await</code> node (else decision_not_an_answer). The host binds <code>resume(answer)</code> to an authenticated human channel.',
+    r2_old: '<span class="no">Yes, via injection or faulty code</span> - a script, webhook, or model output can pass <code>approved: true</code>.',
+    r2_new: '<span class="yes">Blocked before running</span> - effective trust = <code>max(descriptor.trust, node.trust)</code>; an ownerAnswer port can only be wired from a real <code>await</code> node (else decision_not_an_answer). The host binds <code>resume(answer)</code> to an authenticated human channel.',
     r3_q: "Why was step 4 skipped?",
-    r3_old: '<span class="no">Guesswork</span> — grep text logs and hope nothing silently returned <code>null</code>.',
-    r3_new: '<span class="yes">Explicitly typed</span> — every skipped node carries a reason such as PredicateFalse or UpstreamSkipped.',
+    r3_old: '<span class="no">Guesswork</span> - grep text logs and hope nothing silently returned <code>null</code>.',
+    r3_new: '<span class="yes">Explicitly typed</span> - every skipped node carries a reason such as PredicateFalse or UpstreamSkipped.',
     r4_q: "Were any items silently dropped?",
-    r4_old: '<span class="no">Invisible</span> — loop errors vanish without item accounting.',
-    r4_new: '<span class="yes">Dual accounting</span> — run-level top-level nodes satisfy entered == left + dropped, while per-hop <code>accountedIn − accountedOut − accountedDropped</code> flags unaccounted loss into deliver contracts.',
+    r4_old: '<span class="no">Invisible</span> - loop errors vanish without item accounting.',
+    r4_new: '<span class="yes">Dual accounting</span> - run-level top-level nodes satisfy entered == left + dropped, while per-hop <code>accountedIn − accountedOut − accountedDropped</code> flags unaccounted loss into deliver contracts.',
     r5_q: "Can we reproduce an incident offline?",
-    r5_old: '<span class="no">Only by re-running live</span> — risking duplicate side effects.',
-    r5_new: '<span class="yes">Deterministic Replay</span> — replay the decision logic offline from the saved Trace and compare per-output SHA-256 digests and <code>outputsDigest</code>.',
+    r5_old: '<span class="no">Only by re-running live</span> - risking duplicate side effects.',
+    r5_new: '<span class="yes">Deterministic Replay</span> - replay the decision logic offline from the saved Trace and compare per-output SHA-256 digests and <code>outputsDigest</code>.',
     c_tool: "Tool / approach", c_best: "Best at", c_diff: "How Runrail differs",
     c_n8n_best: "Visual SaaS automation with hundreds of hosted connectors on its own server.",
     c_n8n_diff: "Runs as a separate server and does not statically block forged approval wiring before execution or emit offline SHA-256 replay traces.",
@@ -1062,13 +1062,13 @@ const I18N = {
     pr_eyebrow: "Small surface · 7 node primitives + deliver & MCP",
     pr_title: "Building blocks & MCP adapter",
     pr_lead:
-      "Every Runrail workflow uses 7 fixed JSON node primitives (<code>host</code>, <code>expr</code>, <code>param</code>, <code>await</code>, <code>forEach</code>, <code>repeat</code>, <code>call</code>) with no arbitrary script evaluation. External tools — including any MCP server — bind through typed PortSpec declarations.",
+      "Every Runrail workflow uses 7 fixed JSON node primitives (<code>host</code>, <code>expr</code>, <code>param</code>, <code>await</code>, <code>forEach</code>, <code>repeat</code>, <code>call</code>) with no arbitrary script evaluation. External tools - including any MCP server - bind through typed PortSpec declarations.",
     pr1_t: "Read-only vs. mutating",
     pr1_d: "Each <code>ExecutorDescriptor</code> sets the trust floor (<code>max(descriptor.trust, node.trust)</code>): T0 for read-only diagnostics, T2 for mutating actions that statically require an ownerAnswer via a typed PortSpec.",
     pr2_t: "Decision logic, params & subflows",
     pr2_d: "No <code>eval()</code>: <code>expr</code> runs deterministic JSONLogic, <code>param</code> reads typed inputs (including redacted secrets), and <code>call</code> invokes pinned subflows.",
     pr3_t: "Restart-safe pausing",
-    pr3_d: "A waiting run serializes to a compact Suspension with minimal pins and its documentDigest (including <code>|secrets:</code>) — your process can exit and resume hours later.",
+    pr3_d: "A waiting run serializes to a compact Suspension with minimal pins and its documentDigest (including <code>|secrets:</code>) - your process can exit and resume hours later.",
     pr4_t: "Bounded loops",
     pr4_d: "<code>repeat</code> enforces a hard ceiling via <code>maxTurns</code> (default 10); <code>forEach</code> supports optional <code>limit</code> and optional <code>keyBy</code> for deterministic per-item results.",
     pr5_t: "Explicit delivery contracts",
@@ -1084,7 +1084,7 @@ const I18N = {
     sp2_t: "Shared Conformance Suite",
     sp2_d: "Any runtime in any language (TypeScript, Kotlin, or future Go/Python ports) is verified against the same JSON test suite.",
     sp3_t: "Open licenses & governance",
-    sp3_d: "Code under MIT, specification under CC-BY-4.0 — embeddable in both open-source and commercial software.",
+    sp3_d: "Code under MIT, specification under CC-BY-4.0 - embeddable in both open-source and commercial software.",
     footer_text: "Runrail (runrail-spec/v1) · Code: MIT · Spec: CC-BY-4.0 · Built by Viaalink",
   },
 };
@@ -1168,8 +1168,8 @@ const GLOSSARY = [
     title: "ownerAnswer",
     category: { nl: "Veiligheid", en: "Security" },
     summary: {
-      nl: "Een speciaal gemarkeerde invoerpoort voor menselijk akkoord. De validator controleert statisch dat deze poort alléén verbonden is met een echt await-knooppunt — nooit met een AI- of code-stap.",
-      en: "A specially typed input port for human sign-off. Static validation guarantees it can only be connected to a real await node — never to an expression or AI node.",
+      nl: "Een speciaal gemarkeerde invoerpoort voor menselijk akkoord. De validator controleert statisch dat deze poort alléén verbonden is met een echt await-knooppunt - nooit met een AI- of code-stap.",
+      en: "A specially typed input port for human sign-off. Static validation guarantees it can only be connected to a real await node - never to an expression or AI node.",
     },
   },
   {
@@ -1208,8 +1208,8 @@ const GLOSSARY = [
     title: "Suspension & pins",
     category: { nl: "Architectuur", en: "Architecture" },
     summary: {
-      nl: "Een compact JSON-bestandje dat exact bewaart welke tussenresultaten (pins) nodig zijn om na een pauze verder te gaan — zonder het hele werkgeheugen of lopende proces vast te houden.",
-      en: "A tiny JSON snapshot storing only the minimal intermediate values (pins) needed to resume after a human wait — so your process can exit or restart cleanly.",
+      nl: "Een compact JSON-bestandje dat exact bewaart welke tussenresultaten (pins) nodig zijn om na een pauze verder te gaan - zonder het hele werkgeheugen of lopende proces vast te houden.",
+      en: "A tiny JSON snapshot storing only the minimal intermediate values (pins) needed to resume after a human wait - so your process can exit or restart cleanly.",
     },
   },
   {
@@ -1381,7 +1381,7 @@ const SCENARIOS = {
       },
       {
         bar: "state-ok",
-        title: { nl: "3. Nul bijwerkingen — veilig gestopt", en: "3. Zero side effects — stopped safely" },
+        title: { nl: "3. Nul bijwerkingen - veilig gestopt", en: "3. Zero side effects - stopped safely" },
         desc: {
           nl: "Omdat de controle statisch plaatsvindt, is geen enkele server aangeraakt en wordt de fout direct als gestructureerde audit-regel teruggegeven.",
           en: "Because validation is static, zero servers were touched and the exact error code is returned immediately.",
@@ -1737,7 +1737,7 @@ function renderSim() {
   bar.className = "narration-bar " + (approveDenied && currentScenario === "approve" && isLast ? "state-err" : step.bar);
   if (approveDenied && currentScenario === "approve" && isLast) {
     document.getElementById("narrationTitle").textContent =
-      lang === "nl" ? "3. Geweigerd door eigenaar — T2-herstart overgeslagen" : "3. Denied by operator — T2 restart skipped";
+      lang === "nl" ? "3. Geweigerd door eigenaar - T2-herstart overgeslagen" : "3. Denied by operator - T2 restart skipped";
     document.getElementById("narrationDesc").textContent =
       lang === "nl"
         ? "operator@mobile weigerde de herstart ({ approved: false }). De engine slaat restart over met Skipped:OwnerDenied (ook zonder ready-regel) en verify met UpstreamSkipped."

@@ -72,8 +72,8 @@ Keep every `HostExecutor` small, stateless, and focused strictly on its single c
 
 * **Do:** Read typed `inputs` + `config`, call the underlying API/service/CLI, return JSON. Never print secret inputs to `console.log` / stderr.
 * **Don't:** Write retry loops (`retries` / fixed `retryDelayMs` are handled by Runrail), manage mutex locks (`lock: "gpu"` is handled by Runrail), or check approval flags in custom DB tables (`await` + `ownerAnswer` handles it).
-* **Secret Redaction Scope (Important):** `ParamType.Secret` automatically substring-redacts Runrail's own `TraceRecord`, `Suspension`, and `RunResult.Failed.message` (including derived strings such as `"Bearer " + token` per RFC E / `ADR-0003`). It does **NOT** intercept arbitrary `console.log` statements or external library stdout/stderr inside your `HostExecutor` — keep executor logging secret-free.
-* **`HostExecutionResult` Return-Value Envelope (Gotcha):** If a `HostExecutor` returns a plain JSON object containing `value` plus `extras` and/or `executor` — and **no other keys** — the engine treats that object as a `HostExecutionResult` metadata envelope (`{ value, extras?, executor? }`), not as the node's raw output value. **Practical consequence:** if an action's genuine domain output happens to be an object whose only keys are `{ value, extras }` or `{ value, executor }` (or all three), wrap it explicitly as `{ value: realOutput, extras: {} }` so Runrail preserves your object intact as `outcome.value`.
+* **Secret Redaction Scope (Important):** `ParamType.Secret` automatically substring-redacts Runrail's own `TraceRecord`, `Suspension`, and `RunResult.Failed.message` (including derived strings such as `"Bearer " + token` per RFC E / `ADR-0003`). It does **NOT** intercept arbitrary `console.log` statements or external library stdout/stderr inside your `HostExecutor`: keep executor logging secret-free.
+* **`HostExecutionResult` Return-Value Envelope (Gotcha):** If a `HostExecutor` returns a plain JSON object containing `value` plus `extras` and/or `executor`: and **no other keys**: the engine treats that object as a `HostExecutionResult` metadata envelope (`{ value, extras?, executor? }`), not as the node's raw output value. **Practical consequence:** if an action's genuine domain output happens to be an object whose only keys are `{ value, extras }` or `{ value, executor }` (or all three), wrap it explicitly as `{ value: realOutput, extras: {} }` so Runrail preserves your object intact as `outcome.value`.
 
 ---
 
@@ -82,7 +82,7 @@ Keep every `HostExecutor` small, stateless, and focused strictly on its single c
 Why maintain hundreds of bespoke connector packages when MCP provides one JSON-RPC 2.0 protocol (`tools/list` + `tools/call`)?
 
 ### Protocol Compatibility vs. Conformance (Be Explicit)
-`@viaalink/runrail/mcp` gives Runrail **protocol compatibility** with standard JSON-RPC 2.0 MCP servers — it does **not** mean third-party MCP servers have been individually certified by Viaalink.
+`@viaalink/runrail/mcp` gives Runrail **protocol compatibility** with standard JSON-RPC 2.0 MCP servers - it does **not** mean third-party MCP servers have been individually certified by Viaalink.
 
 ### Fail-Closed Trust Policy & Per-Tool Kinds (RFC A / `ADR-0001`)
 Because the MCP specification treats third-party server tool annotations (`readOnlyHint`, `destructiveHint`) as **untrusted**:

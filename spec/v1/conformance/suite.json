@@ -2787,7 +2787,7 @@
     {
       "id": "43a-trust-floor-omitted-node-trust",
       "rfc": "A",
-      "description": "RFC A: Flow omits trust on a T2 executor kind (service.restart) — descriptor floor applies and statically rejects with missing_owner_answer.",
+      "description": "RFC A: Flow omits trust on a T2 executor kind (service.restart) - descriptor floor applies and statically rejects with missing_owner_answer.",
       "flow": {
         "id": "trust-floor-omitted",
         "version": 1,
@@ -2811,7 +2811,7 @@
     {
       "id": "43b-trust-floor-explicit-downgrade",
       "rfc": "A",
-      "description": "RFC A: Flow explicitly declares trust T0 on a T2 executor kind — downgrade is ignored (effectiveTrust = max(T2, T0) = T2) -> missing_owner_answer.",
+      "description": "RFC A: Flow explicitly declares trust T0 on a T2 executor kind - downgrade is ignored (effectiveTrust = max(T2, T0) = T2) -> missing_owner_answer.",
       "flow": {
         "id": "trust-floor-downgrade",
         "version": 1,
@@ -2882,7 +2882,7 @@
     {
       "id": "43d-trust-floor-raise-allowed",
       "rfc": "A",
-      "description": "RFC A positive control: Flow raises a T0 kind (notify.log) to T2 — raise is honoured and requires an await ownerAnswer -> missing_owner_answer.",
+      "description": "RFC A positive control: Flow raises a T0 kind (notify.log) to T2 - raise is honoured and requires an await ownerAnswer -> missing_owner_answer.",
       "flow": {
         "id": "trust-floor-raise",
         "version": 1,

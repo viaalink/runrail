@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0004: Affirmative Approval, Human-Channel Allowlist & Gated Hosts Inside Bodies (RFC F, G, H)
 
-- **Status:** Accepted — implemented in `runrail-ts 1.0.0-alpha.2` (`runrail-spec/v1 R1`)
+- **Status:** Accepted - implemented in `runrail-ts 1.0.0-alpha.2` (`runrail-spec/v1 R1`)
 - **Date:** 2026-12-02
 - **Affects:** `spec/v1/SEMANTICS.md` §2, `spec/v1/protocols.schema.json`, `spec/v1/trace.schema.json`, `spec/v1/conformance/suite.json` (`48a`–`48d`, `49a`–`49d`, `50a`–`50e`; migrates `09`, `09c`), `src/validate.ts`, `src/engine.ts`
 - **Digest impact:** None (`documentDigest` unchanged).
@@ -22,7 +22,7 @@ Three gaps remain after ADR-0001:
 
 ## Decision
 
-### RFC F — Approval is a typed, affirmative answer
+### RFC F - Approval is a typed, affirmative answer
 
 1. **`Approval@1` is normative.** A JSON object with a required boolean `approved`. Additional keys (`actor`, `note`, …) are allowed and preserved.
 2. **Resume-time validation.** When the suspended `await` feeds at least one `ownerAnswer: true` port, `resume()` MUST validate the answer as `Approval@1`. Truthy non-booleans (`"yes"`, `1`) are invalid. On failure the result is `RunResult.Failed` with code `invalid_owner_answer`, no node executes, and the `Suspension` remains resumable.
@@ -30,14 +30,14 @@ Three gaps remain after ADR-0001:
 4. **Propagation and settlement.** Downstream consumers follow the existing rules (`Skipped:UpstreamSkipped`). `OwnerDenied` is **not** in the forgiven set of `Deliveries.settle()`: a run in which the owner said no did not deliver, so it settles `Partial`.
 5. **Trace.** `OwnerDenied` is added to `TraceEvent.outcome.reason` and `Skipped:OwnerDenied` to the closed `accounting.reasons` histogram. The await node's `Produced` value is the answer as given (subject to normal redaction).
 
-### RFC G — Human channels are an allowlist
+### RFC G - Human channels are an allowlist
 
 1. The set of human channels is `{"approval"} ∪ ValidateOptions.humanChannels`. An omitted `awaiting` means `"approval"`.
 2. Only an `await` whose `awaiting` is in that set may feed an `ownerAnswer: true` port. Anything else fails Phase 1 with `decision_not_an_answer`. Matching is exact and case-sensitive.
 3. Implementations MUST refuse to register `"webhook"`, any `"webhook:*"`, `"external"` or `"callback"` in `humanChannels` (configuration error, not a flow error).
 4. The host MUST deliver a suspension only through the channel named in `Suspension.awaiting`.
 
-### RFC H — Phase 1 recurses into bodies and callees
+### RFC H - Phase 1 recurses into bodies and callees
 
 1. Effective trust, `decision_not_an_answer` and `missing_owner_answer` are evaluated for every host node in `forEach` / `repeat` bodies and, when a resolver is supplied, in every transitively called subflow. Issues are reported on the outer flow with a `path` of node ids (`["restart_all", "restart"]`).
 2. Inside a body or callee, a `param` node (item, index, state, scope value, or callee input) feeding an `ownerAnswer: true` port is `decision_not_an_answer`. One outer approval cannot be forwarded into N body executions.

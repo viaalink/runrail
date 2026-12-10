@@ -36,15 +36,15 @@ Implementations supply their own test harness; the harness MUST:
 
 ## 3. Known Gaps Per Runtime (Public, Always Current)
 
-This table is **normative** and MUST be updated in the same PR as any conformance change. **An implementation with open gaps — or without a public CI run once `v1` is launched — is NOT conformant and MUST NOT use the conformance mark.**
+This table is **normative** and MUST be updated in the same PR as any conformance change. **An implementation with open gaps - or without a public CI run once `v1` is launched - is NOT conformant and MUST NOT use the conformance mark.**
 
 | Runtime | Location | Conformance Status (Today) | Verified Evidence | Open Gaps |
 |---|---|---|---|---|
-| **`runrail-ts`** | `@viaalink/runrail` (`viaalink/runrail` `v1.0.0-alpha.2`) | **Pre-release — 150/150 flow cases + 6/6 JSON vectors passing** *(conformance mark withheld until public v1.0 launch)* | Local + Private CI `bun test`: **178 pass, 0 fail, 934 assertions** (150 flow cases + 6 JSON vectors + 1 programmatic `-0` JCS test + 12 security/ADR unit tests + 6 MCP + 3 triggers) | Public CI run required at public v1.0 launch |
-| **`runrail-kt` (standalone)** | `viaalink/runrail-kt` (`main`, `com.viaalink.runrail`) | **Pre-release — 42/150 baseline flow cases + 6/6 JSON vectors passing; `ADR-0001`–`ADR-0007` + `R1b`–`R1e` (`43a`–`63b`, `15c`, `59e`) pending port** *(conformance mark withheld until 150/150 + public v1.0 launch)* | `./gradlew clean test` on standalone `com.viaalink.runrail` (`1cb3d4d`) | Port `43a`–`63b` + `15c` + `59e` to reach 150/150, then run public CI |
-| **`runrail-kt` (Android in-tree)** | `ext/viaalink` (`app/src/main/kotlin/host/asd/vialink/reflow`) | **Not yet conformant to `sha256:`** — in-tree `Trace.kt` still uses `fnv1a64:` | `scripts/check-kotlin-compat.ts` confirms 2 production fixtures parse cleanly with 4 upgrade warnings (`fnv1a64:` digest, placement, trust, suspension) | Replace in-tree `host.asd.vialink.reflow` with conformant `com.viaalink.runrail` (`sha256:` + `ADR-0001`–`0007`) |
-| **`runrail-py`** | `viaalink/runrail-py` | **Not conformant yet** — suite status unpublished | None yet | Wire `spec/v1/conformance/suite.json` into pytest CI and publish a passing run |
-| **`runrail-go`** | Planned | **Not implemented** | — | Planned for Stage 3 |
+| **`runrail-ts`** | `@viaalink/runrail` (`viaalink/runrail` `v1.0.0-alpha.2`) | **Pre-release - 150/150 flow cases + 6/6 JSON vectors passing** *(conformance mark withheld until public v1.0 launch)* | Local + Private CI `bun test`: **178 pass, 0 fail, 934 assertions** (150 flow cases + 6 JSON vectors + 1 programmatic `-0` JCS test + 12 security/ADR unit tests + 6 MCP + 3 triggers) | Public CI run required at public v1.0 launch |
+| **`runrail-kt` (standalone)** | `viaalink/runrail-kt` (`main`, `com.viaalink.runrail`) | **Pre-release - 42/150 baseline flow cases + 6/6 JSON vectors passing; `ADR-0001`–`ADR-0007` + `R1b`–`R1e` (`43a`–`63b`, `15c`, `59e`) pending port** *(conformance mark withheld until 150/150 + public v1.0 launch)* | `./gradlew clean test` on standalone `com.viaalink.runrail` (`1cb3d4d`) | Port `43a`–`63b` + `15c` + `59e` to reach 150/150, then run public CI |
+| **`runrail-kt` (Android in-tree)** | `ext/viaalink` (`app/src/main/kotlin/host/asd/vialink/reflow`) | **Not yet conformant to `sha256:`**: in-tree `Trace.kt` still uses `fnv1a64:` | `scripts/check-kotlin-compat.ts` confirms 2 production fixtures parse cleanly with 4 upgrade warnings (`fnv1a64:` digest, placement, trust, suspension) | Replace in-tree `host.asd.vialink.reflow` with conformant `com.viaalink.runrail` (`sha256:` + `ADR-0001`–`0007`) |
+| **`runrail-py`** | `viaalink/runrail-py` | **Not conformant yet**: suite status unpublished | None yet | Wire `spec/v1/conformance/suite.json` into pytest CI and publish a passing run |
+| **`runrail-go`** | Planned | **Not implemented** | - | Planned for Stage 3 |
 
 Overstating any row in this table is a breach of the naming & conformance rules in §5 below.
 
@@ -58,7 +58,7 @@ Upon public `v1.0` launch, a public append-only register of conformant implement
 
 ## 5. Naming & Conformance Claims (No Trademark Registration Required)
 
-The **unmodified conformance suite and public CI register are the real gate** — not paid trademark registration or legal enforcement:
+The **unmodified conformance suite and public CI register are the real gate**: not paid trademark registration or legal enforcement:
 - Anyone may freely use **"Runrail"** and **"runrail-spec"** to refer to the specification, compatible implementations, or forks under [`LICENSE`](./LICENSE) (MIT) and [`LICENSE-SPEC`](./LICENSE-SPEC) (CC-BY-4.0).
 - An implementation should claim **"Runrail-Spec Conformant v1"** (and display the public v1 badge once launched) **only** if it currently passes 100% of `spec/v1/conformance/suite.json` unmodified with a linked public CI run, naming the exact suite revision (e.g. `v1 R1`).
 - Claiming conformance without passing the canonical suite is misleading and verifiable by anyone running a single failing case. Forks that alter normative behavior should clearly label themselves as a fork (e.g., *"fork of runrail-spec/v1"*).

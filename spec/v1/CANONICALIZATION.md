@@ -14,7 +14,7 @@ This document specifies the exact byte-level canonicalization rules for **`runra
 
 1. **JSON Canonicalization Scheme (RFC 8785 / JCS):**
    - No insignificant whitespace.
-   - Object keys sorted lexicographically by **UTF-16 code unit order** (standard Java/Kotlin `String.compareTo` and JavaScript `<` / `>` — NOT locale collation and NOT UTF-8 byte order for supplementary plane characters; see `rfc8785-utf16-code-unit-key-sort`).
+   - Object keys sorted lexicographically by **UTF-16 code unit order** (standard Java/Kotlin `String.compareTo` and JavaScript `<` / `>`: NOT locale collation and NOT UTF-8 byte order for supplementary plane characters; see `rfc8785-utf16-code-unit-key-sort`).
    - Numbers follow ECMAScript `Number.prototype.toString()` / RFC 8785 §3.2.2.3 (`-0` MUST normalize to `0`; `NaN` and `Infinity` are forbidden; see `rfc8785-number-edge-cases`).
    - All digests use lowercase hex prefixed with `sha256:` (`^sha256:[0-9a-f]{64}$`).
    - **Note on legacy Android in-tree engine:** `com.viaalink.runrail` inside the Viaalink Android app currently uses `fnv1a64:` hashing until cut over to `runrail-kt` (`sha256:`). See [`CONFORMANCE.md` §3](../../CONFORMANCE.md#3-known-gaps-per-runtime-public-always-current) and [`KOTLIN-COMPATIBILITY.md` §1](./KOTLIN-COMPATIBILITY.md).
@@ -28,7 +28,7 @@ This document specifies the exact byte-level canonicalization rules for **`runra
    - Compute `own = JCS(canonical(node))` (plain UTF-8 JSON string, NOT pre-hashed).
    - Compute sorted incoming feeders `up = feeders(id).sortedBy(from, toPort).map("${toPort}<-${shape(from)}").join(",")` (empty string `""` when none; `shape(from)` includes `sha256:`).
    - Compute sorted order-only predecessors `order = node.after.sorted().map("after<-${shape(dep)}").join(",")` (empty string `""` when omitted or empty).
-   - `shape(id) = sha256(order ? "${own}|${up}|${order}" : "${own}|${up}")` — when both `up` and `order` are empty, the preimage ends with a single trailing pipe `"${own}|"`.
+   - `shape(id) = sha256(order ? "${own}|${up}|${order}" : "${own}|${up}")`: when both `up` and `order` are empty, the preimage ends with a single trailing pipe `"${own}|"`.
 2. **Whole-document identity `Shapes.document(def, resolve)`:**
    - `targetsPart = def.targets.sorted().map("${t}=${shape(t)}").join(",")`.
    - `callsPart = reachableCalls(def).sorted().map("${name}=${document(resolve(name))}").join(",")` where `reachableCalls(def)` walks backwards from all Phase 2 demand roots (`targets ∪ outputs ∪ deliver.node`) per **`ADR-0002`** (unresolved callee hashes `sha256("missing:${name}")`; call cycle hashes `sha256("cycle:${name}")`).
@@ -52,7 +52,7 @@ The following fields are intentionally **excluded** from `documentDigest` (verif
 - `version` (cosmetic document version integer)
 - `trigger` (external routing metadata)
 - `description` and cosmetic `env` UI fields (`label`, `help`, `multiline`, `showWhen`)
-- **Unreachable draft nodes** — nodes not reachable from any demand root (`targets ∪ outputs ∪ deliver.node`, including `after` chains) never execute and do not alter `documentDigest`.
+- **Unreachable draft nodes**: nodes not reachable from any demand root (`targets ∪ outputs ∪ deliver.node`, including `after` chains) never execute and do not alter `documentDigest`.
 
 ---
 

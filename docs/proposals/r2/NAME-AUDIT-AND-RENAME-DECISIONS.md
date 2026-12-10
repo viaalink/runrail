@@ -16,10 +16,10 @@ Live GitHub, npm, and domain searches confirmed **direct, category-exact naming 
 
 | Existing Project / Brand | Category | Conflict Severity |
 |---|---|---|
-| **`reflow-ts` (GitHub & npm)** | TypeScript durable workflow engine (lightweight Temporal alternative with retries & crash recovery) | **CRITICAL — identical name & category** |
-| **`offbit-ai/reflow` (GitHub)** | Actor-based DAG workflow execution engine for agentic AI | **CRITICAL — identical category (AI DAG workflow engine)** |
-| **`grailbio/reflow` (GitHub)** | Functional, memoized distributed data-processing workflow language & runtime | **HIGH — established open-source workflow runtime** |
-| **`reflow.ai` / `reflow.io` / `reflowhq.com` / `reflow-labs.com`** | Enterprise workflow intelligence, AI testing workflows, commerce toolkit | **HIGH — domains all taken** |
+| **`reflow-ts` (GitHub & npm)** | TypeScript durable workflow engine (lightweight Temporal alternative with retries & crash recovery) | **CRITICAL - identical name & category** |
+| **`offbit-ai/reflow` (GitHub)** | Actor-based DAG workflow execution engine for agentic AI | **CRITICAL - identical category (AI DAG workflow engine)** |
+| **`grailbio/reflow` (GitHub)** | Functional, memoized distributed data-processing workflow language & runtime | **HIGH - established open-source workflow runtime** |
+| **`reflow.ai` / `reflow.io` / `reflowhq.com` / `reflow-labs.com`** | Enterprise workflow intelligence, AI testing workflows, commerce toolkit | **HIGH - domains all taken** |
 | **`reaflow` (npm) & `mceSystems/reflow`** | Workflow/diagram libraries & flow management | **MEDIUM** |
 | **CSS layout reflow & PCB solder reflow** | Ubiquitous engineering terms | **HIGH SEO noise** |
 
@@ -27,9 +27,9 @@ Live GitHub, npm, and domain searches confirmed **direct, category-exact naming 
 
 | Candidate | Web / npm / GitHub Status | Positioning Fit | Status |
 |---|---|---|---|
-| **`Runrail`** (`@viaalink/runrail`, `runrail-spec/v1`) | **Selected** — clean, embeds **`AI`** inside `rAIl`, avoids both `reflow-ts` and `Runpod`/`Pact` phonetic overlap | Captures both the **executioner** (`run`) and **static guardrails** (`rail`) for human + AI workflows | **SELECTED — renamed 100% everywhere** *(verify Benelux/EU trademark register before public v1 launch)* |
+| **`Runrail`** (`@viaalink/runrail`, `runrail-spec/v1`) | **Selected**: clean, embeds **`AI`** inside `rAIl`, avoids both `reflow-ts` and `Runpod`/`Pact` phonetic overlap | Captures both the **executioner** (`run`) and **static guardrails** (`rail`) for human + AI workflows | **SELECTED - renamed 100% everywhere** *(verify Benelux/EU trademark register before public v1 launch)* |
 | **`Runpact`** (`@viaalink/runpact`) | Phonetic proximity to `Runpod` (AI compute cloud) and `Pact` (contract testing) | Strong meaning, superseded by `Runrail` | Superseded |
-| **`ViaPact`** (`@viaalink/viapact`) | Clean — Viaalink-branded fallback | Ties directly to Viaalink | Superseded |
+| **`ViaPact`** (`@viaalink/viapact`) | Clean - Viaalink-branded fallback | Ties directly to Viaalink | Superseded |
 | *(Rejected after check)* | `Gateflow`, `Flowpact`, `Stepgate`, `Verigate`, `KedgeFlow`, `ClearRun`, `Sluice`, `Plumbline`, `Lockstep` | **All already taken** on GitHub/npm in AI-agent governance / workflow categories | **Do NOT use** |
 
 ---
@@ -38,7 +38,7 @@ Live GitHub, npm, and domain searches confirmed **direct, category-exact naming 
 
 | # | Decision | Recommended Choice | Notes |
 |---|---|---|---|
-| 1 | **Product name** (`Reflow` vs rename) | **DONE — Renamed to `Runrail`** (`@viaalink/runrail`, `runrail-spec/v1`) | Avoids direct collision with existing npm `reflow-ts`, `offbit-ai/reflow`, and `Runpod`/`Pact`; verify Benelux/EU trademark register before public launch |
+| 1 | **Product name** (`Reflow` vs rename) | **DONE - Renamed to `Runrail`** (`@viaalink/runrail`, `runrail-spec/v1`) | Avoids direct collision with existing npm `reflow-ts`, `offbit-ai/reflow`, and `Runpod`/`Pact`; verify Benelux/EU trademark register before public launch |
 | 2 | **Wire aliases for Kotlin Android** | Keep temporary normalization aliases (`trust`↔`risk`, `ownerAnswer`↔`humanApproval`, `awaiting`↔`channel`, `ready`↔`when`) during migration, normalize BEFORE hashing | Android `Trace.kt` is still on `fnv1a64:`, so old device suspensions are already invalidated on cutover to `sha256:` |
 | 3 | **`Partial` split** | Add `skippedCount` on `Ok` for intended `PredicateFalse` skips; reserve `Partial` for unmet `deliver` contracts or `OwnerDenied`/non-expected faults | Align both `reflow-ts` and `reflow-kt` together in one PR |
 | 4 | **`Waiting` outcome kind** | Keep `Skipped:Awaiting` in `v1` (avoid ledger accounting break) OR make `Waiting` a 4th outcome kind (`planned == completed + dropped + waiting`) | Recommend keeping `Skipped:Awaiting` in `v1` unless we update `accounting` in the same PR |
@@ -52,7 +52,7 @@ Live GitHub, npm, and domain searches confirmed **direct, category-exact naming 
 
 ## 3. Priority-Ordered Wire & Code Rename Map (Ready for Single Pre-Freeze Rename PR)
 
-### Batch A — Do First (Before Public v1.0 Freeze, After External `src/` Review)
+### Batch A - Do First (Before Public v1.0 Freeze, After External `src/` Review)
 | Current | Proposed | Touches `documentDigest`? | Alias Needed? |
 |---|---|---|---|
 | `trust: T0..T3` | `risk: R0..R3` | Yes (node JSON) | Yes (normalize `trust` → `risk` before hashing) |
@@ -63,22 +63,22 @@ Live GitHub, npm, and domain searches confirmed **direct, category-exact naming 
 | `TraceEvent.tainted` | `TraceEvent.redacted` | No (trace chain only) | No |
 | `registry` + `executors` | Unified `catalog` *(non-breaking `createCatalog` already shipped today!)* | No | Keep legacy until v1.0 |
 
-### Batch B — Do If Time Allows Before Freeze
+### Batch B - Do If Time Allows Before Freeze
 | Current | Proposed | Touches `documentDigest`? |
 |---|---|---|
-| `ready` / `whileTrue` | `when` / `while` | Yes (node JSON — normalize before hashing) |
-| `awaiting` | `channel` | Yes (node JSON — normalize before hashing) |
+| `ready` / `whileTrue` | `when` / `while` | Yes (node JSON - normalize before hashing) |
+| `awaiting` | `channel` | Yes (node JSON - normalize before hashing) |
 | `standingGrants` | `preApprovals` | No |
 | `shape(nodeId)` / `documentDigest` | `nodeDigest` / `flowDigest` | No (keep hash preimage prefixes) |
 | `Skipped:PredicateFalse` / `UnboundRequiredPort` / `UnboundParam` | `Skipped:ConditionFalse` / `RequiredInputMissing` / `ParamMissing` | No |
 | `unknown_subflow` (runtime) | `call_unresolved` (unified static + runtime) | No |
 
-### Batch C — Already Shipped Today (Non-Breaking)
+### Batch C - Already Shipped Today (Non-Breaking)
 - **`validateFlow`**, **`resumeFlow`**, and **`createCatalog` (`catalog`)** exported in `@viaalink/reflow`.
 - **`subject` required** when `authorizeResume` or `authorizeCall` is set (`missing_authz_subject` / `policy_denied`, no silent `unknown:anonymous`).
 - **`ReplayResult`** now reports `{ recomputed, consistent, unverifiable, mismatched, noMismatch }` alongside `verified` and `digestMatch`.
 - **`spec/v1/GLOSSARY.md`** added as canonical plain-words EN/NL glossary.
 - **All 4 risk/trust tiers (`T0`–`T3`)**, **trust boundary**, **`Partial` semantics**, **what `documentDigest` does NOT cover**, and **deny path** explicitly documented in `SEMANTICS.md` & `README.md`.
 
-### Batch D — Defer to v2
+### Batch D - Defer to v2
 - Merging `targets` + `outputs`, merging `env` + `params`, renaming `deliver` → `contracts`.

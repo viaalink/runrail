@@ -98,7 +98,7 @@ function resolveCatalogOptions(opts: RunOptions): {
   };
 }
 
-/** RFC F: Normative Approval@1 shape — plain JSON object with a strict boolean `approved` field. */
+/** RFC F: Normative Approval@1 shape - plain JSON object with a strict boolean `approved` field. */
 function isValidApprovalAnswer(value: JsonValue): value is Record<string, JsonValue> & { approved: boolean } {
   return (
     value !== null &&
@@ -1605,7 +1605,7 @@ async function runFlowInternal(
           }
 
           const lockSlot = node.lock ?? node.resource;
-          // R1c-3 + R1d: Run-time retry guard — never retry when descriptor is missing OR on non-idempotent effective T2/T3 hosts
+          // R1c-3 + R1d: Run-time retry guard - never retry when descriptor is missing OR on non-idempotent effective T2/T3 hosts
           // (even under skipValidation: true). Also sanitize retries to a non-negative integer.
           const safeRetries =
             typeof node.retries === "number" && Number.isInteger(node.retries) && node.retries > 0
@@ -1843,7 +1843,7 @@ async function runFlowInternal(
     }
   }
 
-  // Deliveries.settle() — compute shortfalls BEFORE finalizeTrace so traceDigest covers final shortfalls (ADR-0006).
+  // Deliveries.settle() - compute shortfalls BEFORE finalizeTrace so traceDigest covers final shortfalls (ADR-0006).
   const sortedPreview = redactEvents(events, secretValues);
   const previewFindings = computeFindings(sortedPreview);
   if (flow.deliver && flow.deliver.length > 0) {
@@ -1889,7 +1889,7 @@ async function runFlowInternal(
         const detail = lostFindings.map((f) => `${f.nodeId} took ${f.entered} and handed on ${f.left}`).join("; ");
         shortfalls.push({
           node: d.node,
-          why: `on the way to '${d.node}' something went missing: ${detail}${d.because ? ` — ${d.because}` : ""}`,
+          why: `on the way to '${d.node}' something went missing: ${detail}${d.because ? `: ${d.because}` : ""}`,
           lost: true,
         });
       }
