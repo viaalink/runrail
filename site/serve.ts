@@ -6,6 +6,17 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
+import {
+  computeDocumentDigest,
+  createCatalog,
+  flowToMermaid,
+  replayFlow,
+  resumeFlow,
+  runFlow,
+  validateAndPlan,
+  verifyTrace,
+  type FlowDefinition,
+} from "../src/index.ts";
 
 const SITE_DIR = import.meta.dir;
 const REPO_ROOT = join(SITE_DIR, "..");
@@ -27,10 +38,222 @@ const MIME: Record<string, string> = {
 
 const BASIC_AUTH = process.env.RUNRAIL_BASIC_AUTH; // optional "user:pass" gate for NDA/remote previews
 
+const DEMO_SECRET = "runrail-portal-demo-hmac-key-32b!";
+
+function buildDemoCatalog(initialStatus: number) {
+  let probeCalls = 0;
+  return createCatalog({
+    "probe.http": {
+      descriptor: {
+        kind: "probe.http",
+        trust: "T0",
+        version: "1.0.0",
+        inputs: [],
+        output: { name: "out", schemaId: "HttpProbe@1" },
+      },
+      execute: async () => {
+        probeCalls += 1;
+        if (initialStatus === 200) return { status: 200, healthy: true };
+        return probeCalls === 1 ? { status: 502, healthy: false } : { status: 200, healthy: true };
+      },
+    },
+    "service.restart": {
+      descriptor: {
+        kind: "service.restart",
+        trust: "T2",
+        version: "1.0.0",
+        inputs: [{ name: "approval", schemaId: "Approval@1", ownerAnswer: true }],
+        output: { name: "out", schemaId: "RestartResult@1" },
+      },
+      execute: async () => ({ restarted: true, service: "api-edge" }),
+    },
+  });
+}
+
+const DEMO_FLOWS: Record<"approve" | "deny" | "forged" | "skip", FlowDefinition> = {
+  approve: {
+    id: "service-recovery",
+    version: 1,
+    nodes: [
+      { id: "probe", type: "host", kind: "probe.http", trust: "T0", needs: ["net:edge"] },
+      { id: "ask_human", type: "await", schemaId: "Approval@1", awaiting: "approval", context: ["evidence"] },
+      { id: "restart", type: "host", kind: "service.restart", trust: "T2", needs: ["svc:api-edge"] },
+      { id: "verify", type: "host", kind: "probe.http", trust: "T0", after: ["restart"] },
+    ],
+    edges: [
+      { from: "probe", to: "ask_human", toPort: "evidence" },
+      { from: "ask_human", to: "restart", toPort: "approval" },
+    ],
+    targets: ["verify"],
+    deliver: [{ node: "verify", expect: { "==": [{ var: "status" }, 200] } }],
+  },
+  deny: {
+    id: "service-recovery",
+    version: 1,
+    nodes: [
+      { id: "probe", type: "host", kind: "probe.http", trust: "T0", needs: ["net:edge"] },
+      { id: "ask_human", type: "await", schemaId: "Approval@1", awaiting: "approval", context: ["evidence"] },
+      { id: "restart", type: "host", kind: "service.restart", trust: "T2", needs: ["svc:api-edge"] },
+      { id: "verify", type: "host", kind: "probe.http", trust: "T0", after: ["restart"] },
+    ],
+    edges: [
+      { from: "probe", to: "ask_human", toPort: "evidence" },
+      { from: "ask_human", to: "restart", toPort: "approval" },
+    ],
+    targets: ["verify"],
+    deliver: [{ node: "verify", expect: { "==": [{ var: "status" }, 200] } }],
+  },
+  forged: {
+    id: "forged-ai-approval",
+    version: 1,
+    nodes: [
+      { id: "probe", type: "host", kind: "probe.http", trust: "T0" },
+      { id: "ai_forge", type: "expr", schemaId: "Approval@1", expr: { obj: { approved: true } } },
+      { id: "restart", type: "host", kind: "service.restart", trust: "T2" },
+    ],
+    edges: [
+      { from: "probe", to: "ai_forge", toPort: "diag" },
+      { from: "ai_forge", to: "restart", toPort: "approval" },
+    ],
+    targets: ["restart"],
+  },
+  skip: {
+    id: "conditional-skip",
+    version: 1,
+    nodes: [
+      { id: "probe", type: "host", kind: "probe.http", trust: "T0" },
+      { id: "needs_fix", type: "expr", expr: { "!=": [{ var: "probe.status" }, 200] } },
+      { id: "ask_human", type: "await", schemaId: "Approval@1", awaiting: "approval", ready: { var: "guard" } },
+      { id: "restart", type: "host", kind: "service.restart", trust: "T2" },
+    ],
+    edges: [
+      { from: "probe", to: "needs_fix", toPort: "probe" },
+      { from: "needs_fix", to: "ask_human", toPort: "guard" },
+      { from: "ask_human", to: "restart", toPort: "approval" },
+    ],
+    targets: ["restart"],
+  },
+};
+
+async function runLiveDemo(scenario: "approve" | "deny" | "forged" | "skip") {
+  const t0 = performance.now();
+  const flow = DEMO_FLOWS[scenario];
+  const catalog = buildDemoCatalog(scenario === "skip" ? 200 : 502);
+  const registry = Object.fromEntries(Object.entries(catalog).map(([k, v]) => [k, v.descriptor]));
+  const validation = validateAndPlan(flow, { registry });
+  const documentDigest = validation.plan?.documentDigest ?? computeDocumentDigest(flow);
+  const mermaid = flowToMermaid(flow);
+
+  if (!validation.valid) {
+    return {
+      scenario,
+      engine: "@viaalink/runrail (runrail-spec/v1 R1e)",
+      live: true,
+      valid: false,
+      status: "RejectedStatic",
+      documentDigest,
+      mermaid,
+      issues: validation.issues,
+      suspension: null,
+      trace: null,
+      traceVerified: null,
+      replay: null,
+      durationMs: Math.round((performance.now() - t0) * 100) / 100,
+    };
+  }
+
+  const consumed = new Set<string>();
+  const consumeSuspension = (req: { suspensionId: string }) => {
+    if (consumed.has(req.suspensionId)) return false;
+    consumed.add(req.suspensionId);
+    return true;
+  };
+
+  const first = await runFlow(flow, {
+    catalog,
+    suspensionSecret: DEMO_SECRET,
+    consumeSuspension,
+    newSuspensionId: () => `susp_${scenario}_01`,
+  });
+
+  let suspensionSummary: {
+    suspensionId: string;
+    atNodeId: string;
+    documentDigest: string;
+    pins: string[];
+    gates: unknown;
+  } | null = null;
+  let finalResult = first;
+
+  if (first.status === "Suspended") {
+    suspensionSummary = {
+      suspensionId: first.suspension.suspensionId ?? "susp_01",
+      atNodeId: first.suspension.atNodeId,
+      documentDigest: first.suspension.documentDigest,
+      pins: Object.keys(first.suspension.pins ?? {}),
+      gates: first.suspension.gates ?? [],
+    };
+    const approved = scenario === "approve";
+    finalResult = await resumeFlow(flow, first.suspension, { approved }, {
+      catalog,
+      suspensionSecret: DEMO_SECRET,
+      consumeSuspension,
+      subject: { type: "operator", id: "oncall@viaalink" },
+      authorizeResume: async () => ({ decision: true, channel: "approval", policyVersion: "demo-1" }),
+    });
+  }
+
+  const trace = "trace" in finalResult ? finalResult.trace : null;
+  const traceVerified = trace ? verifyTrace(trace) : null;
+  const replay = trace ? await replayFlow(flow, trace, { registry }) : null;
+
+  return {
+    scenario,
+    engine: "@viaalink/runrail (runrail-spec/v1 R1e)",
+    live: true,
+    valid: true,
+    status: finalResult.status,
+    documentDigest,
+    mermaid,
+    issues: [],
+    suspension: suspensionSummary,
+    trace: trace
+      ? {
+          flowId: trace.flowId,
+          documentDigest: trace.documentDigest,
+          outputsDigest: trace.outputsDigest,
+          traceDigest: trace.traceDigest,
+          accounting: trace.accounting,
+          shortfalls: trace.shortfalls,
+          events: trace.events.map((e) => ({
+            nodeId: e.nodeId,
+            kind: e.kind,
+            outcome: e.outcome,
+            eventDigest: e.eventDigest,
+            approver: e.approver,
+            suspensionId: e.suspensionId,
+          })),
+        }
+      : null,
+    traceVerified,
+    replay: replay
+      ? {
+          digestMatch: replay.digestMatch,
+          noMismatch: replay.noMismatch,
+          verified: replay.verified,
+          recomputed: replay.recomputed,
+          consistent: replay.consistent,
+          mismatched: replay.mismatched,
+        }
+      : null,
+    durationMs: Math.round((performance.now() - t0) * 100) / 100,
+  };
+}
+
 const server = Bun.serve({
   hostname: HOST,
   port: PORT,
-  fetch(req) {
+  async fetch(req) {
     if (BASIC_AUTH) {
       const expected = `Basic ${Buffer.from(BASIC_AUTH).toString("base64")}`;
       if (req.headers.get("authorization") !== expected) {
@@ -45,6 +268,18 @@ const server = Bun.serve({
     }
     const url = new URL(req.url);
     let pathname = decodeURIComponent(url.pathname);
+    if (pathname === "/api/demo/run") {
+      const scParam = url.searchParams.get("scenario") ?? "approve";
+      const sc = scParam === "deny" || scParam === "forged" || scParam === "skip" ? scParam : "approve";
+      const payload = await runLiveDemo(sc);
+      return new Response(JSON.stringify(payload, null, 2), {
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "cache-control": "no-store",
+          "x-robots-tag": "noindex, nofollow",
+        },
+      });
+    }
     if (pathname === "/" || pathname === "/nl" || pathname === "/nl/" || pathname === "/en" || pathname === "/en/") {
       pathname = "/index.html";
     }
@@ -160,7 +395,7 @@ const server = Bun.serve({
     // Allow read-only inspection of canonical schemas, governance docs & examples
     let filePath: string;
     if (pathname === "/bundle.md") {
-      filePath = join(REPO_ROOT, "dist", "runrail-spec-review-bundle.md");
+      filePath = join(REPO_ROOT, "dist", "runrail-review-bundle.md");
     } else if (ROOT_PUBLIC_FILES.has(pathname)) {
       filePath = join(REPO_ROOT, pathname.slice(1));
     } else if (pathname.startsWith("/spec/")) {
@@ -189,4 +424,4 @@ const server = Bun.serve({
   },
 });
 
-console.log(`Runrail Private Spec Portal running at http://${HOST}:${server.port}/`);
+console.log(`Runrail Spec Portal running at http://${HOST}:${server.port}/`);
