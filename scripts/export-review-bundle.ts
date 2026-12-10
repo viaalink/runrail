@@ -161,10 +161,10 @@ const legacyFlow: FlowDefinition = {
   edges: [],
   targets: ["noop"],
 };
-const dSecretA = computeDocumentDigest(secretFlowA);
-const dSecretB = computeDocumentDigest(secretFlowB);
-const legacyPre = computeDocumentPreimage(legacyFlow);
-const legacyDig = computeDocumentDigest(legacyFlow);
+const dSecretA = await computeDocumentDigest(secretFlowA);
+const dSecretB = await computeDocumentDigest(secretFlowB);
+const legacyPre = await computeDocumentPreimage(legacyFlow);
+const legacyDig = await computeDocumentDigest(legacyFlow);
 const rfcBCases = ["44a-secret-env-type-changes-digest", "44b-secret-optional-env-changes-digest", "44c-secret-cosmetic-env-fields-invariant", "44d-secret-legacy-digest-stable", "44e-secret-downgrade-blocks-resume"];
 const missingRfcB = rfcBCases.filter((id) => !suiteJson.cases.some((c) => c.id === id));
 const rfcBPass =

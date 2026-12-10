@@ -188,11 +188,11 @@ function resolveCaseSecret(tc: Record<string, unknown>, key: "suspensionSecret" 
   return DEFAULT_SUSPENSION_SECRET;
 }
 
-function applySuspensionTamper(
+async function applySuspensionTamper(
   original: Suspension,
   tamper: Record<string, unknown> | undefined,
   secretForResign?: string,
-): Suspension {
+): Promise<Suspension> {
   const copy = structuredClone(original);
   if (!tamper) return copy;
   const op = String(tamper.op ?? "none");
@@ -210,12 +210,12 @@ function applySuspensionTamper(
     (copy as unknown as Record<string, unknown>).pins = null;
   }
   if (tamper.recomputeSuspensionDigest) {
-    copy.suspensionDigest = computeSuspensionDigest(copy);
+    copy.suspensionDigest = await computeSuspensionDigest(copy);
   }
   if (tamper.resign && secretForResign !== undefined) {
     copy.signature = {
       alg: "hmac-sha256",
-      value: signSuspensionHmac(copy.suspensionDigest, secretForResign),
+      value: await signSuspensionHmac(copy.suspensionDigest, secretForResign),
     };
   }
   return copy;
@@ -238,28 +238,28 @@ const MOCK_SCHEDULER = (node: { needs?: string[] }): Placement =>
 
 describe("RFC 8785 (JCS) & Merkle Shapes.document Vectors", () => {
   for (const vec of suite.jcsVectors) {
-    test(`jcs:${vec.name}`, () => {
+    test(`jcs:${vec.name}`, async () => {
       const val = "inputText" in vec && typeof vec.inputText === "string" ? JSON.parse(vec.inputText) : vec.input;
       expect(canonicalJson(val)).toBe(vec.canonical);
-      expect(sha256ValueDigest(val)).toBe(vec.digest);
+      expect(await sha256ValueDigest(val)).toBe(vec.digest);
     });
   }
 
-  test("jcs:rfc8785-negative-zero-programmatic", () => {
+  test("jcs:rfc8785-negative-zero-programmatic", async () => {
     // JSON source cannot represent -0 distinct from 0, so test IEEE 754 -0 directly in memory.
     expect(canonicalJson(-0)).toBe("0");
     expect(canonicalJson({ negZero: -0 })).toBe('{"negZero":0}');
-    expect(sha256ValueDigest({ negZero: -0 })).toBe(sha256ValueDigest({ negZero: 0 }));
+    expect(await sha256ValueDigest({ negZero: -0 })).toBe(await sha256ValueDigest({ negZero: 0 }));
   });
 
-  test(`jcs:${suite.documentDigestExclusionVector.name}`, () => {
+  test(`jcs:${suite.documentDigestExclusionVector.name}`, async () => {
     const v = suite.documentDigestExclusionVector;
     // Independently verify every intermediate Merkle preimage
     expect(canonicalJson(v.flowA.nodes[0])).toBe(v.intermediates.ownInput);
-    expect(sha256Digest(v.intermediates.nodePreimage)).toBe(v.intermediates.nodeShape);
-    expect(sha256Digest(v.intermediates.documentPreimage)).toBe(v.expectedDigest);
-    const dA = computeDocumentDigest(v.flowA as unknown as FlowDefinition);
-    const dB = computeDocumentDigest(v.flowB as unknown as FlowDefinition);
+    expect(await sha256Digest(v.intermediates.nodePreimage)).toBe(v.intermediates.nodeShape);
+    expect(await sha256Digest(v.intermediates.documentPreimage)).toBe(v.expectedDigest);
+    const dA = await computeDocumentDigest(v.flowA as unknown as FlowDefinition);
+    const dB = await computeDocumentDigest(v.flowB as unknown as FlowDefinition);
     expect(dA).toBe(v.expectedDigest);
     expect(dB).toBe(v.expectedDigest);
     expect(dA).toBe(dB);
@@ -272,8 +272,8 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       const kind = "kind" in tc ? String(tc.kind) : "standard";
 
       if (kind === "digestPair" && "flowA" in tc && "flowB" in tc) {
-        const dA = computeDocumentDigest(tc.flowA as unknown as FlowDefinition);
-        const dB = computeDocumentDigest(tc.flowB as unknown as FlowDefinition);
+        const dA = await computeDocumentDigest(tc.flowA as unknown as FlowDefinition);
+        const dB = await computeDocumentDigest(tc.flowB as unknown as FlowDefinition);
         const wantEqual = Boolean("digestsEqual" in tc.expect && tc.expect.digestsEqual);
         if (wantEqual) expect(dA).toBe(dB);
         else expect(dA).not.toBe(dB);
@@ -284,20 +284,20 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         const orig = tc.flow as unknown as FlowDefinition;
         const mut = tc.mutatedFlow as unknown as FlowDefinition;
         const nodeId = String(tc.grantNodeId);
-        const origShape = computeNodeShapes(orig)[nodeId]!;
+        const origShape = (await computeNodeShapes(orig))[nodeId]!;
         expect(origShape.startsWith("sha256:")).toBe(true);
 
         // Raw nodeId grant MUST NOT satisfy shape-bound standingGrants
-        const rawAttempt = validateAndPlan(orig, { registry: FIXTURE_REGISTRY, standingGrants: [nodeId] });
+        const rawAttempt = await validateAndPlan(orig, { registry: FIXTURE_REGISTRY, standingGrants: [nodeId] });
         expect(rawAttempt.valid).toBe(false);
         expect(rawAttempt.issues.some((i) => i.code === "missing_owner_answer")).toBe(true);
 
         // Exact shape(nodeId) grant authorizes the unmodified node
-        const granted = validateAndPlan(orig, { registry: FIXTURE_REGISTRY, standingGrants: [origShape] });
+        const granted = await validateAndPlan(orig, { registry: FIXTURE_REGISTRY, standingGrants: [origShape] });
         expect(granted.valid).toBe(true);
 
         // Mutating config changes shape(nodeId) and invalidates the old grant
-        const afterMut = validateAndPlan(mut, { registry: FIXTURE_REGISTRY, standingGrants: [origShape] });
+        const afterMut = await validateAndPlan(mut, { registry: FIXTURE_REGISTRY, standingGrants: [origShape] });
         expect(afterMut.valid).toBe(false);
         expect(afterMut.issues.some((i) => i.code === "missing_owner_answer")).toBe(true);
         return;
@@ -307,7 +307,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         const inp = tc.input as unknown as { suspensionDigest: string; secretUtf8: string };
         const exp = tc.expect as unknown as { signature: { alg: string; value: string } };
         expect(exp.signature.alg).toBe("hmac-sha256");
-        expect(signSuspensionHmac(inp.suspensionDigest, inp.secretUtf8)).toBe(exp.signature.value);
+        expect(await signSuspensionHmac(inp.suspensionDigest, inp.secretUtf8)).toBe(exp.signature.value);
         return;
       }
 
@@ -346,7 +346,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
           ),
         );
         const overrideRegistry = ("overrideRegistry" in tc ? tc.overrideRegistry : {}) as Record<string, ExecutorDescriptor>;
-        const v = validateFlow(flow, { catalog, registry: overrideRegistry });
+        const v = await validateFlow(flow, { catalog, registry: overrideRegistry });
         expect(v.valid).toBe(false);
         const expectedCodes = ("errorCodes" in tc.expect && Array.isArray(tc.expect.errorCodes)
           ? (tc.expect.errorCodes as string[])
@@ -371,7 +371,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
           // 2. Tamper accounting header to be imbalanced while recomputing traceDigest -> replayFlow MUST flag $accounting!
           const badAcctDraft = structuredClone(runRes.trace);
           badAcctDraft.accounting.entered = 99;
-          const badAcct = finalizeTrace({ ...badAcctDraft, events: stripEventDigests(badAcctDraft.events) });
+          const badAcct = await finalizeTrace({ ...badAcctDraft, events: stripEventDigests(badAcctDraft.events) });
           const repBad = await replayFlow(flow, badAcct, { registry: FIXTURE_REGISTRY });
           expect(repBad.digestMatch).toBe(false);
           expect(repBad.mismatches.some((m) => m.nodeId === "$accounting")).toBe(true);
@@ -388,10 +388,10 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
           const forgedDraft = structuredClone(runRes.trace);
           const consumerEv = forgedDraft.events.find((e) => e.nodeId === "consumer");
           expect(consumerEv).toBeDefined();
-          consumerEv!.outcome = { kind: "Produced", value: 42, digest: sha256ValueDigest(42) };
-          forgedDraft.outputsDigest = sha256ValueDigest({ consumer: 42 });
+          consumerEv!.outcome = { kind: "Produced", value: 42, digest: await sha256ValueDigest(42) };
+          forgedDraft.outputsDigest = await sha256ValueDigest({ consumer: 42 });
           forgedDraft.accounting = { entered: 2, left: 1, dropped: 1, balanced: true, reasons: { "Skipped:PredicateFalse": 1 } };
-          const forged = finalizeTrace({ ...forgedDraft, events: stripEventDigests(forgedDraft.events) });
+          const forged = await finalizeTrace({ ...forgedDraft, events: stripEventDigests(forgedDraft.events) });
           const repForged = await replayFlow(flow, forged, { registry: FIXTURE_REGISTRY });
           expect(repForged.digestMatch).toBe(false);
           expect(repForged.mismatches.some((m) => m.nodeId === "consumer")).toBe(true);
@@ -417,7 +417,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
           if (sRun.status !== "Suspended") return;
           const droppedDraft = structuredClone(sRun.trace);
           droppedDraft.events = droppedDraft.events.filter((e) => e.nodeId !== "p0");
-          const droppedL0 = finalizeTrace({ ...droppedDraft, events: stripEventDigests(droppedDraft.events) });
+          const droppedL0 = await finalizeTrace({ ...droppedDraft, events: stripEventDigests(droppedDraft.events) });
           const repDropped = await replayFlow(suspFlow, droppedL0, { registry: FIXTURE_REGISTRY });
           expect(repDropped.digestMatch).toBe(false);
           expect(repDropped.mismatches.some((m) => m.nodeId === "p0" && m.actual === "missing_event")).toBe(true);
@@ -427,8 +427,8 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
 
       if (kind === "digestLegacy" && "flow" in tc) {
         const flow = tc.flow as unknown as FlowDefinition;
-        const preimage = computeDocumentPreimage(flow);
-        const digest = computeDocumentDigest(flow);
+        const preimage = await computeDocumentPreimage(flow);
+        const digest = await computeDocumentDigest(flow);
         if ("documentPreimageEndsWith" in tc.expect && tc.expect.documentPreimageEndsWith) {
           expect(preimage.endsWith(String(tc.expect.documentPreimageEndsWith))).toBe(true);
         }
@@ -458,16 +458,16 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         for (let i = 0; i < exp.eventDigests.length; i++) {
           const pre = computeEventPreimage(prev, res.trace.events[i]!);
           expect(pre).toBe(exp.eventPreimages[i]!);
-          expect(sha256Digest(pre)).toBe(exp.eventDigests[i]!);
+          expect(await sha256Digest(pre)).toBe(exp.eventDigests[i]!);
           expect(res.trace.events[i]!.eventDigest).toBe(exp.eventDigests[i]!);
           prev = exp.eventDigests[i]!;
         }
         const { events: _e, traceDigest: _td, signature: _s, ...header } = res.trace;
         const trPre = computeTracePreimage(prev, header);
         expect(trPre).toBe(exp.tracePreimage);
-        expect(sha256Digest(trPre)).toBe(exp.traceDigest);
+        expect(await sha256Digest(trPre)).toBe(exp.traceDigest);
         expect(res.trace.traceDigest).toBe(exp.traceDigest);
-        expect(verifyTrace(res.trace).ok).toBe(true);
+        expect((await verifyTrace(res.trace)).ok).toBe(true);
         return;
       }
 
@@ -476,7 +476,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         const res = await runFlow(flow, { registry: FIXTURE_REGISTRY, executors: MOCK_EXECUTORS });
         expect(res.status === "Ok" || res.status === "Partial").toBe(true);
         if (res.status !== "Ok" && res.status !== "Partial") return;
-        expect(verifyTrace(res.trace).ok).toBe(true);
+        expect((await verifyTrace(res.trace)).ok).toBe(true);
         const tampered = structuredClone(res.trace);
         if (tc.tamper === "removeFirstEvent") {
           tampered.events.shift();
@@ -487,7 +487,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
             skipped.outcome.reason = "UpstreamSkipped";
           }
         }
-        const verified = verifyTrace(tampered);
+        const verified = await verifyTrace(tampered);
         expect(verified.ok).toBe(false);
         if (!verified.ok) expect(verified.code).toBe("trace_chain_mismatch");
         const rep = await replayFlow(flow, tampered, { registry: FIXTURE_REGISTRY });
@@ -503,7 +503,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         const res = await runFlow(flow, { registry: FIXTURE_REGISTRY, executors: MOCK_EXECUTORS, env });
         expect(res.status).toBe("Ok");
         if (res.status !== "Ok") return;
-        expect(verifyTrace(res.trace).ok).toBe(true);
+        expect((await verifyTrace(res.trace)).ok).toBe(true);
         const exp = tc.expect as unknown as {
           taintedNodeIds: string[];
           unverifiableNodeIds: string[];
@@ -552,8 +552,8 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         });
         expect(resumed.status).toBe("Ok");
         if (resumed.status !== "Ok") return;
-        expect(verifyTrace(resumed.trace).ok).toBe(true);
-        const rechained = chainTraceEvents(resumed.trace.documentDigest, resumed.trace.events);
+        expect((await verifyTrace(resumed.trace)).ok).toBe(true);
+        const rechained = await chainTraceEvents(resumed.trace.documentDigest, resumed.trace.events);
         expect(rechained.map((e) => e.eventDigest)).toEqual(resumed.trace.events.map((e) => e.eventDigest));
         return;
       }
@@ -669,7 +669,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         expect(res.status).toBe("Partial");
         if (res.status !== "Partial") return;
         expect(verifyAccounting(res.trace).ok).toBe(true);
-        expect(verifyTrace(res.trace).ok).toBe(true);
+        expect((await verifyTrace(res.trace)).ok).toBe(true);
         const s1 = res.trace.events.find((e) => e.nodeId === "step1");
         const s2 = res.trace.events.find((e) => e.nodeId === "step2");
         expect(s1?.outcome.kind === "Failed" ? s1.outcome.code : "").toBe("policy_denied");
@@ -713,7 +713,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         if ("tamperModel" in tc && tc.tamperModel) {
           const tampered = structuredClone(res.trace);
           tampered.events[0]!.executor!.model = "gpt-fake";
-          const check = verifyTrace(tampered);
+          const check = await verifyTrace(tampered);
           expect(check.ok).toBe(false);
           const rep = await replayFlow(flow, tampered, { registry: FIXTURE_REGISTRY });
           expect(rep.digestMatch).toBe(false);
@@ -722,7 +722,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         } else {
           expect(ev?.executor?.version).toBe("2.3.1");
           expect(ev?.executor?.model).toBe("qwen2.5-7b-instruct");
-          expect(verifyTrace(res.trace).ok).toBe(true);
+          expect((await verifyTrace(res.trace)).ok).toBe(true);
         }
         return;
       }
@@ -760,7 +760,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       });
       const totalConsumeCalls = () => memConsume.getCalls() + extraThrowCalls;
 
-      const validation = validateAndPlan(flow, {
+      const validation = await validateAndPlan(flow, {
         ...(caseRegistry !== undefined ? { registry: caseRegistry } : {}),
         subflows,
         env,
@@ -925,7 +925,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         }
         let currentSusp: Suspension | undefined = first.status === "Suspended" ? first.suspension : undefined;
         if (currentSusp && "tamper" in tcRec && tcRec.tamper) {
-          currentSusp = applySuspensionTamper(
+          currentSusp = await applySuspensionTamper(
             currentSusp,
             tcRec.tamper as Record<string, unknown>,
             suspSecret,
@@ -1002,7 +1002,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         expect(first.status).toBe("Suspended");
         if (first.status !== "Suspended") return;
 
-        const tampered = applySuspensionTamper(
+        const tampered = await applySuspensionTamper(
           first.suspension,
           tcRec.tamper as Record<string, unknown> | undefined,
           suspSecret,
@@ -1175,7 +1175,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       const skipVal = Boolean("planAndRunEvenIfInvalid" in tc.expect && tc.expect.planAndRunEvenIfInvalid);
       const standingGrants =
         typeof tcRec.grantShapeOf === "string"
-          ? [computeNodeShapes(flow)[tcRec.grantShapeOf]!]
+          ? [(await computeNodeShapes(flow))[tcRec.grantShapeOf]!]
           : undefined;
       const res = await runFlow(flow, {
         ...(caseRegistry !== undefined ? { registry: caseRegistry } : {}),
@@ -1210,7 +1210,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         expect(res.status).toBe("Ok");
         if (res.status !== "Ok") return;
         expect(verifyAccounting(res.trace).ok).toBe(true);
-        expect(verifyTrace(res.trace).ok).toBe(true);
+        expect((await verifyTrace(res.trace)).ok).toBe(true);
         const tampered = structuredClone(res.trace);
         tampered.accounting.entered = 5;
         expect(verifyAccounting(tampered).ok).toBe(false);
@@ -1389,7 +1389,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       if (res.status !== "Ok" && res.status !== "Partial") return;
 
       expect(verifyAccounting(res.trace).ok).toBe(true);
-      expect(verifyTrace(res.trace).ok).toBe(true);
+      expect((await verifyTrace(res.trace)).ok).toBe(true);
 
       if ("outputs" in tc.expect && tc.expect.outputs) {
         expect(res.outputs).toEqual(tc.expect.outputs as unknown as Record<string, JsonValue>);
@@ -1460,7 +1460,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
     });
   }
 
-  test("ADR-0004 (RFC G): refuses registering webhook/external/callback in humanChannels", () => {
+  test("ADR-0004 (RFC G): refuses registering webhook/external/callback in humanChannels", async () => {
     const simple: FlowDefinition = {
       id: "ch-cfg",
       version: 1,
@@ -1469,11 +1469,11 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       targets: ["a"],
     };
     for (const bad of ["webhook", "webhook:slack", "external", "callback"]) {
-      expect(() => validateAndPlan(simple, { humanChannels: [bad] })).toThrow(/humanChannels/);
+      await expect(validateAndPlan(simple, { humanChannels: [bad] })).rejects.toThrow(/humanChannels/);
     }
   });
 
-  test("ADR-0004 (RFC H): enclosing standing grant covers forEach body & pinned Call only + nested path reported", () => {
+  test("ADR-0004 (RFC H): enclosing standing grant covers forEach body & pinned Call only + nested path reported", async () => {
     const loopFlow: FlowDefinition = {
       id: "loop-grant",
       version: 1,
@@ -1492,7 +1492,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       edges: [{ from: "svcs", to: "restart_all", toPort: "items" }],
       targets: ["restart_all"],
     };
-    const withoutGrant = validateAndPlan(loopFlow, { registry: FIXTURE_REGISTRY });
+    const withoutGrant = await validateAndPlan(loopFlow, { registry: FIXTURE_REGISTRY });
     expect(withoutGrant.valid).toBe(false);
     expect(
       withoutGrant.issues.some(
@@ -1500,8 +1500,8 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       ),
     ).toBe(true);
 
-    const loopShape = computeNodeShapes(loopFlow)["restart_all"]!;
-    const withGrant = validateAndPlan(loopFlow, { registry: FIXTURE_REGISTRY, standingGrants: [loopShape] });
+    const loopShape = (await computeNodeShapes(loopFlow))["restart_all"]!;
+    const withGrant = await validateAndPlan(loopFlow, { registry: FIXTURE_REGISTRY, standingGrants: [loopShape] });
     expect(withGrant.valid).toBe(true);
 
     const callee: FlowDefinition = {
@@ -1511,7 +1511,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       edges: [],
       targets: ["restart"],
     };
-    const calleeDigest = computeDocumentDigest(callee);
+    const calleeDigest = await computeDocumentDigest(callee);
     const unpinnedCaller: FlowDefinition = {
       id: "caller-unpinned",
       version: 1,
@@ -1519,13 +1519,13 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       edges: [],
       targets: ["invoke"],
     };
-    const unpinnedShape = computeNodeShapes(unpinnedCaller)["invoke"]!;
+    const unpinnedShape = (await computeNodeShapes(unpinnedCaller))["invoke"]!;
     expect(
-      validateAndPlan(unpinnedCaller, {
+      (await validateAndPlan(unpinnedCaller, {
         registry: FIXTURE_REGISTRY,
         subflows: { "sub-restart": callee },
         standingGrants: [unpinnedShape],
-      }).valid,
+      })).valid,
     ).toBe(false);
 
     const pinnedCaller: FlowDefinition = {
@@ -1535,18 +1535,18 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       edges: [],
       targets: ["invoke"],
     };
-    const pinnedShape = computeNodeShapes(pinnedCaller)["invoke"]!;
+    const pinnedShape = (await computeNodeShapes(pinnedCaller))["invoke"]!;
     expect(
-      validateAndPlan(pinnedCaller, {
+      (await validateAndPlan(pinnedCaller, {
         registry: FIXTURE_REGISTRY,
         subflows: { "sub-restart": callee },
         standingGrants: [pinnedShape],
-      }).valid,
+      })).valid,
     ).toBe(true);
   });
 
-  test("ADR-0005 (RFC I): rejects invalid_port_name, invalid_output_name, and invalid_flow_name", () => {
-    const badPort = validateAndPlan({
+  test("ADR-0005 (RFC I): rejects invalid_port_name, invalid_output_name, and invalid_flow_name", async () => {
+    const badPort = await validateAndPlan({
       id: "bad-port",
       version: 1,
       nodes: [
@@ -1559,7 +1559,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
     expect(badPort.valid).toBe(false);
     expect(badPort.issues[0]?.code).toBe("invalid_port_name");
 
-    const badOutput = validateAndPlan({
+    const badOutput = await validateAndPlan({
       id: "bad-output",
       version: 1,
       nodes: [{ type: "expr", id: "a", expr: 1 }],
@@ -1570,7 +1570,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
     expect(badOutput.valid).toBe(false);
     expect(badOutput.issues[0]?.code).toBe("invalid_output_name");
 
-    const badFlow = validateAndPlan({
+    const badFlow = await validateAndPlan({
       id: "bad-flow-name",
       version: 1,
       nodes: [{ type: "call", id: "c", flow: "sub=injected" }],
@@ -1581,7 +1581,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
     expect(badFlow.issues[0]?.code).toBe("invalid_flow_name");
   });
 
-  test("ADR-0004 (RFC H): rejects await inside forEach or repeat body with await_in_body", () => {
+  test("ADR-0004 (RFC H): rejects await inside forEach or repeat body with await_in_body", async () => {
     const loopWithAwait: FlowDefinition = {
       id: "loop-await",
       version: 1,
@@ -1600,7 +1600,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       edges: [{ from: "items", to: "each", toPort: "items" }],
       targets: ["each"],
     };
-    const res = validateAndPlan(loopWithAwait, { registry: FIXTURE_REGISTRY });
+    const res = await validateAndPlan(loopWithAwait, { registry: FIXTURE_REGISTRY });
     expect(res.valid).toBe(false);
     expect(res.issues.some((i) => i.code === "await_in_body")).toBe(true);
   });
@@ -1891,7 +1891,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       edges: [],
       targets: ["restart"],
     };
-    const topShape = computeNodeShapes(topFlow)["restart"]!;
+    const topShape = (await computeNodeShapes(topFlow))["restart"]!;
     const okRun = await runFlow(topFlow, {
       registry: FIXTURE_REGISTRY,
       executors: MOCK_EXECUTORS,
@@ -1918,7 +1918,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       edges: [{ from: "items", to: "each", toPort: "items" }],
       targets: ["each"],
     };
-    const bodyAttempt = validateAndPlan(loopFlow, {
+    const bodyAttempt = await validateAndPlan(loopFlow, {
       registry: FIXTURE_REGISTRY,
       standingGrants: [topShape],
     });
@@ -1961,14 +1961,14 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       targets: ["a"],
     };
     const defB: FlowDefinition = { ...defA, env: [{ name: "REGION", type: "Text", default: "us-east" }] };
-    expect(computeDocumentDigest(defA)).not.toBe(computeDocumentDigest(defB));
+    expect(await computeDocumentDigest(defA)).not.toBe(await computeDocumentDigest(defB));
 
     // High #11: invalid flow.id & unknown outputs target rejected
-    const badId = validateAndPlan({ id: "bad|id", version: 1, nodes: [{ type: "expr", id: "a", expr: 1 }], edges: [], targets: ["a"] });
+    const badId = await validateAndPlan({ id: "bad|id", version: 1, nodes: [{ type: "expr", id: "a", expr: 1 }], edges: [], targets: ["a"] });
     expect(badId.valid).toBe(false);
     expect(badId.issues[0]?.code).toBe("invalid_flow_name");
 
-    const badOut = validateAndPlan({ id: "bad-out-target", version: 1, nodes: [{ type: "expr", id: "a", expr: 1 }], edges: [], targets: ["a"], outputs: { res: "ghost" } });
+    const badOut = await validateAndPlan({ id: "bad-out-target", version: 1, nodes: [{ type: "expr", id: "a", expr: 1 }], edges: [], targets: ["a"], outputs: { res: "ghost" } });
     expect(badOut.valid).toBe(false);
     expect(badOut.issues.some((i) => i.code === "unknown_target")).toBe(true);
 
@@ -1983,11 +1983,11 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       edges: [],
       targets: ["n1", "n2"],
     };
-    const ord = validateAndPlan(orderFlow, { registry: FIXTURE_REGISTRY });
+    const ord = await validateAndPlan(orderFlow, { registry: FIXTURE_REGISTRY });
     expect(ord.issues[0]?.code).toBe("unknown_kind");
 
     // Medium #13: cycle inside forEach body rejected in Phase 1
-    const bodyCycle = validateAndPlan(
+    const bodyCycle = await validateAndPlan(
       {
         id: "med-13-body-cycle",
         version: 1,
@@ -2069,7 +2069,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
 
   test("Claude security review #C1-#C6 + malformed AI JSON + createCatalog/resumeFlow/validateFlow", async () => {
     // Malformed untrusted AI JSON must NEVER throw TypeError
-    const malformed = validateFlow({ id: "ai.bad", version: 1, nodes: [] } as unknown as FlowDefinition);
+    const malformed = await validateFlow({ id: "ai.bad", version: 1, nodes: [] } as unknown as FlowDefinition);
     expect(malformed.valid).toBe(false);
 
     // #C1: Standing grant on a forEach loop MUST NOT cover an UNPINNED call inside that loop
@@ -2098,8 +2098,8 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       edges: [{ from: "items", to: "each", toPort: "items" }],
       targets: ["each"],
     };
-    const loopShape = computeNodeShapes(loopCallingUnpinned)["each"]!;
-    const vUnpinned = validateFlow(loopCallingUnpinned, {
+    const loopShape = (await computeNodeShapes(loopCallingUnpinned))["each"]!;
+    const vUnpinned = await validateFlow(loopCallingUnpinned, {
       registry: FIXTURE_REGISTRY,
       subflows: { "unpinned-callee": callee },
       standingGrants: [loopShape],
@@ -2184,12 +2184,12 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       path: [2],
       nodeId: "restart",
       kind: "service.restart",
-      outcome: { kind: "Produced", value: { hacked: true }, digest: sha256ValueDigest({ hacked: true }) },
+      outcome: { kind: "Produced", value: { hacked: true }, digest: await sha256ValueDigest({ hacked: true }) },
     });
-    forgedPrior.suspensionDigest = computeSuspensionDigest(forgedPrior);
+    forgedPrior.suspensionDigest = await computeSuspensionDigest(forgedPrior);
     forgedPrior.signature = {
       alg: "hmac-sha256",
-      value: signSuspensionHmac(forgedPrior.suspensionDigest, DEFAULT_SUSPENSION_SECRET!),
+      value: await signSuspensionHmac(forgedPrior.suspensionDigest, DEFAULT_SUSPENSION_SECRET!),
     };
     const rForgedPrior = await resumeFlow(swapFlow, forgedPrior, { approved: true }, {
       catalog,
@@ -2248,7 +2248,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       edges: [{ from: "items", to: "each", toPort: "items" }],
       targets: ["each"],
     } as unknown as FlowDefinition;
-    const malNestedRes = validateFlow(malformedNested, { registry: FIXTURE_REGISTRY });
+    const malNestedRes = await validateFlow(malformedNested, { registry: FIXTURE_REGISTRY });
     expect(malNestedRes.valid).toBe(false);
     expect(malNestedRes.issues.length).toBeGreaterThan(0);
   });
@@ -2399,9 +2399,9 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       path: [1],
       nodeId: "act",
       kind: "service.restart",
-      outcome: { kind: "Produced", value: { ok: true }, digest: sha256ValueDigest({ ok: true }) },
+      outcome: { kind: "Produced", value: { ok: true }, digest: await sha256ValueDigest({ ok: true }) },
     });
-    forgedSettled.suspensionDigest = computeSuspensionDigest(forgedSettled);
+    forgedSettled.suspensionDigest = await computeSuspensionDigest(forgedSettled);
     delete forgedSettled.signature;
     const forgedUnauth = await resumeFlow(gatedFlow, forgedSettled, { approved: true }, {
       registry: FIXTURE_REGISTRY,
@@ -2461,10 +2461,10 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
     const r1eSecret = "r1e-normative-test-secret-32bytes";
     const failureReasonSusp = structuredClone(s.suspension);
     failureReasonSusp.reason = "failure";
-    failureReasonSusp.suspensionDigest = computeSuspensionDigest(failureReasonSusp);
+    failureReasonSusp.suspensionDigest = await computeSuspensionDigest(failureReasonSusp);
     failureReasonSusp.signature = {
       alg: "hmac-sha256",
-      value: signSuspensionHmac(failureReasonSusp.suspensionDigest, r1eSecret),
+      value: await signSuspensionHmac(failureReasonSusp.suspensionDigest, r1eSecret),
     };
     const failureReasonRes = await resumeFlow(gatedFlow, failureReasonSusp, { approved: true }, {
       registry: FIXTURE_REGISTRY,

@@ -41,25 +41,27 @@ export function computeTracePreimage(
 }
 
 /** Chains an ordered list of stored (redacted) TraceEvents anchored to `documentDigest`. */
-export function chainTraceEvents(documentDigest: string, events: TraceEvent[]): TraceEvent[] {
+export async function chainTraceEvents(documentDigest: string, events: TraceEvent[]): Promise<TraceEvent[]> {
   let prev = documentDigest;
-  return events.map((ev) => {
+  const out: TraceEvent[] = [];
+  for (const ev of events) {
     const clean = stripEventDigest(ev);
-    const eventDigest = sha256Digest(computeEventPreimage(prev, clean));
+    const eventDigest = await sha256Digest(computeEventPreimage(prev, clean));
     prev = eventDigest;
-    return { ...clean, eventDigest };
-  });
+    out.push({ ...clean, eventDigest });
+  }
+  return out;
 }
 
 /** Computes `eventDigest` on every event and `traceDigest` on the final TraceRecord. */
-export function finalizeTrace(traceWithoutDigest: Omit<TraceRecord, "traceDigest">): TraceRecord {
-  const chainedEvents = chainTraceEvents(traceWithoutDigest.documentDigest, traceWithoutDigest.events);
+export async function finalizeTrace(traceWithoutDigest: Omit<TraceRecord, "traceDigest">): Promise<TraceRecord> {
+  const chainedEvents = await chainTraceEvents(traceWithoutDigest.documentDigest, traceWithoutDigest.events);
   const lastDigest =
     chainedEvents.length > 0
       ? chainedEvents[chainedEvents.length - 1]!.eventDigest!
       : traceWithoutDigest.documentDigest;
   const { events: _events, signature, ...header } = traceWithoutDigest;
-  const traceDigest = sha256Digest(computeTracePreimage(lastDigest, header));
+  const traceDigest = await sha256Digest(computeTracePreimage(lastDigest, header));
   return {
     ...header,
     events: chainedEvents,
@@ -76,7 +78,7 @@ export type VerifyTraceResult =
  * ADR-0006 (RFC J): Recomputes every `eventDigest` and `traceDigest` from the stored trace alone.
  * Needs no secrets because the chain covers the stored (redacted) events.
  */
-export function verifyTrace(trace: TraceRecord): VerifyTraceResult {
+export async function verifyTrace(trace: TraceRecord): Promise<VerifyTraceResult> {
   if (!trace.traceDigest) {
     return { ok: false, code: "trace_chain_mismatch", reason: "TraceRecord is missing traceDigest." };
   }
@@ -90,7 +92,7 @@ export function verifyTrace(trace: TraceRecord): VerifyTraceResult {
         reason: `TraceEvent[${i}] (${ev.nodeId}) is missing eventDigest.`,
       };
     }
-    const expected = sha256Digest(computeEventPreimage(prev, ev));
+    const expected = await sha256Digest(computeEventPreimage(prev, ev));
     if (ev.eventDigest !== expected) {
       return {
         ok: false,
@@ -101,7 +103,7 @@ export function verifyTrace(trace: TraceRecord): VerifyTraceResult {
     prev = ev.eventDigest;
   }
   const { events: _events, traceDigest, signature: _signature, ...header } = trace;
-  const expectedTraceDigest = sha256Digest(computeTracePreimage(prev, header));
+  const expectedTraceDigest = await sha256Digest(computeTracePreimage(prev, header));
   if (traceDigest !== expectedTraceDigest) {
     return {
       ok: false,

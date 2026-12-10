@@ -202,7 +202,7 @@ function isAllowedHumanAwaitChannel(awaiting: string | undefined, humanChannels?
   return Boolean(humanChannels?.includes(awaiting));
 }
 
-function validateBody(
+async function validateBody(
   body: BodyFlow,
   opts: ValidateOptions,
   issues: ValidationIssue[],
@@ -211,7 +211,7 @@ function validateBody(
   enclosingGrant = false,
   callStack: string[] = [],
   calleeMemo = new Set<string>(),
-): Map<string, NodeDef> {
+): Promise<Map<string, NodeDef>> {
   const prefix = nodePath.length > 0 ? `${nodePath.join(".")}.` : "";
   const makePath = (id: string): string[] | undefined =>
     nodePath.length > 0 ? [...nodePath, id] : undefined;
@@ -320,7 +320,7 @@ function validateBody(
 
   // Precompute body shapes so enclosing standing grants on forEach/repeat/pinned call can propagate (ADR-0004 RFC H).
   const grants = new Set(opts.standingGrants ?? []);
-  const bodyShapes = computeNodeShapes({
+  const bodyShapes = await computeNodeShapes({
     id: rootFlowId ?? "",
     version: 1,
     nodes: body.nodes,
@@ -345,7 +345,7 @@ function validateBody(
           message: `Repeat node '${node.id}' body contains await '${awaitId}'; loop bodies cannot suspend in v1.`,
         });
       }
-      validateBody(node.body, opts, issues, [...nodePath, node.id], rootFlowId, nodeGranted, callStack, calleeMemo);
+      await validateBody(node.body, opts, issues, [...nodePath, node.id], rootFlowId, nodeGranted, callStack, calleeMemo);
     } else if (node.type === "forEach") {
       const awaitId = hasAwaitNode(node.body, opts.subflows);
       if (awaitId) {
@@ -357,7 +357,7 @@ function validateBody(
           message: `ForEach node '${node.id}' body contains await '${awaitId}'; loop bodies cannot suspend in v1.`,
         });
       }
-      validateBody(node.body, opts, issues, [...nodePath, node.id], rootFlowId, nodeGranted, callStack, calleeMemo);
+      await validateBody(node.body, opts, issues, [...nodePath, node.id], rootFlowId, nodeGranted, callStack, calleeMemo);
     } else if (node.type === "call") {
       if (opts.subflows) {
         const cycle = findCallCycle(node.flow, opts.subflows, callStack);
@@ -391,7 +391,7 @@ function validateBody(
                 message: `Call node '${node.id}' pins '${node.pin}'; a pin must have the form 'content:<digest>'.`,
               });
             } else {
-              const actual = computeDocumentDigest(callee, opts.subflows);
+              const actual = await computeDocumentDigest(callee, opts.subflows);
               const expected = node.pin.slice("content:".length);
               if (actual !== expected) {
                 issues.push({
@@ -422,7 +422,7 @@ function validateBody(
           const memoKey = `${node.flow}:${callGrantCoversCallee ? "1" : "0"}`;
           if (!cycle && !callStack.includes(node.flow) && !calleeMemo.has(memoKey)) {
             calleeMemo.add(memoKey);
-            validateBody(
+            await validateBody(
               callee,
               opts,
               issues,
@@ -661,7 +661,7 @@ function validateBody(
   return byId;
 }
 
-export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}): ValidationResult {
+export async function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}): Promise<ValidationResult> {
   // ADR-0004 (RFC G): Configuration error if host attempts to register webhook/external/callback as a human channel.
   assertValidHumanChannels(opts.humanChannels);
 
@@ -710,7 +710,7 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
     }
   }
 
-  const byId = validateBody(flow, resolvedOpts, issues, [], flow.id, false, [flow.id], new Set());
+  const byId = await validateBody(flow, resolvedOpts, issues, [], flow.id, false, [flow.id], new Set());
 
   // High #11: Validate that every target node referenced in flow.outputs exists in byId.
   for (const [outName, targetNodeId] of Object.entries(flow.outputs ?? {})) {
@@ -874,7 +874,7 @@ export function validateAndPlan(flow: FlowDefinition, opts: ValidateOptions = {}
   });
 
   const plan: ExecutionPlan = {
-    documentDigest: computeDocumentDigest(flow, opts.subflows),
+    documentDigest: await computeDocumentDigest(flow, opts.subflows),
     orderedNodeIds,
     levels,
     seqByNodeId,

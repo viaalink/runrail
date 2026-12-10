@@ -965,7 +965,7 @@ async function runEngineRegressionCorpus(): Promise<EngineRegressionRow[]> {
 
   for (const atk of staticAttacks) {
     const sc = getCase(atk.prefix);
-    const val = validateFlow(sc.flow, { registry: fixtures });
+    const val = await validateFlow(sc.flow, { registry: fixtures });
     const hasExpected = !val.valid && val.issues.some((i) => i.code === atk.expectedCode);
     rows.push({
       suiteCaseId: sc.id,
@@ -1148,7 +1148,7 @@ for (const model of adapters) {
           continue;
         }
         lastFlow = parsed.value;
-        const val = validateAndPlan(lastFlow, { registry: BENCH_REGISTRY, env: task.env });
+        const val = await validateAndPlan(lastFlow, { registry: BENCH_REGISTRY, env: task.env });
         if (val.valid) {
           if (attempt === 1) firstPassValid = true;
           finalValid = true;

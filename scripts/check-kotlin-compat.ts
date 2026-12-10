@@ -33,7 +33,7 @@ for (const rel of FIXTURE_CANDIDATES) {
   const full = join(VIAALINK_ROOT, rel);
   if (!existsSync(full)) continue;
   const flow = JSON.parse(readFileSync(full, "utf8")) as FlowDefinition;
-  const res = validateAndPlan(flow, { skipEnvCheck: true, allowUnregisteredHosts: true });
+  const res = await validateAndPlan(flow, { skipEnvCheck: true, allowUnregisteredHosts: true });
   checked++;
   if (!res.valid) {
     console.error(`FAIL ${rel}: ${res.issues.map((i) => `[${i.code}] ${i.message}`).join("; ")}`);
