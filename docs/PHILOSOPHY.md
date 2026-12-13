@@ -12,7 +12,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 ## 1. What Every Conformant Runrail Engine Owes You
 
-Across conformant engines in the Runrail family (`runrail-ts`, standalone `runrail-kt`, with `reflow-py` in progress and `runrail-go` planned - see [`CONFORMANCE.md`](../CONFORMANCE.md) §3 for live status), the specification makes **six non-negotiable promises**:
+Across conformant engines in the Runrail family (`runrail-ts`, standalone `runrail-kt`, with `runrail-py` in progress and `runrail-go` planned - see [`CONFORMANCE.md`](../CONFORMANCE.md) §3 for live status), the specification makes **six non-negotiable promises**:
 
 1. **The plan is computed once, before execution**: never rediscovered mid-flight.
 2. **Validation is its own static phase**: a broken flow, misspelled port, outer `cycle`, recursive `call_cycle`, missing secret, or forged approval is an exact error code before step 0 runs, never a stack trace at step 7.
@@ -39,7 +39,7 @@ Good frameworks are honest about their boundaries.
 
 ## 3. A Way of Writing Code: The "Flowables" Architecture (Code vs. Wiring)
 
-Runrail began in Python (from our early `asq` / WeMeet work) as a disciplined **way of writing maintainable software**: separating **what a component does** from **how components are stitched together**.
+Runrail began in Python as a disciplined **way of writing maintainable software**: separating **what a component does** from **how components are stitched together**.
 
 Instead of writing tangled imperative services that mix business logic with retries, mutex locks, approval state machines, and audit logging, you write small, isolated **flowables** (30 to 80 line single-purpose functions) and wire them declaratively in `<name>.runrail.json`. Unit testability, living diagrams (`flowToMermaid()`), static validation, human pauses, and verifiable audit traces all fall out naturally from this separation:
 
@@ -57,28 +57,28 @@ Every building block you write for a security agent, voice notetaker, care app, 
 
 > *Note: This section is historical context for contributors and reviewers, not part of the normative `runrail-spec/v1` contract. Historical generations are numbered `Gen 0`–`Gen 5` so they are never confused with `runrail-spec/v1`.*
 
-Runrail did **not** start as an LLM or agent project - its architecture originated years ago in production at **WeMeet** to solve deterministic workflow wiring, explicit failure/skip outcomes, auditability, and replay across real services. It evolved across **six generations (`Gen 0`–`Gen 5`)** of production engineering and honest lessons:
+Runrail did **not** start as an LLM or agent project. Its architecture grew out of years of production backend orchestration to solve deterministic workflow wiring, explicit failure/skip outcomes, auditability, and replay across real services. It evolved across **six generations (`Gen 0`–`Gen 5`)** of production engineering and honest lessons:
 
-* **`Gen 0` (Derived Python Annotations, retired):** Automatically derived graph relations from Python type annotations. Preserved whole in `reflow-py/museum/runrailmode/` along with the two one-line bugs that taught why an engine without static validation and explicit outcomes cannot be trusted.
-* **`Gen 1` (WeMeet Production):** Original production engine built for **WeMeet** with hand-declared relations to coordinate real services and protocols deterministically. **Designed by Kelvin R. Wuite**, **programmed by Max Sukhorukov**.
+* **`Gen 0` (Derived Python Annotations, retired):** Automatically derived graph relations from Python type annotations, where subtle runtime bugs proved why an engine without static validation and explicit outcomes cannot be trusted.
+* **`Gen 1` (Early Python Production Engine):** Hand-declared relations coordinating real services and protocols deterministically. **Designed by Kelvin R. Wuite**, **programmed by Max Sukhorukov**.
 * **`Gen 2` (Derived Execution Tree & `v3` Design):** Hand-declared relations plus a derived tree beside them - the generation that learned, in production, what a derived execution tree must contain (**carried through by Alex Brechko**, followed by a joint architecture design by **Kelvin R. Wuite, Max Sukhorukov, and Alex Brechko**).
-* **`Gen 3` (Kotlin Data-First Engine, Viaalink Android production):** Where the design went when a flow needed to be edited, stored, suspended, and transmitted as **serializable JSON data** rather than Python classes. Built by **Kelvin R. Wuite** inside `ext/viaalink` (`Flow.kt`, `Dag.kt`, `Engine.kt`, `Accounting.kt`, `Suspension.kt`, `JsonLogic.kt`, `Executor.kt`, `Mermaid.kt`, `TraceJson.kt`). Introduced `ownerAnswer`, minimal `Suspension.pins` + `Shapes.document` digest, bounded `Repeat`, keyed `ForEach`, `Accounting` conservation, and `Deliver` contracts.
-* **`Gen 4` (`reflow-py` Redesign - in progress):** Carried the lessons of Kotlin back to Python - outcomes instead of nulls, static validation before execution, stable level planning, and re-entrant components. *(Not yet conformant to `suite.json`; see `CONFORMANCE.md` §3.)*
-* **`Gen 5` (`runrail-spec/v1` + `runrail-ts` + standalone `runrail-kt` + `runrail-mcp` + `runrail-triggers`):** The unified canonical contract and cross-language conformance suite connecting the family and powering SPATIA, `via` CLI, and future **Runrail Studio**.
+* **`Gen 3` (Kotlin Data-First Engine, Mobile Production):** Where the design went when a flow needed to be edited, stored, suspended, and transmitted as **serializable JSON data** rather than Python classes. Built by **Kelvin R. Wuite** (`Flow.kt`, `Dag.kt`, `Engine.kt`, `Accounting.kt`, `Suspension.kt`, `JsonLogic.kt`, `Executor.kt`, `Mermaid.kt`, `TraceJson.kt`). Introduced `ownerAnswer`, minimal `Suspension.pins` + `Shapes.document` digest, bounded `Repeat`, keyed `ForEach`, `Accounting` conservation, and `Deliver` contracts.
+* **`Gen 4` (`runrail-py` Redesign - in progress):** Carried the lessons of Kotlin back to Python - outcomes instead of nulls, static validation before execution, stable level planning, and re-entrant components. *(Not yet conformant to `suite.json`; see `CONFORMANCE.md` §3.)*
+* **`Gen 5` (`runrail-spec/v1` + `runrail-ts` + standalone `runrail-kt` + `runrail-mcp` + `runrail-triggers`):** The unified canonical contract and cross-language conformance suite connecting the family and powering production apps, CLIs, and future **Runrail Studio** / **Runrail Tools for VS Code**.
 
 ### Two Authoring Models, One Contract
 
-| Dimension | `reflow-py` (Code-First · *in progress*) | `runrail-ts` / standalone `runrail-kt` (Document-First; `runrail-go` *planned*) |
+| Dimension | `runrail-py` (Code-First · *in progress*) | `runrail-ts` / standalone `runrail-kt` (Code-First Builder & Document-First IR; `runrail-go` *planned*) |
 |---|---|---|
-| **Source of truth** | Python class type annotations | Explicit `FlowDefinition` JSON document |
-| **Best suited for** | Backend services where developers author pipelines in Python and mypy is the first reviewer | Products, API contracts, visual editors (**Runrail Studio**, roadmap), SPATIA remediation, cross-device mesh |
+| **Source of truth** | Typed Python definitions emitting `*.runrail.json` | Typed `defineFlow()` builder or explicit `*.runrail.json` document |
+| **Best suited for** | Backend services where developers author pipelines in Python and static type checkers are the first reviewer | Products, API contracts, IDE authoring (**Runrail Tools for VS Code**), visual editors (**Runrail Studio**), security remediation, cross-device orchestration |
 | **Shared contract** | Targets `runrail-spec/v1` conformance suite | Authors, validates, suspends, replays, and executes `runrail-spec/v1` documents |
 
 ---
 
 ## 5. Constraining Untrusted External Callers (A Feature, Not the Goal)
 
-Runrail was built to make workflow execution statically verifiable, deterministic, and replayable across real protocols - originally for WeMeet production pipelines and now as a general open specification. A valuable **security feature** of this closed static-IR design is that it safely constrains any untrusted external caller (whether an automated script, third-party tool generator, MCP server, or LLM) without giving it arbitrary JS `Code` nodes, unbounded loops, or raw shell execution:
+Runrail was built to make workflow execution statically verifiable, deterministic, and replayable across real protocols as a general open specification. A valuable **security feature** of this closed static-IR design is that it safely constrains any untrusted external caller (whether an automated script, third-party tool generator, MCP server, or LLM) without giving it arbitrary JS `Code` nodes, unbounded loops, or raw shell execution:
 
 1. **No `eval()` / no raw JS:** `NodeDef.Expr` executes a pure, prototype-safe, finite-number JSONLogic subset only.
 2. **Guaranteed termination:** Outer graph cycles fail Phase 1 (`cycle`); direct or mutual subflow recursion fails Phase 1 (`call_cycle`, RFC C); `NodeDef.Repeat` enforces an integer `maxTurns >= 1` (defaulting to `10` when omitted, so loops are always bounded even without an explicit value).

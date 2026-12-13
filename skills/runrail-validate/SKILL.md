@@ -19,7 +19,7 @@ Every check is local, deterministic, and fail-closed. No live production tools a
 
 ## Quick Orientation
 
-Locate the Runrail repository root (default in Viaalink workspaces: `ext/viaalink-reflow`, or the current repo if `spec/v1/conformance/suite.json` exists here):
+Locate the Runrail repository root (the current directory if `spec/v1/conformance/suite.json` exists here, or set `RUNRAIL_DIR`):
 
 ```bash
 RUNRAIL_DIR="${RUNRAIL_DIR:-$(pwd)}"
