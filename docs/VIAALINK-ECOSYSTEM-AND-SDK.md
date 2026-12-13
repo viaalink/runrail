@@ -49,9 +49,9 @@ Automated scripts and external tool callers (including webhooks, MCP servers, an
 
 | Viaalink Product | Current Verified Status | Planned Next Step |
 |---|---|---|
-| **Viaalink Mobile (Android)** | Runs in-tree `host.asd.vialink.reflow` for voice capture → local ASR (`lock="asr"`) → meeting notes & summaries (currently `fnv1a64:` digests; optional `Host.trust` not yet wired in-tree). | Migrate in-tree engine onto standalone `com.viaalink.runrail` (`sha256:` + RFC A–E + authenticated mobile approval channel). |
+| **Viaalink Mobile (Android)** | Runs an internal legacy Kotlin engine for voice capture → local ASR (`lock="asr"`) → meeting notes & summaries (currently `fnv1a64:` digests; optional `Host.trust` not yet wired in-tree). | Migrate in-tree engine onto standalone `com.viaalink.runrail` (`sha256:` + RFC A–E + authenticated mobile approval channel). |
 | **SPATIA (Active Security & Fleet)** | Runs `@viaalink/runrail` (`runrail.ts`, 7 integration tests passing) for read-only probes, GPU-locked checks, and human-approved remediation playbooks via API & UI. | Wire live AI assistant flow drafting & empirical LLM-authoring benchmark. |
-| **Viaalink Desktop & Runrail Studio** | *Roadmap:* Local GPU compute host (`lock="gpu"`), local MCP hub, and visual **Runrail Studio** DAG editor + trace replay viewer. | Ship visual canvas + time-travel trace replay debugger. |
+| **Viaalink Desktop, VS Code & Runrail Studio** | *Roadmap:* Typed catalog autocomplete (**Runrail Tools for VS Code**, following the `Viaalink.vscode-caddy-tools` pattern), local GPU compute host (`lock="gpu"`), local MCP hub, and visual **Runrail Studio** DAG editor + trace replay viewer. | Ship VS Code typed catalog IntelliSense + quick fixes, then visual canvas + time-travel trace replay debugger. |
 | **Viaalink Social** | *Roadmap:* Publishing and moderation workflows gated by `ownerAnswer` before anything goes public. | Expose Social triggers and typed host actions. |
 | **`via` CLI, Relay & Edge Fleet** | `@viaalink/runrail/triggers` supports allowlisted `via.task` leaf automation today; `runrail-go` is *planned (not implemented yet)*. | Wire `via` CLI trigger flows and evaluate `runrail-go` for lightweight edge hosts. |
 

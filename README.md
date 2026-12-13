@@ -78,34 +78,45 @@ Details on code wiring, storage, flow edits, and consent revocations live in [`d
 
 ## One Small End-to-End Example
 
-This short example shows the entire path in one place: two plain code flowables in a catalog, `defineFlow()` writing and validating the contract in memory, live data going in, a human pause, and the engine calling your functions.
+This short example shows the entire path in one place: reusable typed `protocol()` data contracts, two `flowable()` steps in a catalog, `defineFlow()` writing and validating the contract in memory, live data going in, a human pause, and the engine calling your functions.
 
-### 1. Register your flowables (Catalog)
+### 1. Define protocols and flowables (Catalog)
 
 ```ts
-import { createCatalog, defineFlow, runFlow, resumeFlow } from "@viaalink/runrail";
+import {
+  protocol,
+  flowable,
+  createCatalog,
+  defineFlow,
+  runFlow,
+  resumeFlow,
+} from "@viaalink/runrail";
 
-const catalog = createCatalog({
-  "site.check": {
-    descriptor: {
-      kind: "site.check", trust: "T0",
-      inputs: [{ name: "url", schemaId: "Text@1" }],
-      output: { name: "out", schemaId: "Check@1" },
-    },
-    execute: async ({ inputs }) => ({ ok: false, url: inputs["url"] ?? null }),
-  },
-  "mail.send": {
-    descriptor: {
-      kind: "mail.send", trust: "T2",
-      inputs: [
-        { name: "report", schemaId: "Check@1" },
-        { name: "approval", schemaId: "Approval@1", ownerAnswer: true },
-      ],
-      output: { name: "out", schemaId: "Sent@1" },
-    },
-    execute: async ({ inputs }) => ({ sent: true, report: inputs["report"] ?? null }),
+// Reusable typed data contracts shared across flowables and flows
+const Url = protocol("Text@1").type<string>();
+const Check = protocol("Check@1").type<{ ok: boolean; url: string }>();
+const Approval = protocol("Approval@1", { ownerAnswer: true }).type<{ approved: boolean }>();
+const Sent = protocol("Sent@1").type<{ sent: boolean; report: { ok: boolean; url: string } }>();
+
+const siteCheck = flowable("site.check", {
+  trust: "T0",
+  inputs: { url: Url },
+  output: Check,
+  async run({ url }) {
+    return { ok: false, url };
   },
 });
+
+const mailSend = flowable("mail.send", {
+  trust: "T2",
+  inputs: { report: Check, approval: Approval },
+  output: Sent,
+  async run({ report, approval }) {
+    return { sent: Boolean(approval.approved), report };
+  },
+});
+
+const catalog = createCatalog([siteCheck, mailSend]);
 ```
 
 ### 2. Write the contract in code (`defineFlow` -> `alert.runrail.json`)
@@ -113,9 +124,9 @@ const catalog = createCatalog({
 ```ts
 const alertContract = defineFlow("site-alert", { catalog })
   .env("targetUrl", "Text", { required: true })
-  .param("url", "targetUrl", "Text@1")
+  .param("url", "targetUrl", Url)
   .host("check", "site.check", { trust: "T0", inputs: { url: "url" } })
-  .await("ask_human", { schemaId: "Approval@1", awaiting: "approval", context: { report: "check" } })
+  .await("ask_human", { protocol: Approval, awaiting: "approval", context: { report: "check" } })
   .host("notify", "mail.send", { trust: "T2", inputs: { report: "check", approval: "ask_human" } })
   .target("notify");
 

@@ -16,6 +16,7 @@ import {
   verifySuspensionHmac,
 } from "./digest.ts";
 import { evalJsonLogic, evalPredicate } from "./jsonlogic.ts";
+import type { AnyFlowable, CatalogFromFlowables } from "./protocol.ts";
 import { finalizeTrace, stripEventDigests, verifyTrace } from "./trace.ts";
 import type {
   AccountingSummary,
@@ -78,9 +79,28 @@ interface InternalRunContext {
   collectedSecrets?: Set<string>;
 }
 
-/** Helper to construct a unified Catalog pairing descriptors and executors (PDF §4). */
-export function createCatalog(entries: Catalog): Catalog {
-  return entries;
+/**
+ * Construct a unified Catalog pairing descriptors and executors.
+ *
+ * Accepts either an array of typed `flowable(...)` components (recommended) or
+ * a raw `{ [kind]: { descriptor, execute } }` record map.
+ */
+export function createCatalog<const T extends readonly AnyFlowable[]>(
+  flowables: T,
+): CatalogFromFlowables<T>;
+export function createCatalog<const T extends Catalog>(entries: T): T;
+export function createCatalog(entries: readonly AnyFlowable[] | Catalog): Catalog {
+  if (Array.isArray(entries)) {
+    const out: Catalog = {};
+    for (const item of entries) {
+      if (Object.prototype.hasOwnProperty.call(out, item.kind)) {
+        throw new Error(`Duplicate flowable kind "${item.kind}" in createCatalog([...]).`);
+      }
+      out[item.kind] = item;
+    }
+    return out;
+  }
+  return entries as Catalog;
 }
 
 function resolveCatalogOptions(opts: RunOptions): {

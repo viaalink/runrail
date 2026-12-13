@@ -66,11 +66,33 @@ export type {
   CheckContractDriftOptions,
   ContractDriftResult,
   DefineFlowOptions,
+  EmptyNodeMap,
   ExprStepOptions,
   ForEachStepOptions,
+  HostInputsFor,
   HostStepOptions,
+  NodeMeta,
   RepeatStepOptions,
 } from "./builder.ts";
+export { flowable, isFlowable, isProtocol, protocol } from "./protocol.ts";
+export type {
+  AnyFlowable,
+  AnyProtocol,
+  CatalogFromFlowables,
+  Flowable,
+  FlowableContext,
+  FlowableDefinition,
+  FlowableDescriptor,
+  FlowableInputMap,
+  FlowableInputs,
+  Protocol,
+  ProtocolCardinality,
+  ProtocolIsOptional,
+  ProtocolIsOwnerAnswer,
+  ProtocolOptions,
+  ProtocolSchemaId,
+  ProtocolValue,
+} from "./protocol.ts";
 export { digestIri, percentEncode, PROV_NS, RUNRAIL_NS, subjectIri, TRACE_CONTEXT, traceToProv } from "./semantics.ts";
 export type { TraceToProvOptions } from "./semantics.ts";
 export { lintFlow, lintTrace } from "./lint.ts";

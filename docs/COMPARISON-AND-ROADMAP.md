@@ -32,8 +32,8 @@ Runrail is not trying to replace Temporal on massive cloud clusters or out-conne
 
 ### Two-Layer Product Flywheel
 * **Layer 1 - Open-Source Core (`viaalink/runrail`, MIT code / CC-BY-4.0 spec):**
-  * **Shipped (pre-release):** `runrail-spec/v1 R1e`, `runrail-ts` (150/150 flow cases + 6/6 vectors, 178 tests), `@viaalink/runrail/authz`, `@viaalink/runrail/mcp`, `@viaalink/runrail/triggers`, standalone `runrail-kt` (42/150 baseline + 6/6 vectors, porting `43a`–`63b`).
-  * **In progress / planned:** `runrail-py` (in progress, not yet conformant), `runrail-go` (planned - not yet implemented).
+  * **Shipped (pre-release):** `runrail-spec/v1 R1e`, `runrail-ts` (150/150 flow cases + 6/6 vectors, 178 tests), browser-safe WebCrypto core, fluent typed `defineFlow()` builder + `checkContractDrift()`, `@viaalink/runrail/authz`, `@viaalink/runrail/mcp`, `@viaalink/runrail/triggers`, standalone `runrail-kt` (42/150 baseline + 6/6 vectors, porting `43a`–`63b`).
+  * **In progress / planned:** `runrail-py` (in progress, not yet conformant), `runrail-go` (planned - not yet implemented), and a project-aware **Typed Catalog Engine + Runrail Tools for VS Code** (following the same DX pattern Viaalink shipped in `Viaalink.vscode-caddy-tools` for `@viaalink/caddy-api-client`: indexing your codebase's own flowables so the editor autocompletes catalog kinds, input/output ports, schemas, and trust tiers as you extend your code, with live Phase 1 quick fixes and side-by-side Mermaid/DAG preview).
 * **Layer 2 - Runrail Studio (Roadmap, Viaalink Suite):** Visual drag-and-drop DAG editor running `runrail-ts` in the browser, time-travel trace replay viewer, visual `mcp.json` connector browser, authenticated mobile approvals, and zero-open-port **NATS mesh** execution.
 
 ---
