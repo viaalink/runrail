@@ -12,7 +12,7 @@
  */
 
 import { canonicalJson, computeDocumentDigest } from "./digest.ts";
-import { isProtocol, type AnyProtocol, type ProtocolSchemaId } from "./protocol.ts";
+import { isProtocol, type AnyProtocol, type Protocol, type ProtocolSchemaId } from "./protocol.ts";
 import type {
   AwaitNodeDef,
   BodyFlow,
@@ -638,8 +638,19 @@ export class FlowBuilder<
     return this;
   }
 
-  env(name: string, type: ParamType, opts?: Omit<ParamSpec, "name" | "type">): this {
-    const spec: ParamSpec = { name, type };
+  env(
+    name: string,
+    type: "Secret" | Protocol<"Secret@1", any, boolean, Cardinality, boolean>,
+    opts?: Omit<ParamSpec, "name" | "type" | "default"> & { default?: never },
+  ): this;
+  env(name: string, type: Exclude<ParamType, "Secret">, opts?: Omit<ParamSpec, "name" | "type">): this;
+  env(
+    name: string,
+    type: ParamType | Protocol<"Secret@1", any, boolean, Cardinality, boolean>,
+    opts?: Omit<ParamSpec, "name" | "type">,
+  ): this {
+    const resolvedType: ParamType = isProtocol(type) ? "Secret" : type;
+    const spec: ParamSpec = { name, type: resolvedType };
     if (opts?.label !== undefined) spec.label = opts.label;
     if (opts?.help !== undefined) spec.help = opts.help;
     if (opts?.default !== undefined) spec.default = sortJsonKeysDeep(cloneJson(opts.default));

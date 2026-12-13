@@ -56,6 +56,61 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+/**
+ * ADR-0018: Collect all non-empty string leaves from a JsonValue into the run-wide
+ * secret redaction set. Numbers, booleans, and null are never added to avoid
+ * substring corruption of unrelated trace JSON.
+ */
+function collectStringLeaves(value: JsonValue, secretValues: Set<string>): void {
+  if (typeof value === "string") {
+    if (value.length > 0) secretValues.add(value);
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectStringLeaves(item, secretValues);
+    return;
+  }
+  if (value && typeof value === "object") {
+    for (const v of Object.values(value)) collectStringLeaves(v, secretValues);
+  }
+}
+
+function walkRedactSegments(
+  value: JsonValue,
+  segments: readonly string[],
+  idx: number,
+  secretValues: Set<string>,
+): void {
+  if (value === null || value === undefined) return;
+  if (Array.isArray(value)) {
+    for (const item of value) walkRedactSegments(item, segments, idx, secretValues);
+    return;
+  }
+  if (idx >= segments.length) {
+    collectStringLeaves(value, secretValues);
+    return;
+  }
+  if (typeof value === "object") {
+    const seg = segments[idx]!;
+    const next = (value as Record<string, JsonValue>)[seg];
+    if (next !== undefined) {
+      walkRedactSegments(next, segments, idx + 1, secretValues);
+    }
+  }
+}
+
+function collectPortSecrets(value: JsonValue, portSpec: { schemaId: string; redact?: readonly string[] }, secretValues: Set<string>): void {
+  if (portSpec.schemaId === "Secret@1") {
+    collectStringLeaves(value, secretValues);
+  }
+  if (portSpec.redact && portSpec.redact.length > 0) {
+    for (const path of portSpec.redact) {
+      if (!path) continue;
+      walkRedactSegments(value, path.split("."), 0, secretValues);
+    }
+  }
+}
+
 function secretByteLength(secret: string | Uint8Array | undefined): number {
   if (typeof secret === "string") return utf8ByteLength(secret);
   if (secret instanceof Uint8Array) return secret.byteLength;
@@ -991,6 +1046,10 @@ async function runFlowInternal(
       value: opts.resume.answer,
       digest: await sha256ValueDigest(opts.resume.answer),
     };
+    const resumedNodeDef = byId.get(susp.atNodeId);
+    if (resumedNodeDef?.type === "await" && resumedNodeDef.schemaId === "Secret@1") {
+      collectStringLeaves(opts.resume.answer, secretValues);
+    }
     outcomes.set(susp.atNodeId, answerOutcome);
     values.set(susp.atNodeId, opts.resume.answer);
     events.push({
@@ -1081,8 +1140,10 @@ async function runFlowInternal(
             if (isOwnerPort && !ownerUpstreamSkip) ownerUpstreamSkip = "UnboundRequiredPort";
             if (required && !isOwnerPort && !skipDueToUpstream) skipDueToUpstream = "UnboundRequiredPort";
           } else if (up.kind === "Produced") {
-            bound[e.toPort] = values.get(e.from) ?? up.value;
+            const boundVal = values.get(e.from) ?? up.value;
+            bound[e.toPort] = boundVal;
             boundNames.push(e.toPort);
+            if (pSpec) collectPortSecrets(boundVal, pSpec, secretValues);
           } else if (up.kind === "Failed") {
             if (isOwnerPort) ownerUpstreamSkip = "UpstreamFailed";
             if (required && !isOwnerPort) skipDueToUpstream = "UpstreamFailed";
@@ -1688,6 +1749,7 @@ async function runFlowInternal(
               : undefined;
 
           if (succeeded) {
+            if (desc?.output) collectPortSecrets(resultVal, desc.output, secretValues);
             const outcome: NodeOutcome = {
               kind: "Produced",
               value: resultVal,

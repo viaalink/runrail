@@ -27,6 +27,16 @@
           "type": "boolean",
           "default": false,
           "description": "When true, Phase 1 enforces that any edge targeting this port originates from a NodeDef.Await on a human channel (else `decision_not_an_answer`), and the engine skips this node with `OwnerDenied` when the bound Approval@1 has approved=false."
+        },
+        "redact": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "ADR-0018: Optional dot-separated field paths (e.g. 'accessToken', 'person.email') whose non-empty string values MUST be collected into the run-wide secret redaction set across traces and suspensions.",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_-]*(\\.[A-Za-z_][A-Za-z0-9_-]*)*$",
+            "maxLength": 128
+          }
         }
       }
     },

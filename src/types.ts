@@ -211,6 +211,8 @@ export interface PortSpec {
   optional?: boolean;
   cardinality?: Cardinality;
   ownerAnswer?: boolean;
+  /** ADR-0018: Optional dot-separated field paths whose non-empty string values MUST be redacted in traces and suspensions. */
+  redact?: readonly string[];
 }
 
 /** Matches Flow.kt ExecutorDescriptor */

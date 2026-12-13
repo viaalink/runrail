@@ -33,9 +33,15 @@ export interface ProtocolOptions<TValue, TOwnerAnswer extends boolean = false> {
   /** Mark this protocol as a human-approval decision payload (`ownerAnswer: true`). */
   ownerAnswer?: TOwnerAnswer;
   description?: string;
+  /** ADR-0018: Dot-separated field paths (e.g. "accessToken", "person.email") to redact in traces and suspensions. */
+  redact?: readonly string[];
   /** Optional runtime validator/parser (works with plain guards or Zod/Valibot `.parse`). */
   validate?: (value: unknown) => TValue;
 }
+
+export type RedactionPathFor<TValue> = TValue extends Record<string, unknown>
+  ? (keyof TValue & string) | (string & {})
+  : string;
 
 export interface Protocol<
   TSchemaId extends string = string,
@@ -49,6 +55,7 @@ export interface Protocol<
   readonly isOptional: TOptional;
   readonly cardinality: TCardinality;
   readonly isOwnerAnswer: TOwnerAnswer;
+  readonly redactPaths: readonly string[];
   readonly description?: string;
   readonly validate?: (value: unknown) => TValue;
   /** Phantom type carrier (undefined at runtime). */
@@ -56,6 +63,8 @@ export interface Protocol<
 
   /** Refine the compile-time TypeScript payload type without losing literal schemaId or ownerAnswer inference. */
   type<TNext>(): Protocol<TSchemaId, TNext, TOptional, TCardinality, TOwnerAnswer>;
+  /** ADR-0018: Return a derived Protocol declaring field paths to redact in traces and suspensions. */
+  redact(...paths: readonly RedactionPathFor<TValue>[]): Protocol<TSchemaId, TValue, TOptional, TCardinality, TOwnerAnswer>;
   /** Return a derived Protocol marking an input port as optional. */
   optional(): Protocol<TSchemaId, TValue, true, TCardinality, TOwnerAnswer>;
   /** Return a derived Protocol representing a list (`cardinality: "Many"`). */
@@ -72,6 +81,11 @@ export type ProtocolIsOptional<P> = P extends Protocol<string, any, infer O, Car
 export type ProtocolIsOwnerAnswer<P> = P extends Protocol<string, any, boolean, Cardinality, infer A> ? A : false;
 export type ProtocolCardinality<P> = P extends Protocol<string, any, boolean, infer C, boolean> ? C : "One";
 
+function normalizeRedactPaths(paths?: readonly string[]): readonly string[] {
+  if (!paths || paths.length === 0) return Object.freeze([]);
+  return Object.freeze([...new Set(paths.filter((p) => p.length > 0))].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+}
+
 function buildProtocol<
   TSchemaId extends string,
   TValue,
@@ -83,6 +97,7 @@ function buildProtocol<
   isOptional: TOptional;
   cardinality: TCardinality;
   isOwnerAnswer: TOwnerAnswer;
+  redactPaths: readonly string[];
   description?: string;
   validate?: (value: unknown) => TValue;
 }): Protocol<TSchemaId, TValue, TOptional, TCardinality, TOwnerAnswer> {
@@ -92,10 +107,17 @@ function buildProtocol<
     isOptional: cfg.isOptional,
     cardinality: cfg.cardinality,
     isOwnerAnswer: cfg.isOwnerAnswer,
+    redactPaths: cfg.redactPaths,
     ...(cfg.description !== undefined ? { description: cfg.description } : {}),
     ...(cfg.validate !== undefined ? { validate: cfg.validate } : {}),
     type<TNext>() {
       return proto as unknown as Protocol<TSchemaId, TNext, TOptional, TCardinality, TOwnerAnswer>;
+    },
+    redact(...paths: readonly RedactionPathFor<TValue>[]) {
+      return buildProtocol<TSchemaId, TValue, TOptional, TCardinality, TOwnerAnswer>({
+        ...cfg,
+        redactPaths: normalizeRedactPaths([...cfg.redactPaths, ...paths]),
+      });
     },
     optional() {
       return buildProtocol<TSchemaId, TValue, true, TCardinality, TOwnerAnswer>({
@@ -118,6 +140,7 @@ function buildProtocol<
         isOptional: cfg.isOptional,
         cardinality: "Many",
         isOwnerAnswer: cfg.isOwnerAnswer,
+        redactPaths: cfg.redactPaths,
         ...(cfg.description !== undefined ? { description: cfg.description } : {}),
         ...(manyValidate !== undefined ? { validate: manyValidate } : {}),
       });
@@ -127,6 +150,7 @@ function buildProtocol<
       if (cfg.isOptional) spec.optional = true;
       if (cfg.cardinality !== "One") spec.cardinality = cfg.cardinality;
       if (cfg.isOwnerAnswer) spec.ownerAnswer = true;
+      if (cfg.redactPaths.length > 0) spec.redact = [...cfg.redactPaths];
       return spec;
     },
   };
@@ -135,11 +159,12 @@ function buildProtocol<
 
 /**
  * Define a reusable, strongly-typed data contract shared across flowables and
- * flow definitions. Compiles to `schemaId`, `optional`, `cardinality`, and
- * `ownerAnswer` on `*.runrail.json` port specs.
+ * flow definitions. Compiles to `schemaId`, `optional`, `cardinality`,
+ * `ownerAnswer`, and `redact` on `*.runrail.json` / registry port specs.
  *
  * Usage:
  * - Compile-time type only: `const Check = protocol("Check@1").type<{ ok: boolean }>();`
+ * - Field-level redaction: `const Token = protocol("Token@1").type<{ accessToken: string }>().redact("accessToken");`
  * - With runtime validator: `const Check = protocol("Check@1", { validate: parseCheck });`
  * - Plain JavaScript: `const Check = protocol("Check@1");`
  */
@@ -156,10 +181,18 @@ export function protocol<
     isOptional: false,
     cardinality: "One",
     isOwnerAnswer: (opts?.ownerAnswer ?? false) as TOwnerAnswer,
+    redactPaths: normalizeRedactPaths(opts?.redact),
     ...(opts?.description !== undefined ? { description: opts.description } : {}),
     ...(opts?.validate !== undefined ? { validate: opts.validate } : {}),
   });
 }
+
+/**
+ * Built-in high-entropy secret string protocol (`Secret@1`).
+ * Works in `defineFlow().env("apiKey", Secret)`, `.param("key", "apiKey", Secret)`,
+ * and `flowable()` inputs/outputs to redact values across traces and suspensions.
+ */
+export const Secret = protocol("Secret@1").type<string>();
 
 export function isProtocol(value: unknown): value is AnyProtocol {
   return (
@@ -210,6 +243,7 @@ type TypedPortSpec<TName extends string, P extends AnyProtocol> = {
   readonly optional?: ProtocolIsOptional<P>;
   readonly cardinality?: ProtocolCardinality<P>;
   readonly ownerAnswer?: ProtocolIsOwnerAnswer<P>;
+  readonly redact?: readonly string[];
 };
 
 type DescriptorInputsFor<TInputs extends FlowableInputMap | undefined> =

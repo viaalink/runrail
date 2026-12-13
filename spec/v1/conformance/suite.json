@@ -10836,5 +10836,305 @@
         }
       }
     ]
-  }
+  },
+  "secretRedactionVectors": [
+    {
+      "id": "67a-midflow-secret-output-redacted-in-trace-and-suspension",
+      "description": "ADR-0018: A host outputting Secret@1 redacts its own TraceEvent (tainted:true), downstream derived strings, and Suspension pins/context before persistence.",
+      "secretToken": "tok_midflow_9f8e7d6c5b4a3210",
+      "flow": {
+        "id": "adr0018.midflow-secret",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "mint",
+            "kind": "vault.mint_secret",
+            "trust": "T0"
+          },
+          {
+            "type": "expr",
+            "id": "header",
+            "inputs": [
+              "tok"
+            ],
+            "schemaId": "Text@1",
+            "expr": {
+              "cat": [
+                "Bearer ",
+                {
+                  "var": "tok"
+                }
+              ]
+            }
+          },
+          {
+            "type": "await",
+            "id": "gate",
+            "schemaId": "Approval@1",
+            "awaiting": "approval",
+            "context": [
+              "hdr"
+            ]
+          },
+          {
+            "type": "host",
+            "id": "send",
+            "kind": "api.call_with_header",
+            "trust": "T2"
+          }
+        ],
+        "edges": [
+          {
+            "from": "mint",
+            "to": "header",
+            "toPort": "tok"
+          },
+          {
+            "from": "header",
+            "to": "gate",
+            "toPort": "hdr"
+          },
+          {
+            "from": "header",
+            "to": "send",
+            "toPort": "hdr"
+          },
+          {
+            "from": "gate",
+            "to": "send",
+            "toPort": "approval"
+          }
+        ],
+        "targets": [
+          "send"
+        ]
+      }
+    },
+    {
+      "id": "67b-field-level-redact-scrubs-secret-and-errors-keeps-nonsecret",
+      "description": "ADR-0018: PortSpec.redact on output (e.g. VaultToken@1 redact:[\"accessToken\"]) scrubs accessToken in producer, downstream strings, and error messages while preserving expiresIn.",
+      "secretToken": "at_live_1234567890abcdef1234",
+      "flow": {
+        "id": "adr0018.field-redact",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "token",
+            "kind": "oauth.token",
+            "trust": "T0"
+          },
+          {
+            "type": "host",
+            "id": "fail_step",
+            "kind": "api.fail_quoting_token",
+            "trust": "T0"
+          }
+        ],
+        "edges": [
+          {
+            "from": "token",
+            "to": "fail_step",
+            "toPort": "tok"
+          }
+        ],
+        "targets": [
+          "fail_step"
+        ]
+      }
+    },
+    {
+      "id": "67c-nested-and-array-redact-paths",
+      "description": "ADR-0018: Nested dot-paths and array traversal (redact:[\"person.email\",\"contacts.email\"]) redact nested PII strings while preserving sibling name fields.",
+      "secretEmails": [
+        "ada@example.org",
+        "grace@example.org",
+        "alan@example.org"
+      ],
+      "flow": {
+        "id": "adr0018.nested-array-redact",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "load",
+            "kind": "people.load",
+            "trust": "T0"
+          },
+          {
+            "type": "expr",
+            "id": "summary",
+            "inputs": [
+              "p"
+            ],
+            "schemaId": "Text@1",
+            "expr": {
+              "cat": [
+                "Owner ",
+                {
+                  "var": "p.person.name"
+                },
+                " <",
+                {
+                  "var": "p.person.email"
+                },
+                ">"
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "load",
+            "to": "summary",
+            "toPort": "p"
+          }
+        ],
+        "targets": [
+          "summary"
+        ]
+      }
+    },
+    {
+      "id": "67d-callee-midflow-secret-propagates-to-caller",
+      "description": "ADR-0018: A mid-flow secret produced inside a called subflow propagates upward through collectedSecrets to redact the outer caller trace.",
+      "secretToken": "subflow_tok_fedcba9876543210",
+      "callee": {
+        "id": "adr0018.callee-mint",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "mint",
+            "kind": "vault.mint_secret",
+            "trust": "T0"
+          }
+        ],
+        "edges": [],
+        "targets": [
+          "mint"
+        ],
+        "outputs": {
+          "token": "mint"
+        }
+      },
+      "flow": {
+        "id": "adr0018.caller",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "call",
+            "id": "sub",
+            "flow": "adr0018.callee-mint",
+            "output": "token"
+          },
+          {
+            "type": "expr",
+            "id": "wrap",
+            "inputs": [
+              "t"
+            ],
+            "schemaId": "Text@1",
+            "expr": {
+              "cat": [
+                "Token=",
+                {
+                  "var": "t"
+                }
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "sub",
+            "to": "wrap",
+            "toPort": "t"
+          }
+        ],
+        "targets": [
+          "wrap"
+        ]
+      }
+    },
+    {
+      "id": "67e-input-port-redact-scrubs-param-pii",
+      "description": "ADR-0018: PortSpec.redact on a host input port scrubs sensitive fields arriving from a param node across both param and host trace events.",
+      "secretEmail": "thirdparty@example.org",
+      "flow": {
+        "id": "adr0018.input-redact",
+        "version": 1,
+        "env": [
+          {
+            "name": "person",
+            "type": "Text",
+            "required": true
+          }
+        ],
+        "nodes": [
+          {
+            "type": "param",
+            "id": "p",
+            "name": "person",
+            "schemaId": "Person@1"
+          },
+          {
+            "type": "host",
+            "id": "notify",
+            "kind": "consent.log_person",
+            "trust": "T0"
+          }
+        ],
+        "edges": [
+          {
+            "from": "p",
+            "to": "notify",
+            "toPort": "person"
+          }
+        ],
+        "targets": [
+          "notify"
+        ]
+      }
+    },
+    {
+      "id": "67f-replay-verifies-tainted-midflow-secret-trace",
+      "description": "ADR-0018: Offline replayFlow() verifies hash chain cleanly on a trace tainted by mid-flow Secret@1 and field-level redaction (digestMatch:true, mismatched:0).",
+      "secretToken": "replay_tok_0011223344556677",
+      "flow": {
+        "id": "adr0018.replay-midflow",
+        "version": 1,
+        "nodes": [
+          {
+            "type": "host",
+            "id": "token",
+            "kind": "oauth.token",
+            "trust": "T0"
+          },
+          {
+            "type": "expr",
+            "id": "ttl",
+            "inputs": [
+              "t"
+            ],
+            "schemaId": "Int@1",
+            "expr": {
+              "var": "t.expiresIn"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "token",
+            "to": "ttl",
+            "toPort": "t"
+          }
+        ],
+        "targets": [
+          "ttl"
+        ]
+      }
+    }
+  ]
 }

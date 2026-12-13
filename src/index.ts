@@ -74,7 +74,7 @@ export type {
   NodeMeta,
   RepeatStepOptions,
 } from "./builder.ts";
-export { flowable, isFlowable, isProtocol, protocol } from "./protocol.ts";
+export { flowable, isFlowable, isProtocol, protocol, Secret } from "./protocol.ts";
 export type {
   AnyFlowable,
   AnyProtocol,
@@ -92,6 +92,7 @@ export type {
   ProtocolOptions,
   ProtocolSchemaId,
   ProtocolValue,
+  RedactionPathFor,
 } from "./protocol.ts";
 export { digestIri, percentEncode, PROV_NS, RUNRAIL_NS, subjectIri, TRACE_CONTEXT, traceToProv } from "./semantics.ts";
 export type { TraceToProvOptions } from "./semantics.ts";

@@ -46,7 +46,7 @@ Between `v1.0.0-alpha.0` (initial TS draft) and `v1.0.0-alpha.1`/`alpha.2` (`spe
 
 ---
 
-## 3. Additive Members After `R1e` (`ADR-0016`, `ADR-0017`, Unreleased)
+## 3. Additive Members After `R1e` (`ADR-0016`, `ADR-0017`, `ADR-0018`, Pre-1.0)
 
 | Area | What Kotlin Must Do | Why |
 |---|---|---|
@@ -54,5 +54,6 @@ Between `v1.0.0-alpha.0` (initial TS draft) and `v1.0.0-alpha.1`/`alpha.2` (`spe
 | `invalid_semantics` | Reject a `semantics` member outside the closed shape in Phase 1, precedence group 1. | Vectors `65g` to `65j`. |
 | Semantic projection | Implement `traceToProv` per `SEMANTIC-PROJECTION.md`. | Vectors `64a` to `64f`. No wire or digest change. |
 | Lint hints | Implement `lintFlow` / `lintTrace` per `LINT.md`; add `Hint` to the issue severity. | Vectors `66a` to `66n`. No wire or digest change. |
+| Mid-flow & field-level secret redaction (`ADR-0018`) | Model optional `PortSpec.redact: List<String>?`, collect non-empty string leaves from `host` outputs with `schemaId == "Secret@1"` (and resumed `await` with `Secret@1`) plus dot-paths listed in `output.redact` or bound `inputs[].redact` into the run-wide `secretValues` set. | Vectors `67a` to `67f`. No `documentDigest` change for existing flows. |
 
-`runrail-kt` has none of the four today. `just check-kotlin` does not test them.
+`runrail-kt` has none of the five today. `just check-kotlin` does not test them.
