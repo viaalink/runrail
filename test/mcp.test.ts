@@ -151,7 +151,7 @@ describe("@viaalink/runrail-mcp bridge & auto-safety policy", () => {
     const run = await runFlow(flow, { registry, executors: { "mcp.call": exec } });
     expect(run.status).toBe("Ok");
     if (run.status === "Ok") {
-      expect(run.outputs.open_count).toBe(3);
+      expect(run.outputs["open_count"]).toBe(3);
     }
 
     // Critical #3: Omitting registry on a flow with host nodes MUST fail closed with unknown_kind!

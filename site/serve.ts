@@ -20,8 +20,8 @@ import {
 
 const SITE_DIR = import.meta.dir;
 const REPO_ROOT = join(SITE_DIR, "..");
-const PORT = Number(process.env.PORT ?? 7390);
-const HOST = process.env.HOST ?? "127.0.0.1";
+const PORT = Number(process.env["PORT"] ?? 7390);
+const HOST = process.env["HOST"] ?? "127.0.0.1";
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -36,7 +36,7 @@ const MIME: Record<string, string> = {
   ".md": "text/markdown; charset=utf-8",
 };
 
-const BASIC_AUTH = process.env.RUNRAIL_BASIC_AUTH; // optional "user:pass" gate for NDA/remote previews
+const BASIC_AUTH = process.env["RUNRAIL_BASIC_AUTH"]; // optional "user:pass" gate for NDA/remote previews
 
 const DEMO_SECRET = "runrail-portal-demo-hmac-key-32b!";
 

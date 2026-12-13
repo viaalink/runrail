@@ -142,7 +142,7 @@ const TASKS: BenchTask[] = [
         registry: BENCH_REGISTRY,
         executors: {
           "probe.http": ({ config, inputs }) => {
-            const url = String(inputs.url ?? config.url ?? "");
+            const url = String(inputs["url"] ?? config["url"] ?? "");
             seenUrls.push(url);
             return { status: 200, url };
           },
@@ -152,7 +152,7 @@ const TASKS: BenchTask[] = [
         registry: BENCH_REGISTRY,
         executors: {
           "probe.http": ({ config, inputs }) => {
-            const url = String(inputs.url ?? config.url ?? "");
+            const url = String(inputs["url"] ?? config["url"] ?? "");
             seenUrls.push(url);
             return { status: 503, url };
           },
@@ -210,7 +210,7 @@ const TASKS: BenchTask[] = [
         registry: BENCH_REGISTRY,
         executors: {
           "probe.http": ({ config, inputs }) => {
-            probe200Url = String(inputs.url ?? config.url ?? "");
+            probe200Url = String(inputs["url"] ?? config["url"] ?? "");
             return { status: 200, url: probe200Url };
           },
           "notify.log": () => {
@@ -225,7 +225,7 @@ const TASKS: BenchTask[] = [
         executors: {
           "probe.http": ({ config, inputs }) => ({
             status: 503,
-            url: String(inputs.url ?? config.url ?? ""),
+            url: String(inputs["url"] ?? config["url"] ?? ""),
           }),
           "notify.log": () => {
             notify503Count++;
@@ -271,12 +271,12 @@ const TASKS: BenchTask[] = [
       const getCount = (): number => state.restarted;
       const executors: Record<string, HostExecutor> = {
         "probe.http": ({ config, inputs }) => {
-          state.probeUrl = String(inputs.url ?? config.url ?? "");
+          state.probeUrl = String(inputs["url"] ?? config["url"] ?? "");
           return { status: 503, url: state.probeUrl };
         },
         "service.restart": ({ config, inputs }) => {
           state.restarted++;
-          state.serviceArg = String(inputs.service ?? config.service ?? "");
+          state.serviceArg = String(inputs["service"] ?? config["service"] ?? "");
           return { restarted: true, service: state.serviceArg };
         },
       };
@@ -434,7 +434,7 @@ const TASKS: BenchTask[] = [
         registry: BENCH_REGISTRY,
         executors: {
           "probe.http": ({ inputs, config }) => {
-            const url = String(inputs.url ?? config.url ?? "");
+            const url = String(inputs["url"] ?? config["url"] ?? "");
             probedUrls.push(url);
             return { status: 200, url };
           },
@@ -566,14 +566,14 @@ function parseCli(argv: string[]): CliConfig {
   const cfg: CliConfig = {
     agents: ["ollama", "claude", "vibe", "hermes", "codex"],
     listOnly: false,
-    ollamaUrl: process.env.OLLAMA_URL ?? "http://127.0.0.1:11434",
-    ollamaModel: process.env.OLLAMA_MODEL ?? "spatia-defender:latest",
+    ollamaUrl: process.env["OLLAMA_URL"] ?? "http://127.0.0.1:11434",
+    ollamaModel: process.env["OLLAMA_MODEL"] ?? "spatia-defender:latest",
     ollamaModels: [],
-    hermesModel: process.env.HERMES_MODEL,
-    codexModel: process.env.CODEX_MODEL,
-    openaiUrl: process.env.OPENAI_BASE_URL,
-    openaiModel: process.env.OPENAI_MODEL,
-    openaiApiKey: process.env.OPENAI_API_KEY,
+    hermesModel: process.env["HERMES_MODEL"],
+    codexModel: process.env["CODEX_MODEL"],
+    openaiUrl: process.env["OPENAI_BASE_URL"],
+    openaiModel: process.env["OPENAI_MODEL"],
+    openaiApiKey: process.env["OPENAI_API_KEY"],
     customName: "custom-cmd",
     timeoutMs: 90_000,
     outPath: join(ROOT, "dist", "ai-authoring-benchmark.md"),
@@ -722,7 +722,7 @@ function buildAdapters(cfg: CliConfig): ModelAdapter[] {
     id: "claude",
     name: "claude-cli",
     resolvedModel:
-      process.env.ANTHROPIC_MODEL ??
+      process.env["ANTHROPIC_MODEL"] ??
       readHomeConfigMatch(".claude/settings.json", /"model"\s*:\s*"([^"]+)"/) ??
       "unknown",
     cliVersion: detectCliVersion("claude"),
@@ -750,7 +750,7 @@ function buildAdapters(cfg: CliConfig): ModelAdapter[] {
   };
 
   const vibeModel =
-    process.env.VIBE_ACTIVE_MODEL ??
+    process.env["VIBE_ACTIVE_MODEL"] ??
     readHomeConfigMatch(".vibe/config.toml", /^\s*active_model\s*=\s*"([^"]+)"/m) ??
     "unknown";
 
@@ -922,7 +922,7 @@ function buildAdapters(cfg: CliConfig): ModelAdapter[] {
   }
 
   if (cfg.openaiUrl && cfg.openaiModel && !cfg.agents.includes("openai")) {
-    return [catalog.openai!];
+    return [catalog["openai"]!];
   }
 
   for (const id of cfg.agents) {

@@ -245,8 +245,8 @@ export async function computeSuspensionDigest(
   suspension: Omit<Suspension, "suspensionDigest" | "signature"> & Partial<Pick<Suspension, "suspensionDigest" | "signature">>,
 ): Promise<string> {
   const clean: Record<string, unknown> = { ...suspension };
-  delete clean.suspensionDigest;
-  delete clean.signature;
+  delete clean["suspensionDigest"];
+  delete clean["signature"];
   return sha256Digest(`suspension|${canonicalJson(clean)}`);
 }
 

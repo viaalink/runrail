@@ -52,9 +52,9 @@ const DEFAULT_SUSPENSION_SECRET: string | undefined =
     : undefined;
 
 const MOCK_EXECUTORS: Record<string, HostExecutor> = {
-  "mock.const": ({ config }) => (config.value ?? null) as JsonValue,
+  "mock.const": ({ config }) => (config["value"] ?? null) as JsonValue,
   "mock.fail": ({ config }) => {
-    throw new Error(String(config.message ?? "forced failure"));
+    throw new Error(String(config["message"] ?? "forced failure"));
   },
   "mock.custom_err": () => {
     const err = new Error("Custom database timeout") as Error & { code: string };
@@ -62,20 +62,20 @@ const MOCK_EXECUTORS: Record<string, HostExecutor> = {
     throw err;
   },
   "mock.secret_consumer": ({ inputs }) => ({
-    receivedLiveSecret: inputs.secret === "sk-live-rebind-secret",
-    echoed: inputs.secret ?? null,
+    receivedLiveSecret: inputs["secret"] === "sk-live-rebind-secret",
+    echoed: inputs["secret"] ?? null,
   }),
   "mock.t2_action": ({ inputs }) => ({
     executed: true,
-    approvedBy: (inputs.approval as Record<string, JsonValue>)?.actor ?? "owner",
+    approvedBy: (inputs["approval"] as Record<string, JsonValue>)?.["actor"] ?? "owner",
   }),
   "mock.ping_host": ({ inputs }) => {
-    if (inputs.host === "bad-host") throw new Error("unreachable");
-    return { host: inputs.host ?? "unknown", ok: true };
+    if (inputs["host"] === "bad-host") throw new Error("unreachable");
+    return { host: inputs["host"] ?? "unknown", ok: true };
   },
-  "mock.typed_int": ({ inputs }) => Number(inputs.count ?? 0),
+  "mock.typed_int": ({ inputs }) => Number(inputs["count"] ?? 0),
   "mock.slow_gpu": async ({ config }) => {
-    await new Promise((r) => setTimeout(r, Number(config.ms ?? 30)));
+    await new Promise((r) => setTimeout(r, Number(config["ms"] ?? 30)));
     return { ok: true };
   },
   "mock.echo_placement": ({ placement }) => ({
@@ -93,19 +93,19 @@ const MOCK_EXECUTORS: Record<string, HostExecutor> = {
   }),
   "probe.http": ({ inputs }) => ({
     status: 503,
-    url: inputs.url ?? "https://example.invalid/health",
+    url: inputs["url"] ?? "https://example.invalid/health",
   }),
   "service.restart": ({ inputs }) => ({
     restarted: true,
-    service: inputs.service ?? "api",
-    approved: Boolean((inputs.approval as Record<string, JsonValue> | undefined)?.approved),
+    service: inputs["service"] ?? "api",
+    approved: Boolean((inputs["approval"] as Record<string, JsonValue> | undefined)?.["approved"]),
   }),
   "notify.log": ({ inputs }) => ({
     logged: true,
-    approval: inputs.approval ?? null,
+    approval: inputs["approval"] ?? null,
   }),
   "mock.echo_fail_secret": ({ inputs }) => {
-    throw new Error(`Upstream rejected auth header: ${String(inputs.header ?? "")}`);
+    throw new Error(`Upstream rejected auth header: ${String(inputs["header"] ?? "")}`);
   },
   "mock.t1_versioned": () => ({
     value: { ok: true },
@@ -114,11 +114,11 @@ const MOCK_EXECUTORS: Record<string, HostExecutor> = {
   "mock.t2_idempotent": ({ inputs }) => ({
     executed: true,
     idempotent: true,
-    approved: Boolean((inputs.approval as Record<string, JsonValue> | undefined)?.approved),
+    approved: Boolean((inputs["approval"] as Record<string, JsonValue> | undefined)?.["approved"]),
   }),
   "mock.t2_slow": async ({ config }) => {
     // Deliberately ignores AbortSignal to verify R1b-2 prevents non-idempotent gated retries after timeout.
-    await new Promise((r) => setTimeout(r, Number(config.ms ?? 40)));
+    await new Promise((r) => setTimeout(r, Number(config["ms"] ?? 40)));
     return { executed: true, slow: true };
   },
   "mock.t2_idempotent_fail": () => {
@@ -182,7 +182,7 @@ function resolveCaseSecret(tc: Record<string, unknown>, key: "suspensionSecret" 
     return typeof v === "string" ? v : undefined;
   }
   if (key === "resumeSuspensionSecret" && "suspensionSecret" in tc) {
-    const v = tc.suspensionSecret;
+    const v = tc["suspensionSecret"];
     return typeof v === "string" ? v : undefined;
   }
   return DEFAULT_SUSPENSION_SECRET;
@@ -195,24 +195,24 @@ async function applySuspensionTamper(
 ): Promise<Suspension> {
   const copy = structuredClone(original);
   if (!tamper) return copy;
-  const op = String(tamper.op ?? "none");
+  const op = String(tamper["op"] ?? "none");
   if (op === "setPin") {
-    copy.pins[String(tamper.name)] = tamper.value as JsonValue;
+    copy.pins[String(tamper["name"])] = tamper["value"] as JsonValue;
   } else if (op === "deleteSignature") {
     delete copy.signature;
   } else if (op === "setAtNodeId") {
-    copy.atNodeId = String(tamper.value);
+    copy.atNodeId = String(tamper["value"]);
   } else if (op === "setSuspensionId") {
-    copy.suspensionId = String(tamper.value);
+    copy.suspensionId = String(tamper["value"]);
   } else if (op === "appendPriorEvent") {
-    copy.priorEvents.push(tamper.event as TraceEvent);
+    copy.priorEvents.push(tamper["event"] as TraceEvent);
   } else if (op === "corruptPinsNull") {
-    (copy as unknown as Record<string, unknown>).pins = null;
+    (copy as unknown as Record<string, unknown>)["pins"] = null;
   }
-  if (tamper.recomputeSuspensionDigest) {
+  if (tamper["recomputeSuspensionDigest"]) {
     copy.suspensionDigest = await computeSuspensionDigest(copy);
   }
-  if (tamper.resign && secretForResign !== undefined) {
+  if (tamper["resign"] && secretForResign !== undefined) {
     copy.signature = {
       alg: "hmac-sha256",
       value: await signSuspensionHmac(copy.suspensionDigest, secretForResign),
@@ -266,7 +266,7 @@ describe("RFC 8785 (JCS) & Merkle Shapes.document Vectors", () => {
   });
 });
 
-describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cases)`, () => {
+describe(`Runrail v1 Conformance Suite (${suite.cases.length} cases)`, () => {
   for (const tc of suite.cases) {
     test(`${tc.id} - ${tc.description}`, async () => {
       const kind = "kind" in tc ? String(tc.kind) : "standard";
@@ -619,7 +619,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
             subject: { type: "user", id: "alice@viaalink" },
             authorizeResume: (req) => {
               expect(req.action.name).toBe("runrail.resume");
-              expect(Array.isArray(req.context?.gates)).toBe(true);
+              expect(Array.isArray(req.context?.["gates"])).toBe(true);
               return { decision: true, channel: "approval", policyVersion: "cedar-v1", decisionId: "dec-42" };
             },
             resume: { suspension: first.suspension, answer: tc.resumeAnswer as unknown as JsonValue },
@@ -739,22 +739,22 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       const tcRec = tc as Record<string, unknown>;
       const caseRegistry: Record<string, ExecutorDescriptor> | undefined =
         "registry" in tcRec
-          ? tcRec.registry === "omitted"
+          ? tcRec["registry"] === "omitted"
             ? undefined
-            : (tcRec.registry as Record<string, ExecutorDescriptor>)
+            : (tcRec["registry"] as Record<string, ExecutorDescriptor>)
           : FIXTURE_REGISTRY;
-      const validateOptions = ("validateOptions" in tcRec ? tcRec.validateOptions : {}) as {
+      const validateOptions = ("validateOptions" in tcRec ? tcRec["validateOptions"] : {}) as {
         allowUnregisteredHosts?: boolean;
       };
       const suspSecret = resolveCaseSecret(tcRec, "suspensionSecret");
       const resumeSuspSecret = resolveCaseSecret(tcRec, "resumeSuspensionSecret");
       const newSuspensionId = makeCaseIdFactory(
         tc.id,
-        Array.isArray(tcRec.suspensionIds) ? (tcRec.suspensionIds as string[]) : undefined,
+        Array.isArray(tcRec["suspensionIds"]) ? (tcRec["suspensionIds"] as string[]) : undefined,
       );
       const memConsume = makeMemoryConsumeStore();
       let extraThrowCalls = 0;
-      const caseConsumeSpec = "consumeSuspension" in tcRec ? tcRec.consumeSuspension : "memory";
+      const caseConsumeSpec = "consumeSuspension" in tcRec ? tcRec["consumeSuspension"] : "memory";
       const caseConsumeHook = resolveConsumeHook(caseConsumeSpec, memConsume, () => {
         extraThrowCalls++;
       });
@@ -808,7 +808,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         expect(first.status).toBe("Suspended");
         if (first.status !== "Suspended") return;
 
-        const resumeSteps = (tcRec.resumeSteps ?? []) as Array<{
+        const resumeSteps = (tcRec["resumeSteps"] ?? []) as Array<{
           answer?: JsonValue;
           consumeSuspension?: unknown;
           concurrent?: Array<{ answer: JsonValue; consumeSuspension?: unknown }>;
@@ -898,7 +898,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
           executorCallCounts?: Record<string, number>;
         };
         const expSteps = expObj.steps;
-        const resumeSeq = ("resumeSequence" in tcRec ? tcRec.resumeSequence : []) as Array<{
+        const resumeSeq = ("resumeSequence" in tcRec ? tcRec["resumeSequence"] : []) as Array<{
           answer: JsonValue;
         }>;
         const first = await runFlow(flow, {
@@ -924,10 +924,10 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
           }
         }
         let currentSusp: Suspension | undefined = first.status === "Suspended" ? first.suspension : undefined;
-        if (currentSusp && "tamper" in tcRec && tcRec.tamper) {
+        if (currentSusp && "tamper" in tcRec && tcRec["tamper"]) {
           currentSusp = await applySuspensionTamper(
             currentSusp,
-            tcRec.tamper as Record<string, unknown>,
+            tcRec["tamper"] as Record<string, unknown>,
             suspSecret,
           );
         }
@@ -1004,12 +1004,12 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
 
         const tampered = await applySuspensionTamper(
           first.suspension,
-          tcRec.tamper as Record<string, unknown> | undefined,
+          tcRec["tamper"] as Record<string, unknown> | undefined,
           suspSecret,
         );
         const verifyHook =
           "verifySuspensionReturns" in tcRec
-            ? () => Boolean(tcRec.verifySuspensionReturns)
+            ? () => Boolean(tcRec["verifySuspensionReturns"])
             : undefined;
         const resumed = await runFlow(flow, {
           ...(caseRegistry !== undefined ? { registry: caseRegistry } : {}),
@@ -1022,7 +1022,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
           ...(verifyHook ? { verifySuspension: verifyHook } : {}),
           consumeSuspension: caseConsumeHook,
           newSuspensionId,
-          resume: { suspension: tampered, answer: tcRec.resumeAnswer as JsonValue },
+          resume: { suspension: tampered, answer: tcRec["resumeAnswer"] as JsonValue },
         });
         if (exp.resumeStatus) expect(String(resumed.status)).toBe(exp.resumeStatus);
         if (resumed.status === "Failed" && exp.resumeFailCode) {
@@ -1044,7 +1044,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
               : { verifySuspension: () => true }),
             consumeSuspension: caseConsumeHook,
             newSuspensionId,
-            resume: { suspension: first.suspension, answer: tcRec.resumeAnswer as JsonValue },
+            resume: { suspension: first.suspension, answer: tcRec["resumeAnswer"] as JsonValue },
           });
           expect(recovered.status).toBe("Ok");
         }
@@ -1055,7 +1055,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         expect(validation.valid).toBe(true);
         const verifyHook =
           "verifySuspensionReturns" in tcRec
-            ? () => Boolean(tcRec.verifySuspensionReturns)
+            ? () => Boolean(tcRec["verifySuspensionReturns"])
             : undefined;
         const first = await runFlow(flow, {
           ...(caseRegistry !== undefined ? { registry: caseRegistry } : {}),
@@ -1174,8 +1174,8 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
 
       const skipVal = Boolean("planAndRunEvenIfInvalid" in tc.expect && tc.expect.planAndRunEvenIfInvalid);
       const standingGrants =
-        typeof tcRec.grantShapeOf === "string"
-          ? [(await computeNodeShapes(flow))[tcRec.grantShapeOf]!]
+        typeof tcRec["grantShapeOf"] === "string"
+          ? [(await computeNodeShapes(flow))[tcRec["grantShapeOf"]]!]
           : undefined;
       const res = await runFlow(flow, {
         ...(caseRegistry !== undefined ? { registry: caseRegistry } : {}),
@@ -1249,10 +1249,10 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
           expect(String(resumed.status)).toBe(String(tc.expect.resumedStatus));
           if (resumed.status === "Ok") {
             expect(verifyAccounting(resumed.trace).ok).toBe(true);
-            const out = (resumed.outputs.use_secret ??
-              resumed.outputs.use ??
+            const out = (resumed.outputs["use_secret"] ??
+              resumed.outputs["use"] ??
               Object.values(resumed.outputs)[0]) as Record<string, JsonValue>;
-            expect(out.receivedLiveSecret).toBe(true);
+            expect(out["receivedLiveSecret"]).toBe(true);
             const traceJson = JSON.stringify(resumed.trace);
             expect(traceJson).not.toContain(secretStr);
             expect(traceJson).toContain("[REDACTED:Secret]");
@@ -1424,7 +1424,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
         }
       }
       if ("keyedStatuses" in tc.expect && tc.expect.keyedStatuses) {
-        const sweep = res.outputs.sweep as Array<{ key: string; status: string }>;
+        const sweep = res.outputs["sweep"] as Array<{ key: string; status: string }>;
         expect(Array.isArray(sweep)).toBe(true);
         const byKey = new Map(sweep.map((row) => [row.key, row]));
         for (const [k, st] of Object.entries(tc.expect.keyedStatuses)) {
@@ -1790,7 +1790,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       resume: { suspension: p2.suspension, answer: { approved: true } },
     });
     expect(p3.status).toBe("Ok");
-    if (p3.status === "Ok") expect(p3.outputs.done).toEqual({ a: true, b: true });
+    if (p3.status === "Ok") expect(p3.outputs["done"]).toEqual({ a: true, b: true });
   });
 
   test("Critical #3 & #4: missing registry fails closed; tampered Suspension (pins/atNodeId/HMAC) rejected on resume", async () => {
@@ -1825,7 +1825,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
 
     // R1c-1 breaking check: pre-R1c stored suspension without suspensionId fails with invalid_suspension
     const legacyNoId = structuredClone(s.suspension) as unknown as Record<string, unknown>;
-    delete legacyNoId.suspensionId;
+    delete legacyNoId["suspensionId"];
     const rNoId = await runFlow(flow, {
       registry: FIXTURE_REGISTRY,
       executors: MOCK_EXECUTORS,
@@ -1838,7 +1838,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
 
     // Tamper pins without recomputing digest -> suspension_tampered
     const tamperedPins = structuredClone(s.suspension);
-    tamperedPins.pins.injected = "evil";
+    tamperedPins.pins["injected"] = "evil";
     const rTampered = await runFlow(flow, {
       registry: FIXTURE_REGISTRY,
       executors: MOCK_EXECUTORS,
@@ -2155,7 +2155,7 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
       "service.restart": {
         descriptor: FIXTURE_REGISTRY["service.restart"]!,
         execute: ({ config }) => {
-          seenService = String(config.service ?? "");
+          seenService = String(config["service"] ?? "");
           return { restarted: true, service: seenService };
         },
       },
@@ -2434,9 +2434,9 @@ describe(`Runrail v1 Kotlin-Aligned Conformance Suite (${suite.cases.length} cas
     const protoRes = await runFlow(protoFlow, { registry: FIXTURE_REGISTRY });
     expect(protoRes.status).toBe("Ok");
     if (protoRes.status === "Ok") {
-      expect(protoRes.outputs.p1).toBe(null);
-      expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-      expect(Object.getPrototypeOf(protoRes.outputs.p2)).toBe(Object.prototype);
+      expect(protoRes.outputs["p1"]).toBe(null);
+      expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+      expect(Object.getPrototypeOf(protoRes.outputs["p2"])).toBe(Object.prototype);
     }
     const nanFlow: FlowDefinition = {
       id: "r1e-nan-guard",

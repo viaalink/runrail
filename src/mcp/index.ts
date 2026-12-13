@@ -292,7 +292,7 @@ export function createMcpToolExecutors(
     out[kind] = async ({ config: nodeCfg, inputs }) => {
       const { approval: _approval, ...toolInputs } = inputs;
       const mergedArgs: Record<string, JsonValue> = {
-        ...((nodeCfg.arguments as Record<string, JsonValue>) ?? {}),
+        ...((nodeCfg["arguments"] as Record<string, JsonValue>) ?? {}),
         ...toolInputs,
       };
       return invokeMcpTool(config, serverName, tool.name, mergedArgs, transport);
@@ -320,11 +320,11 @@ export function createMcpExecutor(
       throw err;
     }
     const staticCfg = node.config ?? {};
-    const server = String(staticCfg.server ?? "");
-    const tool = String(staticCfg.tool ?? "");
+    const server = String(staticCfg["server"] ?? "");
+    const tool = String(staticCfg["tool"] ?? "");
     const { approval: _approval, ...toolInputs } = inputs;
     const mergedArgs: Record<string, JsonValue> = {
-      ...((nodeCfg.arguments as Record<string, JsonValue>) ?? {}),
+      ...((nodeCfg["arguments"] as Record<string, JsonValue>) ?? {}),
       ...toolInputs,
     };
     return invokeMcpTool(config, server, tool, mergedArgs, transport);

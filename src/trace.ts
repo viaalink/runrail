@@ -34,9 +34,9 @@ export function computeTracePreimage(
   trace: Omit<TraceRecord, "events" | "traceDigest" | "signature">,
 ): string {
   const header: Record<string, unknown> = { ...trace };
-  delete header.events;
-  delete header.traceDigest;
-  delete header.signature;
+  delete header["events"];
+  delete header["traceDigest"];
+  delete header["signature"];
   return `trace|${lastEventDigest}|${canonicalJson(header)}`;
 }
 

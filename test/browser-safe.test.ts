@@ -91,7 +91,7 @@ function buildFraglinkCatalog() {
         ],
         output: { name: "out", schemaId: "Handoff@1" },
       },
-      execute: async ({ inputs }) => ({ delivered: true, payload: inputs.payload ?? null }),
+      execute: async ({ inputs }) => ({ delivered: true, payload: inputs["payload"] ?? null }),
     },
   });
 }

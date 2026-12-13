@@ -104,7 +104,7 @@ function isValidApprovalAnswer(value: JsonValue): value is Record<string, JsonVa
     value !== null &&
     typeof value === "object" &&
     !Array.isArray(value) &&
-    typeof (value as Record<string, JsonValue>).approved === "boolean"
+    typeof (value as Record<string, JsonValue>)["approved"] === "boolean"
   );
 }
 
@@ -203,10 +203,10 @@ function computeFindings(events: TraceEvent[]): RunFinding[] {
   const findings: RunFinding[] = [];
   for (const ev of events) {
     if (ev.outcome.kind !== "Produced" || !ev.extras) continue;
-    const rawIn = ev.extras.accountedIn;
-    const rawOut = ev.extras.accountedOut;
-    const rawDrop = ev.extras.accountedDropped;
-    const because = typeof ev.extras.accountedBecause === "string" ? ev.extras.accountedBecause : undefined;
+    const rawIn = ev.extras["accountedIn"];
+    const rawOut = ev.extras["accountedOut"];
+    const rawDrop = ev.extras["accountedDropped"];
+    const because = typeof ev.extras["accountedBecause"] === "string" ? ev.extras["accountedBecause"] : undefined;
     const entered = typeof rawIn === "number" ? rawIn : undefined;
     const left = typeof rawOut === "number" ? rawOut : undefined;
     if (entered === undefined && left === undefined) continue;
@@ -815,26 +815,26 @@ async function runFlowInternal(
       } catch {
         authz = null;
       }
-      if (!isPlainObject(authz) || authz.decision !== true) {
+      if (!isPlainObject(authz) || authz["decision"] !== true) {
         return {
           status: "Failed",
           code: "resume_not_authorized",
           message: `Refused resume at '${susp.atNodeId}': authorizeResume denied subject '${subject.type}:${subject.id}'.`,
         };
       }
-      const authzChannel = typeof authz.channel === "string" ? authz.channel : undefined;
-      if (authz.channel !== undefined && authzChannel !== susp.awaiting) {
+      const authzChannel = typeof authz["channel"] === "string" ? authz["channel"] : undefined;
+      if (authz["channel"] !== undefined && authzChannel !== susp.awaiting) {
         return {
           status: "Failed",
           code: "resume_channel_mismatch",
-          message: `Refused resume at '${susp.atNodeId}': authorized channel '${String(authz.channel)}' does not match suspension channel '${susp.awaiting}'.`,
+          message: `Refused resume at '${susp.atNodeId}': authorized channel '${String(authz["channel"])}' does not match suspension channel '${susp.awaiting}'.`,
         };
       }
       resumedApprover = {
         subject: { type: subject.type, id: subject.id },
         channel: authzChannel ?? susp.awaiting,
-        ...(typeof authz.policyVersion === "string" ? { policyVersion: authz.policyVersion } : {}),
-        ...(typeof authz.decisionId === "string" ? { decisionId: authz.decisionId } : {}),
+        ...(typeof authz["policyVersion"] === "string" ? { policyVersion: authz["policyVersion"] } : {}),
+        ...(typeof authz["decisionId"] === "string" ? { decisionId: authz["decisionId"] } : {}),
       };
     }
 
@@ -1543,7 +1543,7 @@ async function runFlowInternal(
             } catch {
               authz = null;
             }
-            if (!isPlainObject(authz) || authz.decision !== true) {
+            if (!isPlainObject(authz) || authz["decision"] !== true) {
               const outcome: NodeOutcome = {
                 kind: "Failed",
                 code: "policy_denied",
@@ -1562,8 +1562,8 @@ async function runFlowInternal(
               }
               return;
             }
-            const pv = typeof authz.policyVersion === "string" ? authz.policyVersion : undefined;
-            const did = typeof authz.decisionId === "string" ? authz.decisionId : undefined;
+            const pv = typeof authz["policyVersion"] === "string" ? authz["policyVersion"] : undefined;
+            const did = typeof authz["decisionId"] === "string" ? authz["decisionId"] : undefined;
             if (pv !== undefined || did !== undefined) {
               authzExtras = {
                 ...(pv !== undefined ? { policyVersion: pv } : {}),

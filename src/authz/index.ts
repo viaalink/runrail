@@ -34,19 +34,19 @@ export function createAuthzenAuthorizer(options: AuthzenHttpOptions): Authorizer
       });
       if (!res.ok) return { decision: false };
       const body = (await res.json()) as Record<string, unknown>;
-      const ctx = (body.context && typeof body.context === "object" ? body.context : {}) as Record<string, unknown>;
+      const ctx = (body["context"] && typeof body["context"] === "object" ? body["context"] : {}) as Record<string, unknown>;
       return {
-        decision: body.decision === true,
-        ...(typeof ctx.channel === "string" ? { channel: ctx.channel } : {}),
-        ...(typeof ctx.policyVersion === "string"
-          ? { policyVersion: ctx.policyVersion }
-          : typeof body.policyVersion === "string"
-            ? { policyVersion: body.policyVersion }
+        decision: body["decision"] === true,
+        ...(typeof ctx["channel"] === "string" ? { channel: ctx["channel"] } : {}),
+        ...(typeof ctx["policyVersion"] === "string"
+          ? { policyVersion: ctx["policyVersion"] }
+          : typeof body["policyVersion"] === "string"
+            ? { policyVersion: body["policyVersion"] }
             : {}),
-        ...(typeof ctx.decisionId === "string"
-          ? { decisionId: ctx.decisionId }
-          : typeof body.decisionId === "string"
-            ? { decisionId: body.decisionId }
+        ...(typeof ctx["decisionId"] === "string"
+          ? { decisionId: ctx["decisionId"] }
+          : typeof body["decisionId"] === "string"
+            ? { decisionId: body["decisionId"] }
             : {}),
       };
     } catch {

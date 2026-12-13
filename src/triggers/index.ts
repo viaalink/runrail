@@ -75,7 +75,7 @@ export function createViaTaskExecutor(opts: {
 }): HostExecutor {
   const allowed = new Set(opts.allowedTasks);
   return async ({ config, placement }) => {
-    const task = String(config.task ?? "");
+    const task = String(config["task"] ?? "");
     if (!task || !allowed.has(task)) {
       throw new Error(`via.task '${task}' is not in the allowlist.`);
     }
