@@ -4,6 +4,18 @@
 
 export * from "./types.ts";
 export {
+  bytesToHex,
+  getCryptoAdapter,
+  randomUuid,
+  resetCryptoAdapter,
+  setCryptoAdapter,
+  timingSafeEqualBytes,
+  utf8ByteLength,
+  utf8Bytes,
+  webCryptoAdapter,
+} from "./crypto.ts";
+export type { CryptoAdapter } from "./crypto.ts";
+export {
   canonicalJson,
   computeDocumentDigest,
   computeDocumentPreimage,

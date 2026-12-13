@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { getCryptoAdapter, timingSafeEqualBytes, utf8Bytes } from "./crypto.ts";
 import type { BodyFlow, FlowDefinition, JsonValue, NodeDef, Suspension } from "./types.ts";
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -33,15 +33,15 @@ export function canonicalJson(value: unknown): string {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(",")}}`;
 }
 
-export function sha256Digest(value: unknown): string {
+export async function sha256Digest(value: unknown): Promise<string> {
   const input = typeof value === "string" ? value : canonicalJson(value);
-  const hash = createHash("sha256").update(input, "utf8").digest("hex");
+  const hash = await getCryptoAdapter().sha256Hex(utf8Bytes(input));
   return `sha256:${hash}`;
 }
 
 /** JCS-hashed value digest (quotes strings via JCS so values hash unambiguously). */
-export function sha256ValueDigest(value: unknown): string {
-  const hash = createHash("sha256").update(canonicalJson(value), "utf8").digest("hex");
+export async function sha256ValueDigest(value: unknown): Promise<string> {
+  const hash = await getCryptoAdapter().sha256Hex(utf8Bytes(canonicalJson(value)));
   return `sha256:${hash}`;
 }
 
@@ -74,7 +74,7 @@ function canonicalNode(node: NodeDef): NodeDef {
 /**
  * Computes per-node recursive Merkle shapes matching Kotlin Shapes.of(definition).
  */
-export function computeNodeShapes(flow: FlowDefinition): Record<string, string> {
+export async function computeNodeShapes(flow: FlowDefinition): Promise<Record<string, string>> {
   const byId = new Map<string, NodeDef>(flow.nodes.map((n) => [n.id, n]));
   const feeders = new Map<string, Array<{ from: string; toPort: string }>>();
   for (const n of flow.nodes) {
@@ -89,22 +89,30 @@ export function computeNodeShapes(flow: FlowDefinition): Record<string, string> 
   const out: Record<string, string> = {};
   const open = new Set<string>();
 
-  const shape = (id: string): string => {
+  const shape = async (id: string): Promise<string> => {
     if (out[id]) return out[id]!;
     const node = byId.get(id);
     if (!node) return sha256Digest(`missing:${id}`);
     if (open.has(id)) return sha256Digest(`cycle:${id}`);
     open.add(id);
     const own = canonicalJson(canonicalNode(node));
-    const up = (feeders.get(id) ?? []).map((f) => `${f.toPort}<-${shape(f.from)}`).join(",");
-    const order = (Array.isArray(node.after) ? [...node.after] : []).sort(cmp).map((dep) => `after<-${shape(dep)}`).join(",");
+    const upParts: string[] = [];
+    for (const f of feeders.get(id) ?? []) {
+      upParts.push(`${f.toPort}<-${await shape(f.from)}`);
+    }
+    const up = upParts.join(",");
+    const orderParts: string[] = [];
+    for (const dep of (Array.isArray(node.after) ? [...node.after] : []).sort(cmp)) {
+      orderParts.push(`after<-${await shape(dep)}`);
+    }
+    const order = orderParts.join(",");
     open.delete(id);
-    const res = sha256Digest(order ? `${own}|${up}|${order}` : `${own}|${up}`);
+    const res = await sha256Digest(order ? `${own}|${up}|${order}` : `${own}|${up}`);
     out[id] = res;
     return res;
   };
 
-  for (const n of flow.nodes) shape(n.id);
+  for (const n of flow.nodes) await shape(n.id);
   return out;
 }
 
@@ -155,47 +163,53 @@ function reachableCallsIn(flow: BodyFlow & { outputs?: Record<string, string>; d
  * Precondition: identifier delimiter-freedom (`FlowName`, `NodeId`, `Name`) is enforced by Phase 1 `validateFlow()`.
  * Hosts SHOULD only compute/trust `documentDigest` on flows that pass Phase 1 validation.
  */
-export function computeDocumentPreimage(
+export async function computeDocumentPreimage(
   flow: FlowDefinition,
   subflows?: Record<string, FlowDefinition>,
   open = new Set<string>(),
-): string {
-  const shapes = computeNodeShapes(flow);
-  const targetsPart = [...flow.targets]
-    .sort(cmp)
-    .map((t) => `${t}=${shapes[t] ?? sha256Digest(`missing:${t}`)}`)
-    .join(",");
+): Promise<string> {
+  const shapes = await computeNodeShapes(flow);
+  const targetParts: string[] = [];
+  for (const t of [...flow.targets].sort(cmp)) {
+    targetParts.push(`${t}=${shapes[t] ?? (await sha256Digest(`missing:${t}`))}`);
+  }
+  const targetsPart = targetParts.join(",");
 
-  const callsPart = [...reachableCallsIn(flow)]
-    .sort(cmp)
-    .map((name) => {
-      if (open.has(name)) return `${name}=${sha256Digest(`cycle:${name}`)}`;
-      const callee = subflows?.[name];
-      const nextOpen = new Set(open);
-      nextOpen.add(name);
-      const d = callee
-        ? computeDocumentDigest(callee, subflows, nextOpen)
-        : sha256Digest(`missing:${name}`);
-      return `${name}=${d}`;
-    })
-    .join(",");
+  const callParts: string[] = [];
+  for (const name of [...reachableCallsIn(flow)].sort(cmp)) {
+    if (open.has(name)) {
+      callParts.push(`${name}=${await sha256Digest(`cycle:${name}`)}`);
+      continue;
+    }
+    const callee = subflows?.[name];
+    const nextOpen = new Set(open);
+    nextOpen.add(name);
+    const d = callee
+      ? await computeDocumentDigest(callee, subflows, nextOpen)
+      : await sha256Digest(`missing:${name}`);
+    callParts.push(`${name}=${d}`);
+  }
+  const callsPart = callParts.join(",");
 
   // RFC D & RFC I: Both deliver and outputs include shape(nodeId) so nodes reachable only via
   // outputs or deliver are cryptographically pinned in documentDigest, and `because` is JCS-encoded
   // (a quoted, escaped JSON string) so delimiter characters cannot spoof suffixes.
-  const deliverStr = [...(flow.deliver ?? [])]
-    .sort((a, b) => cmp(a.node, b.node))
-    .map(
-      (d) =>
-        `${d.node}=${shapes[d.node] ?? sha256Digest(`missing:${d.node}`)}:${d.expect !== undefined ? canonicalJson(d.expect) : ""}:${d.because !== undefined ? canonicalJson(d.because) : ""}`,
-    )
-    .join(",");
+  const deliverParts: string[] = [];
+  for (const d of [...(flow.deliver ?? [])].sort((a, b) => cmp(a.node, b.node))) {
+    const nodeShape = shapes[d.node] ?? (await sha256Digest(`missing:${d.node}`));
+    deliverParts.push(
+      `${d.node}=${nodeShape}:${d.expect !== undefined ? canonicalJson(d.expect) : ""}:${d.because !== undefined ? canonicalJson(d.because) : ""}`,
+    );
+  }
+  const deliverStr = deliverParts.join(",");
   const deliverPart = deliverStr ? `|deliver:${deliverStr}` : "";
 
   const outputsEntries = Object.entries(flow.outputs ?? {}).sort(([a], [b]) => cmp(a, b));
-  const outputsPart = outputsEntries.length
-    ? `|outputs:${outputsEntries.map(([k, v]) => `${k}=${v}=${shapes[v] ?? sha256Digest(`missing:${v}`)}`).join(",")}`
-    : "";
+  const outputParts: string[] = [];
+  for (const [k, v] of outputsEntries) {
+    outputParts.push(`${k}=${v}=${shapes[v] ?? (await sha256Digest(`missing:${v}`))}`);
+  }
+  const outputsPart = outputParts.length ? `|outputs:${outputParts.join(",")}` : "";
 
   const reqEnv = (flow.env ?? [])
     .filter((e) => e.required === true)
@@ -227,9 +241,9 @@ export function computeDocumentPreimage(
 }
 
 /** Critical #4: Computes canonical SHA-256 digest over a Suspension (excluding suspensionDigest & signature). */
-export function computeSuspensionDigest(
+export async function computeSuspensionDigest(
   suspension: Omit<Suspension, "suspensionDigest" | "signature"> & Partial<Pick<Suspension, "suspensionDigest" | "signature">>,
-): string {
+): Promise<string> {
   const clean: Record<string, unknown> = { ...suspension };
   delete clean.suspensionDigest;
   delete clean.signature;
@@ -237,31 +251,33 @@ export function computeSuspensionDigest(
 }
 
 /** Critical #4: Computes HMAC-SHA256 signature over Suspension.suspensionDigest using a host secret. */
-export function signSuspensionHmac(suspensionDigest: string, secret: string | Uint8Array): string {
-  return `hmac-sha256:${createHmac("sha256", secret).update(suspensionDigest, "utf8").digest("hex")}`;
+export async function signSuspensionHmac(suspensionDigest: string, secret: string | Uint8Array): Promise<string> {
+  const keyBytes = typeof secret === "string" ? utf8Bytes(secret) : secret;
+  const mac = await getCryptoAdapter().hmacSha256Hex(keyBytes, utf8Bytes(suspensionDigest));
+  return `hmac-sha256:${mac}`;
 }
 
 /** Critical #4: Constant-time verification of an HMAC-SHA256 Suspension signature. */
-export function verifySuspensionHmac(
+export async function verifySuspensionHmac(
   suspensionDigest: string,
   signatureValue: string,
   secret: string | Uint8Array,
-): boolean {
-  const expected = signSuspensionHmac(suspensionDigest, secret);
-  const a = Buffer.from(expected, "utf8");
-  const b = Buffer.from(signatureValue, "utf8");
-  return a.length === b.length && timingSafeEqual(a, b);
+): Promise<boolean> {
+  const expected = await signSuspensionHmac(suspensionDigest, secret);
+  const a = utf8Bytes(expected);
+  const b = utf8Bytes(signatureValue);
+  return timingSafeEqualBytes(a, b);
 }
 
 /**
  * Recursive Merkle Shapes.document matching Kotlin Shapes.kt + RFC B (|secrets:):
  */
-export function computeDocumentDigest(
+export async function computeDocumentDigest(
   flow: FlowDefinition,
   subflows?: Record<string, FlowDefinition>,
   open = new Set<string>(),
-): string {
-  return sha256Digest(computeDocumentPreimage(flow, subflows, open));
+): Promise<string> {
+  return sha256Digest(await computeDocumentPreimage(flow, subflows, open));
 }
 
 /**

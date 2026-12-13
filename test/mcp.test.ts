@@ -86,7 +86,7 @@ describe("@viaalink/runrail-mcp bridge & auto-safety policy", () => {
     expect(called).toEqual(["github.list_issues"]);
   });
 
-  test("auto-generated OpSpecs statically block forged approvals on destructive MCP tools", () => {
+  test("auto-generated OpSpecs statically block forged approvals on destructive MCP tools", async () => {
     const registry = mcpToolsToOpSpecs("github", SAMPLE_TOOLS);
     const rogueFlow: FlowDefinition = {
       id: "mcp.forged-merge",
@@ -105,7 +105,7 @@ describe("@viaalink/runrail-mcp bridge & auto-safety policy", () => {
       targets: ["merge"],
     };
 
-    const res = validateAndPlan(rogueFlow, { registry });
+    const res = await validateAndPlan(rogueFlow, { registry });
     expect(res.valid).toBe(false);
     expect(res.issues.some((i) => i.code === "decision_not_an_answer")).toBe(true);
   });

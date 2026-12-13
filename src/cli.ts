@@ -14,7 +14,7 @@ function loadFlow(filePath: string): FlowDefinition {
   return JSON.parse(readFileSync(filePath, "utf8")) as FlowDefinition;
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const [cmd, target] = process.argv.slice(2);
   if (!cmd || cmd === "--help" || cmd === "-h") {
     console.log(`runrail CLI (runrail-spec/v1)
@@ -31,7 +31,7 @@ Usage:
       process.exit(1);
     }
     const flow = loadFlow(target);
-    const res = validateAndPlan(flow, { skipEnvCheck: true, allowUnregisteredHosts: true });
+    const res = await validateAndPlan(flow, { skipEnvCheck: true, allowUnregisteredHosts: true });
     if (!res.valid) {
       console.error(`INVALID ${flow.id}:`);
       for (const issue of res.issues) {
@@ -55,7 +55,7 @@ Usage:
       const full = join(dir, file);
       const flow = loadFlow(full);
       const expectInvalid = file.includes("blocked") || file.includes("invalid");
-      const res = validateAndPlan(flow, { skipEnvCheck: true, allowUnregisteredHosts: true });
+      const res = await validateAndPlan(flow, { skipEnvCheck: true, allowUnregisteredHosts: true });
       if (expectInvalid) {
         if (res.valid) {
           console.error(`FAIL ${file}: expected static rejection, but passed!`);
@@ -89,4 +89,4 @@ Usage:
   process.exit(1);
 }
 
-main();
+await main();

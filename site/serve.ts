@@ -140,8 +140,8 @@ async function runLiveDemo(scenario: "approve" | "deny" | "forged" | "skip") {
   const flow = DEMO_FLOWS[scenario];
   const catalog = buildDemoCatalog(scenario === "skip" ? 200 : 502);
   const registry = Object.fromEntries(Object.entries(catalog).map(([k, v]) => [k, v.descriptor]));
-  const validation = validateAndPlan(flow, { registry });
-  const documentDigest = validation.plan?.documentDigest ?? computeDocumentDigest(flow);
+  const validation = await validateAndPlan(flow, { registry });
+  const documentDigest = validation.plan?.documentDigest ?? (await computeDocumentDigest(flow));
   const mermaid = flowToMermaid(flow);
 
   if (!validation.valid) {
@@ -204,7 +204,7 @@ async function runLiveDemo(scenario: "approve" | "deny" | "forged" | "skip") {
   }
 
   const trace = "trace" in finalResult ? finalResult.trace : null;
-  const traceVerified = trace ? verifyTrace(trace) : null;
+  const traceVerified = trace ? await verifyTrace(trace) : null;
   const replay = trace ? await replayFlow(flow, trace, { registry }) : null;
 
   return {

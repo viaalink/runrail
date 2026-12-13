@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { randomUUID } from "node:crypto";
+import { randomUuid, utf8ByteLength } from "./crypto.ts";
 import suspensionSchema from "../spec/v1/suspension.schema.json" with { type: "json" };
 import {
   canonicalJson,
@@ -56,7 +56,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 function secretByteLength(secret: string | Uint8Array | undefined): number {
-  if (typeof secret === "string") return Buffer.byteLength(secret, "utf8");
+  if (typeof secret === "string") return utf8ByteLength(secret);
   if (secret instanceof Uint8Array) return secret.byteLength;
   return 0;
 }
@@ -337,7 +337,7 @@ function redactEvents(events: TraceEvent[], secretValues: Set<string>): TraceEve
     });
 }
 
-function makeTrace(
+async function makeTrace(
   flow: FlowDefinition,
   documentDigest: string,
   events: TraceEvent[],
@@ -346,13 +346,13 @@ function makeTrace(
   outputs: Record<string, JsonValue>,
   locks: Record<string, LockMetrics>,
   shortfalls: Shortfall[] = [],
-): TraceRecord {
+): Promise<TraceRecord> {
   const sorted = redactEvents(events, secretValues);
   return finalizeTrace({
     flowId: flow.id,
     version: flow.version,
     documentDigest,
-    outputsDigest: sha256ValueDigest(outputs),
+    outputsDigest: await sha256ValueDigest(outputs),
     events: sorted,
     findings: computeFindings(sorted),
     shortfalls,
@@ -402,7 +402,7 @@ const FORGIVEN_SKIPS = new Set<SkipReason>(["PredicateFalse", "UpstreamSkipped"]
  * R1b-1 helper: returns true if any unsettled node (including inside unsettled forEach/repeat/call bodies)
  * has effective trust T2 or T3 without a covering standing grant.
  */
-function hasUnsettledGatedHost(
+async function hasUnsettledGatedHost(
   body: BodyFlow,
   unsettledIds: Set<string> | null,
   registry: Record<string, ExecutorDescriptor> | undefined,
@@ -412,7 +412,7 @@ function hasUnsettledGatedHost(
   isTopLevel: boolean,
   enclosingGrant: boolean,
   seenFlows = new Set<string>(),
-): boolean {
+): Promise<boolean> {
   for (const node of body.nodes) {
     if (unsettledIds !== null && !unsettledIds.has(node.id)) continue;
     const nodeGrant =
@@ -422,7 +422,7 @@ function hasUnsettledGatedHost(
       if ((eff === "T2" || eff === "T3") && !nodeGrant) return true;
     } else if (node.type === "forEach" || node.type === "repeat") {
       if (
-        hasUnsettledGatedHost(
+        await hasUnsettledGatedHost(
           node.body,
           null,
           registry,
@@ -444,11 +444,11 @@ function hasUnsettledGatedHost(
         const hasValidPin = Boolean(
           node.pin &&
             node.pin.startsWith("content:") &&
-            computeDocumentDigest(callee, subflows) === node.pin.slice("content:".length),
+            (await computeDocumentDigest(callee, subflows)) === node.pin.slice("content:".length),
         );
         const callGrant = nodeGrant && hasValidPin;
         if (
-          hasUnsettledGatedHost(
+          await hasUnsettledGatedHost(
             callee,
             null,
             registry,
@@ -522,7 +522,7 @@ async function runFlowInternal(
   const resolvedCat = resolveCatalogOptions(rawOpts);
   const opts: RunOptions = { ...rawOpts, registry: resolvedCat.registry, executors: resolvedCat.executors };
 
-  const validation = validateAndPlan(flow, {
+  const validation = await validateAndPlan(flow, {
     registry: opts.registry,
     subflows: opts.subflows,
     env: opts.env,
@@ -539,7 +539,7 @@ async function runFlowInternal(
   }
 
   const plan = validation.plan;
-  const nodeShapes = computeNodeShapes(flow);
+  const nodeShapes = await computeNodeShapes(flow);
   const byId = new Map<string, NodeDef>(flow.nodes.map((n) => [n.id, n]));
   const grants = new Set(opts.standingGrants ?? []);
   const TRUST_RANK_ORDER: Record<TrustTier, number> = { T0: 0, T1: 1, T2: 2, T3: 3 };
@@ -569,7 +569,7 @@ async function runFlowInternal(
       }
       const hasGatedAfterAwait =
         afterAwaitIds.size > 0 &&
-        hasUnsettledGatedHost(
+        (await hasUnsettledGatedHost(
           flow,
           afterAwaitIds,
           opts.registry,
@@ -578,7 +578,7 @@ async function runFlowInternal(
           nodeShapes,
           true,
           enclosingGrant,
-        );
+        ));
       if (hasGatedAfterAwait) {
         if (!opts.allowUnauthenticatedSuspension && !hasStrongSecret(opts.suspensionSecret) && !opts.verifySuspension) {
           return {
@@ -672,7 +672,7 @@ async function runFlowInternal(
         if (id !== susp.atNodeId) unsettledIds.add(id);
       }
     }
-    const hasGatedUnsettled = hasUnsettledGatedHost(
+    const hasGatedUnsettled = await hasUnsettledGatedHost(
       flow,
       unsettledIds,
       opts.registry,
@@ -731,7 +731,7 @@ async function runFlowInternal(
       }
     }
 
-    const expectedSuspDigest = computeSuspensionDigest(susp);
+    const expectedSuspDigest = await computeSuspensionDigest(susp);
     if (!susp.suspensionDigest || susp.suspensionDigest !== expectedSuspDigest) {
       return {
         status: "Failed",
@@ -744,7 +744,7 @@ async function runFlowInternal(
         !hasStrongSecret(opts.suspensionSecret) ||
         !susp.signature ||
         susp.signature.alg !== "hmac-sha256" ||
-        !verifySuspensionHmac(susp.suspensionDigest, susp.signature.value, opts.suspensionSecret!)
+        !(await verifySuspensionHmac(susp.suspensionDigest, susp.signature.value, opts.suspensionSecret!))
       ) {
         return {
           status: "Failed",
@@ -914,7 +914,7 @@ async function runFlowInternal(
         const liveVal = opts.params?.[pinnedNode.name] ?? resolvedEnv[pinnedNode.name];
         if (liveVal !== undefined) {
           const priorEv = priorEventByNode.get(k);
-          if (priorEv?.outcome.kind === "Produced" && sha256ValueDigest(liveVal) !== priorEv.outcome.digest) {
+          if (priorEv?.outcome.kind === "Produced" && (await sha256ValueDigest(liveVal)) !== priorEv.outcome.digest) {
             return {
               status: "Failed",
               code: "secret_rebind_mismatch",
@@ -969,7 +969,7 @@ async function runFlowInternal(
     const answerOutcome: NodeOutcome = {
       kind: "Produced",
       value: opts.resume.answer,
-      digest: sha256ValueDigest(opts.resume.answer),
+      digest: await sha256ValueDigest(opts.resume.answer),
     };
     outcomes.set(susp.atNodeId, answerOutcome);
     values.set(susp.atNodeId, opts.resume.answer);
@@ -1159,7 +1159,7 @@ async function runFlowInternal(
             events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
             return;
           }
-          const outcome: NodeOutcome = { kind: "Produced", value: val, digest: sha256ValueDigest(val) };
+          const outcome: NodeOutcome = { kind: "Produced", value: val, digest: await sha256ValueDigest(val) };
           outcomes.set(nodeId, outcome);
           values.set(nodeId, val);
           events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
@@ -1171,7 +1171,7 @@ async function runFlowInternal(
           let digest: string;
           try {
             val = evalJsonLogic(node.expr, bound);
-            digest = sha256ValueDigest(val);
+            digest = await sha256ValueDigest(val);
           } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
             const outcome: NodeOutcome = { kind: "Failed", code: "invalid_expression", message: msg };
@@ -1346,7 +1346,7 @@ async function runFlowInternal(
           else if (collectMode === "None") outVal = null;
           else outVal = listResults;
 
-          const outcome: NodeOutcome = { kind: "Produced", value: outVal, digest: sha256ValueDigest(outVal) };
+          const outcome: NodeOutcome = { kind: "Produced", value: outVal, digest: await sha256ValueDigest(outVal) };
           outcomes.set(nodeId, outcome);
           values.set(nodeId, outVal);
           events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
@@ -1439,7 +1439,7 @@ async function runFlowInternal(
             return;
           }
 
-          const outcome: NodeOutcome = { kind: "Produced", value: state, digest: sha256ValueDigest(state) };
+          const outcome: NodeOutcome = { kind: "Produced", value: state, digest: await sha256ValueDigest(state) };
           outcomes.set(nodeId, outcome);
           values.set(nodeId, state);
           events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
@@ -1462,7 +1462,7 @@ async function runFlowInternal(
           const hasValidPin = Boolean(
             node.pin &&
               node.pin.startsWith("content:") &&
-              computeDocumentDigest(subflow, opts.subflows) === node.pin.slice("content:".length),
+              (await computeDocumentDigest(subflow, opts.subflows)) === node.pin.slice("content:".length),
           );
           const subRes = await runFlowInternal(
             subflow,
@@ -1487,7 +1487,7 @@ async function runFlowInternal(
               : subflow.outputs && Object.keys(subflow.outputs).length > 0
                 ? (subRes.outputs as JsonValue)
                 : (subRes.outputs[subflow.targets[0]!] ?? null);
-            const outcome: NodeOutcome = { kind: "Produced", value: val, digest: sha256ValueDigest(val) };
+            const outcome: NodeOutcome = { kind: "Produced", value: val, digest: await sha256ValueDigest(val) };
             outcomes.set(nodeId, outcome);
             values.set(nodeId, val);
             events.push({ path: nodePath, nodeId, kind: nodeKind, outcome });
@@ -1671,7 +1671,7 @@ async function runFlowInternal(
             const outcome: NodeOutcome = {
               kind: "Produced",
               value: resultVal,
-              digest: sha256ValueDigest(resultVal),
+              digest: await sha256ValueDigest(resultVal),
             };
             outcomes.set(nodeId, outcome);
             values.set(nodeId, resultVal);
@@ -1711,7 +1711,7 @@ async function runFlowInternal(
     );
 
     if (levelState.fatalError) {
-      const trace = makeTrace(flow, plan.documentDigest, events, plan.orderedNodeIds.length, secretValues, {}, lockPool.snapshot());
+      const trace = await makeTrace(flow, plan.documentDigest, events, plan.orderedNodeIds.length, secretValues, {}, lockPool.snapshot());
       return {
         status: "Failed",
         code: levelState.fatalError.code,
@@ -1790,7 +1790,7 @@ async function runFlowInternal(
       const priorSettledEvents = events.filter(
         (e) => !(e.nodeId === chosenId && e.outcome.kind === "Skipped" && e.outcome.reason === "Awaiting"),
       );
-      const suspensionId = opts.newSuspensionId ? opts.newSuspensionId() : randomUUID();
+      const suspensionId = opts.newSuspensionId ? opts.newSuspensionId() : randomUuid();
       if (typeof suspensionId !== "string" || !SUSPENSION_ID_RE.test(suspensionId)) {
         return {
           status: "Failed",
@@ -1813,7 +1813,7 @@ async function runFlowInternal(
         ...(gates.length > 0 ? { gates } : {}),
         priorEvents: stripEventDigests(redactEvents(priorSettledEvents, secretValues)),
       };
-      const suspensionDigest = computeSuspensionDigest(suspBase);
+      const suspensionDigest = await computeSuspensionDigest(suspBase);
       const suspension: Suspension = {
         ...suspBase,
         suspensionDigest,
@@ -1821,12 +1821,12 @@ async function runFlowInternal(
           ? {
               signature: {
                 alg: "hmac-sha256",
-                value: signSuspensionHmac(suspensionDigest, opts.suspensionSecret!),
+                value: await signSuspensionHmac(suspensionDigest, opts.suspensionSecret!),
               },
             }
           : {}),
       };
-      const trace = makeTrace(flow, plan.documentDigest, events, plan.orderedNodeIds.length, secretValues, {}, lockPool.snapshot());
+      const trace = await makeTrace(flow, plan.documentDigest, events, plan.orderedNodeIds.length, secretValues, {}, lockPool.snapshot());
       return { status: "Suspended", suspension, trace };
     }
   }
@@ -1902,7 +1902,7 @@ async function runFlowInternal(
     );
 
     const isPartial = shortfalls.length > 0 || otherFaults.length > 0;
-    const trace = makeTrace(
+    const trace = await makeTrace(
       flow,
       plan.documentDigest,
       events,
@@ -1918,7 +1918,7 @@ async function runFlowInternal(
     return { status: "Ok", outputs, trace };
   }
 
-  const trace = makeTrace(flow, plan.documentDigest, events, plan.orderedNodeIds.length, secretValues, outputs, lockPool.snapshot());
+  const trace = await makeTrace(flow, plan.documentDigest, events, plan.orderedNodeIds.length, secretValues, outputs, lockPool.snapshot());
 
   // Without explicit `deliver`, any non-producing top-level node makes the run Partial (aligned with Kotlin Engine.kt).
   const hasNonProduced = trace.events.some((e) => e.path.length === 1 && e.outcome.kind !== "Produced");
@@ -1975,12 +1975,12 @@ export async function replayFlow(
     mismatches: [],
   });
 
-  const chainCheck = verifyTrace(recordedTrace);
+  const chainCheck = await verifyTrace(recordedTrace);
   if (!chainCheck.ok) {
     return failReplay("trace_chain_mismatch", chainCheck.reason);
   }
 
-  const validation = validateAndPlan(flow, {
+  const validation = await validateAndPlan(flow, {
     registry: opts.registry,
     subflows: opts.subflows,
     env: opts.env,
@@ -2003,7 +2003,7 @@ export async function replayFlow(
     );
   }
 
-  const nodeShapes = computeNodeShapes(flow);
+  const nodeShapes = await computeNodeShapes(flow);
   const grants = new Set(opts.standingGrants ?? []);
 
   const topRecorded = new Map<string, TraceEvent>();
@@ -2149,13 +2149,13 @@ export async function replayFlow(
             computed = { kind: "Skipped", reason: "PredicateFalse" };
           } else {
             const val = evalJsonLogic(node.expr, bound);
-            computed = { kind: "Produced", value: val, digest: sha256ValueDigest(val) };
+            computed = { kind: "Produced", value: val, digest: await sha256ValueDigest(val) };
           }
         } else if (skipDueToUpstream) {
           computed = { kind: "Skipped", reason: skipDueToUpstream };
         } else {
           const val = evalJsonLogic(node.expr, bound);
-          computed = { kind: "Produced", value: val, digest: sha256ValueDigest(val) };
+          computed = { kind: "Produced", value: val, digest: await sha256ValueDigest(val) };
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -2194,7 +2194,7 @@ export async function replayFlow(
       const liveVal = opts.params?.[node.name] ?? opts.env?.[node.name];
       if (recEv.outcome.kind === "Produced") {
         const checkVal = liveVal !== undefined ? liveVal : recEv.outcome.value;
-        const actualDigest = sha256ValueDigest(checkVal);
+        const actualDigest = await sha256ValueDigest(checkVal);
         if (actualDigest !== recEv.outcome.digest) {
           mismatches.push({ nodeId, expected: recEv.outcome.digest, actual: actualDigest });
         } else {
@@ -2302,7 +2302,7 @@ export async function replayFlow(
           repeatMismatch = true;
         }
       }
-      const actualDigest = sha256ValueDigest(recEv.outcome.value);
+      const actualDigest = await sha256ValueDigest(recEv.outcome.value);
       if (actualDigest !== recEv.outcome.digest) {
         mismatches.push({ nodeId, expected: recEv.outcome.digest, actual: actualDigest });
       } else if (!repeatMismatch) {
@@ -2314,7 +2314,7 @@ export async function replayFlow(
     }
 
     if (recEv.outcome.kind === "Produced") {
-      const actualDigest = sha256ValueDigest(recEv.outcome.value);
+      const actualDigest = await sha256ValueDigest(recEv.outcome.value);
       if (actualDigest !== recEv.outcome.digest) {
         mismatches.push({ nodeId, expected: recEv.outcome.digest, actual: actualDigest });
       } else {
@@ -2366,7 +2366,7 @@ export async function replayFlow(
   if (outputNodeIds.some((nid) => unverifiableSet.has(nid))) {
     outputsDigestStatus = "unverifiable";
   } else {
-    const recomputedOut = sha256ValueDigest(outputs);
+    const recomputedOut = await sha256ValueDigest(outputs);
     if (recomputedOut === recordedTrace.outputsDigest) {
       outputsDigestStatus = "match";
     } else {
