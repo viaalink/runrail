@@ -40,6 +40,8 @@ Implementations supply their own test harness; the harness MUST:
 
 This table is **normative** and MUST be updated in the same PR as any conformance change. **An implementation with open gaps - or without a public CI run once `v1` is launched - is NOT conformant and MUST NOT use the conformance mark.**
 
+> **v1.0 Parity Gate:** `v1.0` means verified cross-language parity, not TypeScript alone. Until TypeScript (`runrail-ts`), Kotlin (`runrail-kt`), and Python (`runrail-py`) all pass the canonical conformance suite with byte-identical digests, `runrail-spec/v1` remains explicitly **in development (`v1.0.0-alpha.x`, pre-freeze)**.
+
 | Runtime | Location | Conformance Status (Today) | Verified Evidence | Open Gaps |
 |---|---|---|---|---|
 | **`runrail-ts`** | `@viaalink/runrail` (`viaalink/runrail` `v1.0.0-alpha.2`) | **Pre-release - 150/150 flow cases + 6/6 JSON vectors passing** *(conformance mark withheld until public v1.0 launch)* | Local + Private CI `bun test`: **178 pass, 0 fail, 934 assertions** (150 flow cases + 6 JSON vectors + 1 programmatic `-0` JCS test + 12 security/ADR unit tests + 6 MCP + 3 triggers) | Public CI run required at public v1.0 launch. Additive pre-1.0 vectors passing locally: `ADR-0016`/`ADR-0017` (30/30 in `test/semantics.test.ts`, `test/annotations.test.ts`, `test/lint.test.ts`) and `ADR-0018` (`67a`–`67f`, 6/6 in `test/secret-redaction.test.ts`) |
