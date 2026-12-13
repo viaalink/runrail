@@ -8,6 +8,16 @@ SPDX-License-Identifier: CC-BY-4.0
 
 All notable pre-release changes to `runrail-spec/v1` and `@viaalink/runrail` are documented here per [`GOVERNANCE.md`](./GOVERNANCE.md) §4.
 
+## [Unreleased]
+
+Semantic reading of the trace and of the flow (`ADR-0016`, `ADR-0017`). **Digests of existing flows unaffected**: no `documentDigest`, `eventDigest`, `traceDigest` or `suspensionDigest` of any existing document changes, no stored `Suspension` is invalidated, and all 150 flow cases pass unchanged. The engine, the trace schema and the suspension schema are not touched.
+
+- **Semantic projection of the trace (`ADR-0016`, `64a` to `64f`):** `traceToProv(trace, { base?, flow? })` reads a `TraceRecord` as a W3C PROV bundle in JSON-LD 1.1: the flow as `prov:Plan`, each event as `prov:Activity` chained by `prov:wasInformedBy`, the authenticated approver as `prov:Agent`, each produced output as a digest-named `prov:Entity`. Pure, dependency-free and browser-safe; never copies a value or message. Normative in new `spec/v1/SEMANTIC-PROJECTION.md` with context `spec/v1/trace.context.jsonld`. CLI: `runrail trace-prov <trace.json> [--flow <flow.json>] [--base <iri>]`.
+- **Node `semantics` (`ADR-0017`, `65a` to `65j`):** every node type accepts an optional, closed `semantics: { fulfils?, issues?, role?, context? }` of absolute IRIs. Engine-inert. Covered by `documentDigest` when present on a reachable node; a flow without it hashes exactly as before. New Phase 1 error `invalid_semantics` (precedence group 1). With the flow supplied, the projection maps `role` to `prov:hadRole`, `issues` to the type of the output entity, and `fulfils` / `context` to Runrail terms.
+- **Lint hints (`ADR-0017`, `66a` to `66n`):** new issue severity `Hint` and `lintFlow()` / `lintTrace()` with five rules (`hint_await_without_role`, `hint_gate_without_issues`, `hint_side_effect_without_fulfils`, `hint_untyped_output`, trace-level `hint_decision_without_policy_version`), normative in new `spec/v1/LINT.md`. `validateAndPlan()` never emits a hint. CLI: `runrail lint <flow.json | trace.json>`; `runrail validate` prints hints only with `--hints`.
+- **Suite, example and gaps:** `suite.json` gains `semanticVectors` (30 pure-function vectors, not counted as flow cases). New example `examples/06-publication-consent.runrail.json` with its trace and projection. `CONFORMANCE.md` §3 and `KOTLIN-COMPATIBILITY.md` §3 list the new work as open for `runrail-kt` and `runrail-py`.
+- **Known limits of the projection:** a trace has no timestamps and records only `type` and `id` of an approver, so the projection emits no `prov:startedAtTime` / `prov:endedAtTime` and no `prov:actedOnBehalfOf`.
+
 ## [runrail-spec/v1 R1e]: 2026-12-06 (External Multi-Review Polish & Replay/JSONLogic/Secret Hardening)
 
 Hardening pass closing all verified code, replay, schema, documentation, and benchmark findings from independent external reviews (**Gemini Neon**, **Vibe Mistral Large**, and **Gemini Carbon**):

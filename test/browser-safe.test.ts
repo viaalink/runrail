@@ -128,6 +128,8 @@ describe("Browser-safe Runrail core (WebCrypto seam, zero node: imports, zero Bu
       "src/jsonlogic.ts",
       "src/mermaid.ts",
       "src/types.ts",
+      "src/semantics.ts",
+      "src/lint.ts",
       "src/authz/index.ts",
       "src/mcp/index.ts",
       "src/triggers/index.ts",

@@ -78,6 +78,7 @@ const PRECEDENCE_RANK: Record<ValidationIssue["code"], number> = {
   invalid_port_name: 1,
   invalid_output_name: 1,
   invalid_flow_name: 1,
+  invalid_semantics: 1,
   call_cycle: 2,
   call_unresolved: 2,
   call_pin_form: 2,
@@ -98,6 +99,12 @@ const PRECEDENCE_RANK: Record<ValidationIssue["code"], number> = {
   unknown_deliver_node: 11,
   cycle: 12,
   unreachable: 13,
+  // ADR-0017: Hint codes are emitted by lintFlow() / lintTrace() only, never by validateAndPlan().
+  hint_await_without_role: 14,
+  hint_gate_without_issues: 14,
+  hint_side_effect_without_fulfils: 14,
+  hint_untyped_output: 14,
+  hint_decision_without_policy_version: 14,
 };
 
 function sortIssuesByPrecedence(issues: ValidationIssue[]): ValidationIssue[] {
@@ -121,10 +128,44 @@ function sortIssuesByPrecedence(issues: ValidationIssue[]): ValidationIssue[] {
 export const NODE_ID_PATTERN: string = flowSchema.$defs.NodeId.pattern;
 export const NAME_PATTERN: string = flowSchema.$defs.Name.pattern;
 export const FLOW_NAME_PATTERN: string = flowSchema.$defs.FlowName.pattern;
+/** ADR-0017: Absolute IRI pattern for `semantics` members, sourced from spec/v1/flow.schema.json. */
+export const IRI_PATTERN: string = flowSchema.$defs.Iri.pattern;
 
 const NODE_ID_RE = new RegExp(NODE_ID_PATTERN);
 const NAME_RE = new RegExp(NAME_PATTERN);
 const FLOW_NAME_RE = new RegExp(FLOW_NAME_PATTERN);
+const IRI_RE = new RegExp(IRI_PATTERN);
+
+const SEMANTICS_LIST_KEYS = new Set(["fulfils", "issues"]);
+const SEMANTICS_SINGLE_KEYS = new Set(["role", "context"]);
+
+/**
+ * ADR-0017: Returns why a node's `semantics` member breaks the closed shape of
+ * spec/v1/flow.schema.json `$defs.Semantics`, or undefined when it is well formed.
+ */
+export function semanticsShapeError(semantics: unknown): string | undefined {
+  if (semantics === null || typeof semantics !== "object" || Array.isArray(semantics)) {
+    return "must be an object";
+  }
+  const entries = Object.entries(semantics as Record<string, unknown>);
+  if (entries.length === 0) return "must declare at least one of fulfils, issues, role, context";
+  for (const [key, value] of entries) {
+    if (SEMANTICS_LIST_KEYS.has(key)) {
+      if (!Array.isArray(value) || value.length === 0) return `'${key}' must be a non-empty array of absolute IRIs`;
+      const seen = new Set<string>();
+      for (const item of value) {
+        if (typeof item !== "string" || !IRI_RE.test(item)) return `'${key}' entries must be absolute IRIs`;
+        if (seen.has(item)) return `'${key}' entries must be unique`;
+        seen.add(item);
+      }
+    } else if (SEMANTICS_SINGLE_KEYS.has(key)) {
+      if (typeof value !== "string" || !IRI_RE.test(value)) return `'${key}' must be an absolute IRI`;
+    } else {
+      return "allows only fulfils, issues, role, context";
+    }
+  }
+  return undefined;
+}
 
 const FORBIDDEN_HUMAN_CHANNELS = new Set(["webhook", "external", "callback"]);
 
@@ -256,6 +297,20 @@ async function validateBody(
       });
     } else {
       byId.set(node.id, node);
+    }
+
+    if (node.semantics !== undefined) {
+      const why = semanticsShapeError(node.semantics);
+      if (why) {
+        issues.push({
+          code: "invalid_semantics",
+          severity: "Error",
+          pattern: IRI_PATTERN,
+          nodeId: `${prefix}${node.id}`,
+          ...(makePath(node.id) ? { path: makePath(node.id) } : {}),
+          message: `Node '${node.id}' semantics ${why}.`,
+        });
+      }
     }
 
     if (node.type === "param" && !NAME_RE.test(node.name)) {

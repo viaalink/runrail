@@ -54,7 +54,7 @@ This document specifies normative runtime, static-validation, redaction, trace-c
 4. **Gated Hosts Inside `forEach`, `repeat` & Resolved `Call` Bodies (`ADR-0004` / RFC H):** Checks 3–9 below recurse into `forEach` / `repeat` bodies and, when a resolver is supplied, into every transitively called subflow. Issues carry `path: string[]` of node ids from the outer flow to the offending node. A `param` (item, index, state, scope value, or callee input) feeding an `ownerAnswer: true` port MUST fail with `decision_not_an_answer` (Cases `50b`, `50d`); an ungated `T2`/`T3` host fails with `missing_owner_answer` (Cases `50a`, `50c`, `50e`).
 5. **Fallback Default & Unwired `ownerAnswer` Port:** Only when no explicit `ExecutorDescriptor.inputs` covers the port, an effective `T2`/`T3` host treats `"approval"` as `ownerAnswer: true`. A missing edge into a required `ownerAnswer: true` port on an effective `T2`/`T3` node is ALWAYS a Phase 1 static error (`missing_owner_answer`), never a runtime `Skipped:UnboundRequiredPort`.
 6. **Complete Phase 1 Static Error Precedence:**
-   1. `invalid_node_id` / `duplicate_node_id` / `invalid_repeat_bound` / `invalid_foreach_limit` / `invalid_env_name` / `invalid_port_name` / `invalid_output_name` / `invalid_flow_name` (structural declarations; `ADR-0005` / RFC I; identifier errors attach machine-readable `ValidationIssue.pattern` sourced directly from `spec/v1/flow.schema.json` per `R1c-4`, Cases `63a`, `63b`; `invalid_foreach_limit` rejects non-integer or `< 1` `forEach.limit`, Case `62i`)
+   1. `invalid_node_id` / `duplicate_node_id` / `invalid_repeat_bound` / `invalid_foreach_limit` / `invalid_env_name` / `invalid_port_name` / `invalid_output_name` / `invalid_flow_name` / `invalid_semantics` (structural declarations; `invalid_semantics` rejects a node `semantics` member outside the closed shape of §9, `ADR-0017`, vectors `65g` to `65j`; `ADR-0005` / RFC I; identifier errors attach machine-readable `ValidationIssue.pattern` sourced directly from `spec/v1/flow.schema.json` per `R1c-4`, Cases `63a`, `63b`; `invalid_foreach_limit` rejects non-integer or `< 1` `forEach.limit`, Case `62i`)
    2. `call_cycle` (direct or mutually recursive `NodeDef.Call` cycle when `subflows` is supplied, Case `45c`), `call_unresolved` (§2.7), `call_pin_form` / `call_pin_mismatch`, `await_in_call`, `await_in_body` (`await` inside a `forEach` or `repeat` body)
    3. `unknown_kind`
    4. `unknown_target` / `unknown_node`
@@ -136,6 +136,16 @@ This document specifies normative runtime, static-validation, redaction, trace-c
    - **Replay never invokes either hook.**
 2. **RFC L - `Suspension.gates`:** When a suspended `await` feeds at least one `ownerAnswer: true` port, `Suspension.gates` lists every gated consumer (`{ nodeId, kind, effectiveTrust, port, shape, config?, dynamic }`). When all non-await inputs are pinned at suspension time, `configExpr` is evaluated and placed in `config` (redacted) with `dynamic: false` (Case `54b`); otherwise `dynamic: true` (Case `54c`). Hosts MUST render `gates` alongside `context` and pass `gates` to `authorizeResume` in `context.gates`.
 3. **RFC M - Executor & Model Identity:** `ExecutorDescriptor.version` is copied into `TraceEvent.executor.version`; executors may also return `digest` and `model`. Covered by the trace hash chain (Cases `55a`, `55b`).
+
+---
+
+## 9. Node `semantics`, Semantic Projection & Lint Hints (`ADR-0016`, `ADR-0017`)
+
+1. **`semantics` (optional, every node type):** `{ fulfils?: IRI[], issues?: IRI[], role?: IRI, context?: IRI }`, a closed shape with at least one member; lists are non-empty and without duplicates; every value matches `$defs.Iri` in `flow.schema.json` (absolute IRI). Anything else fails Phase 1 with `invalid_semantics` (precedence group 1), also inside bodies and resolved callees.
+2. **Engine-inert:** A runtime MUST NOT dereference these IRIs and MUST NOT change planning, execution, authorization, redaction, accounting or replay on `semantics` (vector `65c`).
+3. **Digest:** `semantics` is a member of the node object, so it is part of `own = JCS(canonical(node))`, of `shape(id)` and of `documentDigest` when present on a reachable node, and absent from all three when omitted (`CANONICALIZATION.md` §2, vectors `65a` to `65f`). There is no flow-level `semantics`.
+4. **Projection:** A `TraceRecord` can be read as a W3C PROV bundle by a pure function specified in [`SEMANTIC-PROJECTION.md`](./SEMANTIC-PROJECTION.md). The projection is not part of the trace and is not covered by `traceDigest`.
+5. **Hints:** `ValidationIssue.severity` has a third value, `Hint`. Phase 1 MUST NOT emit it. The rules are specified in [`LINT.md`](./LINT.md).
 
 ---
 

@@ -15,7 +15,7 @@ Version: `1.0-draft` · Status: proposal · Maintainer: Kelvin R. Wuite (Viaalin
 The normative contents of `spec/v1/`:
 * The four JSON Schemas (`flow.schema.json`, `protocols.schema.json`, `trace.schema.json`, `suspension.schema.json`)
 * The executable conformance suite (`spec/v1/conformance/suite.json`)
-* The normative prose documents (`spec/v1/SEMANTICS.md`, `spec/v1/CANONICALIZATION.md`, `spec/v1/KOTLIN-COMPATIBILITY.md`)
+* The normative prose documents (`spec/v1/SEMANTICS.md`, `spec/v1/CANONICALIZATION.md`, `spec/v1/KOTLIN-COMPATIBILITY.md`, `spec/v1/SEMANTIC-PROJECTION.md`, `spec/v1/LINT.md`) and the JSON-LD context `spec/v1/trace.context.jsonld`
 * The conformance status table in [`CONFORMANCE.md` §3](./CONFORMANCE.md#3-known-gaps-per-runtime-public-always-current)
 
 Editorial and narrative content (`docs/PHILOSOPHY.md`, `docs/COMPARISON-AND-ROADMAP.md`, `docs/VIAALINK-ECOSYSTEM-AND-SDK.md`, `site/`) is governed informally.

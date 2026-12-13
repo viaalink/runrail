@@ -268,6 +268,7 @@ Each step is chained to the step before it, so editing an earlier step breaks ev
 - [`03-github-pr-review-approve.runrail.json`](./examples/03-github-pr-review-approve.runrail.json): Build check, signed human approval, and gated merge pinned to the flow digest.
 - [`04-forged-ai-approval-blocked.runrail.json`](./examples/04-forged-ai-approval-blocked.runrail.json): Negative proof showing a forged approval rejected before any step runs.
 - [`05-fleet-health-sweep-bounded.runrail.json`](./examples/05-fleet-health-sweep-bounded.runrail.json): Bounded fleet sweep with keyed per-item results and conservation accounting.
+- [`06-publication-consent.runrail.json`](./examples/06-publication-consent.runrail.json): Consent flow whose steps say what they mean (`semantics`), so its trace reads as W3C PROV with ODRL terms.
 
 ---
 
@@ -306,12 +307,26 @@ just spec-serve     # Local interactive Spec Portal on http://127.0.0.1:7390
 
 ---
 
+## Reading a Trace as PROV
+
+A trace already records every step, who approved it and the hash chain. `runrail trace-prov` reads that same trace as a W3C PROV bundle, so anybody with standard tools can see who did what and which document came out of it. A step can also say what it means, and `runrail lint` points at steps that could.
+
+```bash
+bun run src/cli.ts trace-prov examples/06-publication-consent.trace.json --flow examples/06-publication-consent.runrail.json
+bun run src/cli.ts lint examples/01-multi-node-service-recovery.runrail.json
+```
+
+The projection is recomputed from the trace and never stored in it. It carries digests, never values. See [`spec/v1/SEMANTIC-PROJECTION.md`](./spec/v1/SEMANTIC-PROJECTION.md) and [`spec/v1/LINT.md`](./spec/v1/LINT.md).
+
+---
+
 ## Specification & Documentation
 
 ### Normative Specification & Governance
 - [**`spec/v1/SEMANTICS.md`**](./spec/v1/SEMANTICS.md) - Normative static validation precedence, execution rules, approval gates, dual accounting, secret lifecycle, trace chain, and closed 37-operator JSONLogic table.
 - [**`spec/v1/CANONICALIZATION.md`**](./spec/v1/CANONICALIZATION.md) - Byte-level RFC 8785 (JCS) + SHA-256 and Merkle `documentDigest` preimage rules.
 - [**`spec/v1/GLOSSARY.md`**](./spec/v1/GLOSSARY.md) - Wire terminology and `suspensionId` format rules.
+- [**`spec/v1/SEMANTIC-PROJECTION.md`**](./spec/v1/SEMANTIC-PROJECTION.md) and [**`spec/v1/LINT.md`**](./spec/v1/LINT.md) - How a trace reads as W3C PROV, the optional `semantics` on a step, and the lint hints.
 - [**`CONFORMANCE.md`**](./CONFORMANCE.md) - Conformance suite gate (`spec/v1/conformance/suite.json`), live per-runtime status table, and conformance rules.
 - [**`GOVERNANCE.md`**](./GOVERNANCE.md) - Maintainer structure, RFC process, and backwards-compatibility policy.
 - [**`spec/v1/KOTLIN-COMPATIBILITY.md`**](./spec/v1/KOTLIN-COMPATIBILITY.md) - Runtime-specific parity notes for `com.viaalink.runrail` and digest migration guide.

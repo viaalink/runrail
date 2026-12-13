@@ -43,3 +43,16 @@ Between `v1.0.0-alpha.0` (initial TS draft) and `v1.0.0-alpha.1`/`alpha.2` (`spe
 | `PortSpec` required flag | `required: boolean` | **`optional: boolean`** (default `false`) |
 | `documentDigest` | Flat JCS hash | **Recursive Merkle `Shapes.document`** + `|secrets:` + `outputs`/`deliver` shapes + JCS-encoded `because` (`ADR-0002`) |
 | `Approval@1` & Denial | Informal `{ ok }` / author `ready` | **Normative `{ approved: boolean }` + `Skipped:OwnerDenied` + `Suspension.gates`** (`ADR-0004`) |
+
+---
+
+## 3. Additive Members After `R1e` (`ADR-0016`, `ADR-0017`, Unreleased)
+
+| Area | What Kotlin Must Do | Why |
+|---|---|---|
+| `NodeDef.semantics` (all 7 node types) | Model the optional member `semantics: { fulfils?, issues?, role?, context? }` and include it in `own = JCS(canonical(node))` when present. Omit it from the serialized node when absent (no `null`, no empty object). | A typed model that ignores unknown keys drops the member before hashing and computes the digest of the unannotated flow. Flows without `semantics` are unaffected and keep their digests. |
+| `invalid_semantics` | Reject a `semantics` member outside the closed shape in Phase 1, precedence group 1. | Vectors `65g` to `65j`. |
+| Semantic projection | Implement `traceToProv` per `SEMANTIC-PROJECTION.md`. | Vectors `64a` to `64f`. No wire or digest change. |
+| Lint hints | Implement `lintFlow` / `lintTrace` per `LINT.md`; add `Hint` to the issue severity. | Vectors `66a` to `66n`. No wire or digest change. |
+
+`runrail-kt` has none of the four today. `just check-kotlin` does not test them.

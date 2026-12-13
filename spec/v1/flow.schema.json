@@ -94,6 +94,41 @@
       "type": "string",
       "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,80}$"
     },
+    "Iri": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\"{}|\\\\^`]+$",
+      "description": "ADR-0017: Absolute IRI (scheme, colon, non-empty remainder; no whitespace and none of the characters RFC 3987 excludes). Never dereferenced by a runtime."
+    },
+    "Semantics": {
+      "type": "object",
+      "description": "ADR-0017: Optional statement of what a node means. Engine-inert: a runtime MUST NOT change behaviour on it. Part of the canonical node document, so it is covered by shape(id) and documentDigest when present; omitting it leaves every digest unchanged.",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "fulfils": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/Iri" },
+          "description": "Duties or obligations this step discharges, for example http://www.w3.org/ns/odrl/2/inform."
+        },
+        "issues": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/Iri" },
+          "description": "Classes of the document this step produces, for example http://www.w3.org/ns/odrl/2/Agreement."
+        },
+        "role": {
+          "$ref": "#/$defs/Iri",
+          "description": "Party function of the acting subject, for example http://www.w3.org/ns/odrl/2/consentingParty."
+        },
+        "context": {
+          "$ref": "#/$defs/Iri",
+          "description": "Policy, agreement or profile under which the claims above are made."
+        }
+      }
+    },
     "EdgeDef": {
       "type": "object",
       "required": ["from", "to", "toPort"],
@@ -204,7 +239,8 @@
           "type": "array",
           "items": { "$ref": "#/$defs/NodeId" },
           "description": "Order-only predecessors (E3b). Demanded and planned before this node, but binds no data and does NOT skip this node when a predecessor skips or fails under onError=Skip."
-        }
+        },
+        "semantics": { "$ref": "#/$defs/Semantics" }
       }
     },
     "ParamNode": {
@@ -220,7 +256,8 @@
         },
         "schemaId": { "type": "string", "minLength": 1 },
         "cardinality": { "enum": ["One", "Many"], "default": "One" },
-        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } },
+        "semantics": { "$ref": "#/$defs/Semantics" }
       }
     },
     "ExprNode": {
@@ -235,7 +272,8 @@
         "cardinality": { "enum": ["One", "Many"], "default": "One" },
         "expr": { "$comment": "Pure JSONLogic expression over bound ports by name (no I/O, no clock, no randomness)." },
         "ready": {},
-        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } },
+        "semantics": { "$ref": "#/$defs/Semantics" }
       }
     },
     "AwaitNode": {
@@ -253,7 +291,8 @@
           "description": "Channel name. Only \"approval\" or a host-registered human channel may feed an ownerAnswer port (RFC G)."
         },
         "ready": {},
-        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } },
+        "semantics": { "$ref": "#/$defs/Semantics" }
       }
     },
     "ForEachNode": {
@@ -276,7 +315,8 @@
         "ready": {},
         "keyBy": {},
         "carry": { "type": "array", "items": { "type": "string" } },
-        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } },
+        "semantics": { "$ref": "#/$defs/Semantics" }
       }
     },
     "RepeatNode": {
@@ -296,7 +336,8 @@
         "onExhausted": { "enum": ["Fail", "Stop"], "default": "Fail" },
         "onError": { "enum": ["Fail", "Skip"], "default": "Fail" },
         "ready": {},
-        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } },
+        "semantics": { "$ref": "#/$defs/Semantics" }
       }
     },
     "CallNode": {
@@ -314,7 +355,8 @@
         "ready": {},
         "output": { "type": "string", "minLength": 1, "description": "Named output from callee FlowDefinition.outputs (E1)." },
         "pin": { "type": "string", "minLength": 1, "description": "Pinned callee Shapes.document digest; mismatches fail statically with call_pin_mismatch." },
-        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } }
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } },
+        "semantics": { "$ref": "#/$defs/Semantics" }
       }
     }
   }
