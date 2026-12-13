@@ -25,7 +25,7 @@ This document specifies the exact byte-level canonicalization rules for **`runra
 
 1. **Per-node identity `shape(id)`:**
    - Canonicalize nested `forEach.body` and `repeat.body` by sorting `nodes` by `id`, `edges` by `(from, to, toPort)`, and `targets` lexicographically.
-   - Compute `own = JCS(canonical(node))` (plain UTF-8 JSON string, NOT pre-hashed).
+   - Compute `own = JCS(canonical(node))` (plain UTF-8 JSON string, NOT pre-hashed). `own` covers **every** member of the node object, including the optional `semantics` member (`ADR-0017`): present, it is hashed like any other member; omitted, `own` is byte-identical to what it was before that member existed (vectors `65a`, `65b`). A runtime that drops node members it does not model before hashing is not conformant.
    - Compute sorted incoming feeders `up = feeders(id).sortedBy(from, toPort).map("${toPort}<-${shape(from)}").join(",")` (empty string `""` when none; `shape(from)` includes `sha256:`).
    - Compute sorted order-only predecessors `order = node.after.sorted().map("after<-${shape(dep)}").join(",")` (empty string `""` when omitted or empty).
    - `shape(id) = sha256(order ? "${own}|${up}|${order}" : "${own}|${up}")`: when both `up` and `order` are empty, the preimage ends with a single trailing pipe `"${own}|"`.

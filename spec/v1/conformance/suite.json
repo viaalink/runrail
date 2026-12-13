@@ -1,6 +1,6 @@
 {
   "specVersion": "runrail-spec/v1 R1e",
-  "description": "Cross-language conformance suite for Runrail v1 (runrail-spec/v1 R1e): 150 flow cases (01–63b, 15c, 59e, 60j–62i) + 6 JSON vectors (5 jcsVectors + 1 documentDigestExclusionVector; +1 programmatic -0 test = 7 JCS/Merkle tests).",
+  "description": "Cross-language conformance suite for Runrail v1 (runrail-spec/v1 R1e): 150 flow cases (01–63b, 15c, 59e, 60j–62i) + 6 JSON vectors (5 jcsVectors + 1 documentDigestExclusionVector; +1 programmatic -0 test = 7 JCS/Merkle tests) + 30 semantic vectors (ADR-0016 projection, ADR-0017 annotations and lint hints; see semanticVectors).",
   "defaultSuspensionSecret": "conformance-fixture-key",
   "defaultSuspensionSecretNote": "TEST-FIXTURE ONLY: deterministic key used exclusively by the conformance harness (matching case 57a). NEVER use outside conformance tests; production hosts MUST supply high-entropy (>=128-bit) secrets.",
   "operators": [
@@ -8253,5 +8253,2588 @@
         }
       }
     }
-  ]
+  ],
+  "semanticVectors": {
+    "description": "ADR-0016 + ADR-0017 pure-function vectors. projection: traceToProv(trace, { flow?, base? }) MUST equal expect.prov plus the @context of spec/v1/trace.context.jsonld, and sha256(JCS(result)) MUST equal expect.jcsDigest. annotations: documentDigest and Phase 1 behaviour of node semantics. lint: lintFlow(flow) with fixtureRegistry (or lintTrace(trace)) MUST return exactly expect.hints, in order. These vectors are harness inputs and are not counted as flow cases.",
+    "projection": [
+      {
+        "id": "64a-prov-plain-run",
+        "description": "ADR-0016: A plain two-step run projects to one prov:Plan, two prov:Activity nodes chained by prov:wasInformedBy, and two prov:Entity outputs. No payload value appears.",
+        "trace": {
+          "flowId": "prov-plain",
+          "version": 1,
+          "documentDigest": "sha256:376e276418be85db7b62cbbb050ff0434997e48bc6c6c244323e96444e1b9257",
+          "outputsDigest": "sha256:0aaef8f05aafd86794882167a13c6b6b058c757514dbf823b2d18bbd55be8cd2",
+          "findings": [],
+          "shortfalls": [],
+          "accounting": {
+            "entered": 2,
+            "left": 2,
+            "dropped": 0,
+            "balanced": true,
+            "reasons": {}
+          },
+          "locks": {},
+          "events": [
+            {
+              "path": [
+                0
+              ],
+              "nodeId": "fetch",
+              "kind": "mock.const",
+              "outcome": {
+                "kind": "Produced",
+                "value": {
+                  "status": 200,
+                  "ms": 12
+                },
+                "digest": "sha256:da8e553efa300c13015c2bce110310f0656041e0cc6bf9624676b3015a4f4957"
+              },
+              "eventDigest": "sha256:166c3ab2fb6989507f3a029c55e03b86d5d7ab533a47a29f6f865bd9b2a04b83"
+            },
+            {
+              "path": [
+                1
+              ],
+              "nodeId": "check",
+              "kind": "expr",
+              "outcome": {
+                "kind": "Produced",
+                "value": true,
+                "digest": "sha256:b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+              },
+              "eventDigest": "sha256:261f86a273b3135c93e8aed723e34254f6ded52ffc858d8d34dba102c4f41e3e"
+            }
+          ],
+          "traceDigest": "sha256:cff2b15b646a53148008497b51f8695a98245bfec9d7ea44d3f9924a539de735"
+        },
+        "expect": {
+          "mustNotContain": [
+            "\"status\"",
+            "200"
+          ],
+          "prov": {
+            "@id": "urn:runrail:trace:cff2b15b646a53148008497b51f8695a98245bfec9d7ea44d3f9924a539de735",
+            "@type": "Bundle",
+            "flow": "urn:sha256:376e276418be85db7b62cbbb050ff0434997e48bc6c6c244323e96444e1b9257",
+            "traceDigest": "sha256:cff2b15b646a53148008497b51f8695a98245bfec9d7ea44d3f9924a539de735",
+            "outputsDigest": "sha256:0aaef8f05aafd86794882167a13c6b6b058c757514dbf823b2d18bbd55be8cd2",
+            "@graph": [
+              {
+                "@id": "urn:sha256:376e276418be85db7b62cbbb050ff0434997e48bc6c6c244323e96444e1b9257",
+                "@type": "Plan",
+                "flowId": "prov-plain",
+                "flowVersion": 1,
+                "documentDigest": "sha256:376e276418be85db7b62cbbb050ff0434997e48bc6c6c244323e96444e1b9257"
+              },
+              {
+                "@id": "urn:runrail:trace:cff2b15b646a53148008497b51f8695a98245bfec9d7ea44d3f9924a539de735/event/0",
+                "@type": "Activity",
+                "nodeId": "fetch",
+                "kind": "mock.const",
+                "path": [
+                  0
+                ],
+                "outcome": "Produced",
+                "eventDigest": "sha256:166c3ab2fb6989507f3a029c55e03b86d5d7ab533a47a29f6f865bd9b2a04b83",
+                "qualifiedAssociation": {
+                  "@id": "urn:runrail:trace:cff2b15b646a53148008497b51f8695a98245bfec9d7ea44d3f9924a539de735/event/0/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:376e276418be85db7b62cbbb050ff0434997e48bc6c6c244323e96444e1b9257"
+                }
+              },
+              {
+                "@id": "urn:runrail:trace:cff2b15b646a53148008497b51f8695a98245bfec9d7ea44d3f9924a539de735/event/0/output",
+                "@type": [
+                  "Entity"
+                ],
+                "wasGeneratedBy": "urn:runrail:trace:cff2b15b646a53148008497b51f8695a98245bfec9d7ea44d3f9924a539de735/event/0",
+                "digest": "sha256:da8e553efa300c13015c2bce110310f0656041e0cc6bf9624676b3015a4f4957",
+                "specializationOf": "urn:sha256:da8e553efa300c13015c2bce110310f0656041e0cc6bf9624676b3015a4f4957"
+              },
+              {
+                "@id": "urn:runrail:trace:cff2b15b646a53148008497b51f8695a98245bfec9d7ea44d3f9924a539de735/event/1",
+                "@type": "Activity",
+                "nodeId": "check",
+                "kind": "expr",
+                "path": [
+                  1
+                ],
+                "outcome": "Produced",
+                "wasInformedBy": "urn:runrail:trace:cff2b15b646a53148008497b51f8695a98245bfec9d7ea44d3f9924a539de735/event/0",
+                "eventDigest": "sha256:261f86a273b3135c93e8aed723e34254f6ded52ffc858d8d34dba102c4f41e3e",
+                "qualifiedAssociation": {
+                  "@id": "urn:runrail:trace:cff2b15b646a53148008497b51f8695a98245bfec9d7ea44d3f9924a539de735/event/1/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:376e276418be85db7b62cbbb050ff0434997e48bc6c6c244323e96444e1b9257"
+                }
+              },
+              {
+                "@id": "urn:runrail:trace:cff2b15b646a53148008497b51f8695a98245bfec9d7ea44d3f9924a539de735/event/1/output",
+                "@type": [
+                  "Entity"
+                ],
+                "wasGeneratedBy": "urn:runrail:trace:cff2b15b646a53148008497b51f8695a98245bfec9d7ea44d3f9924a539de735/event/1",
+                "digest": "sha256:b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+                "specializationOf": "urn:sha256:b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+              }
+            ]
+          },
+          "jcsDigest": "sha256:0a3aa6e5154b2076b50d36f28ac25b598c0d3708d80d5245d567336b4fbd69b8"
+        }
+      },
+      {
+        "id": "64b-prov-await-resumed-by-subject",
+        "description": "ADR-0016: A resumed await carries the authenticated approver as prov:Agent (prov:wasAssociatedWith plus a qualified association with channel, policyVersion and decisionId). The trace records only subject type and id, so subject.properties (here an onBehalfOf) never reach the projection and no prov:actedOnBehalfOf is emitted.",
+        "trace": {
+          "flowId": "prov-approval",
+          "version": 1,
+          "documentDigest": "sha256:0d24533b322b54f36943d69da3e622b584a75b5d0f5aa4309ae75eb1096f13aa",
+          "outputsDigest": "sha256:3d411caed348c2a4f92c89b8facb43a36f0bcd0d2dab723a92043388b515fec5",
+          "findings": [],
+          "shortfalls": [],
+          "accounting": {
+            "entered": 2,
+            "left": 2,
+            "dropped": 0,
+            "balanced": true,
+            "reasons": {}
+          },
+          "locks": {},
+          "events": [
+            {
+              "path": [
+                0
+              ],
+              "nodeId": "ask",
+              "kind": "await",
+              "suspensionId": "susp-64b-1",
+              "approver": {
+                "subject": {
+                  "type": "user",
+                  "id": "alice@viaalink"
+                },
+                "channel": "approval",
+                "policyVersion": "cedar-v1",
+                "decisionId": "dec-64b"
+              },
+              "outcome": {
+                "kind": "Produced",
+                "value": {
+                  "approved": true,
+                  "note": "go ahead"
+                },
+                "digest": "sha256:a717e5bd084dea4040afbc44619a71bef1614afc6df762079b6ac00149bf8652"
+              },
+              "eventDigest": "sha256:8e7a8465da2f58f98076f52c34ffc6bc2ea7aeabc91386f27fe0966e5fd94516"
+            },
+            {
+              "path": [
+                1
+              ],
+              "nodeId": "restart",
+              "kind": "service.restart",
+              "outcome": {
+                "kind": "Produced",
+                "value": {
+                  "restarted": true,
+                  "service": "api",
+                  "approved": true
+                },
+                "digest": "sha256:6a67bbda6137d21aee3054f60db067dd2b673c14ac67de7a174eb07b3b78b18c"
+              },
+              "eventDigest": "sha256:5a310b490736c744e4734151d961e9b1301db1f8fc3810830b765f71d5913667"
+            }
+          ],
+          "traceDigest": "sha256:027921faf6b11b8f7c6f279f174a05059aee0335a563a109a6eaeda16fed6968"
+        },
+        "expect": {
+          "mustNotContain": [
+            "onBehalfOf",
+            "board@viaalink",
+            "go ahead"
+          ],
+          "prov": {
+            "@id": "urn:runrail:trace:027921faf6b11b8f7c6f279f174a05059aee0335a563a109a6eaeda16fed6968",
+            "@type": "Bundle",
+            "flow": "urn:sha256:0d24533b322b54f36943d69da3e622b584a75b5d0f5aa4309ae75eb1096f13aa",
+            "traceDigest": "sha256:027921faf6b11b8f7c6f279f174a05059aee0335a563a109a6eaeda16fed6968",
+            "outputsDigest": "sha256:3d411caed348c2a4f92c89b8facb43a36f0bcd0d2dab723a92043388b515fec5",
+            "@graph": [
+              {
+                "@id": "urn:sha256:0d24533b322b54f36943d69da3e622b584a75b5d0f5aa4309ae75eb1096f13aa",
+                "@type": "Plan",
+                "flowId": "prov-approval",
+                "flowVersion": 1,
+                "documentDigest": "sha256:0d24533b322b54f36943d69da3e622b584a75b5d0f5aa4309ae75eb1096f13aa"
+              },
+              {
+                "@id": "urn:runrail:subject:user:alice%40viaalink",
+                "@type": "Agent",
+                "subjectType": "user",
+                "subjectId": "alice@viaalink"
+              },
+              {
+                "@id": "urn:runrail:trace:027921faf6b11b8f7c6f279f174a05059aee0335a563a109a6eaeda16fed6968/event/0",
+                "@type": "Activity",
+                "nodeId": "ask",
+                "kind": "await",
+                "path": [
+                  0
+                ],
+                "outcome": "Produced",
+                "eventDigest": "sha256:8e7a8465da2f58f98076f52c34ffc6bc2ea7aeabc91386f27fe0966e5fd94516",
+                "suspensionId": "susp-64b-1",
+                "wasAssociatedWith": "urn:runrail:subject:user:alice%40viaalink",
+                "qualifiedAssociation": {
+                  "@id": "urn:runrail:trace:027921faf6b11b8f7c6f279f174a05059aee0335a563a109a6eaeda16fed6968/event/0/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:0d24533b322b54f36943d69da3e622b584a75b5d0f5aa4309ae75eb1096f13aa",
+                  "agent": "urn:runrail:subject:user:alice%40viaalink",
+                  "channel": "approval",
+                  "policyVersion": "cedar-v1",
+                  "decisionId": "dec-64b"
+                }
+              },
+              {
+                "@id": "urn:runrail:trace:027921faf6b11b8f7c6f279f174a05059aee0335a563a109a6eaeda16fed6968/event/0/output",
+                "@type": [
+                  "Entity"
+                ],
+                "wasGeneratedBy": "urn:runrail:trace:027921faf6b11b8f7c6f279f174a05059aee0335a563a109a6eaeda16fed6968/event/0",
+                "digest": "sha256:a717e5bd084dea4040afbc44619a71bef1614afc6df762079b6ac00149bf8652",
+                "specializationOf": "urn:sha256:a717e5bd084dea4040afbc44619a71bef1614afc6df762079b6ac00149bf8652"
+              },
+              {
+                "@id": "urn:runrail:trace:027921faf6b11b8f7c6f279f174a05059aee0335a563a109a6eaeda16fed6968/event/1",
+                "@type": "Activity",
+                "nodeId": "restart",
+                "kind": "service.restart",
+                "path": [
+                  1
+                ],
+                "outcome": "Produced",
+                "wasInformedBy": "urn:runrail:trace:027921faf6b11b8f7c6f279f174a05059aee0335a563a109a6eaeda16fed6968/event/0",
+                "eventDigest": "sha256:5a310b490736c744e4734151d961e9b1301db1f8fc3810830b765f71d5913667",
+                "qualifiedAssociation": {
+                  "@id": "urn:runrail:trace:027921faf6b11b8f7c6f279f174a05059aee0335a563a109a6eaeda16fed6968/event/1/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:0d24533b322b54f36943d69da3e622b584a75b5d0f5aa4309ae75eb1096f13aa"
+                }
+              },
+              {
+                "@id": "urn:runrail:trace:027921faf6b11b8f7c6f279f174a05059aee0335a563a109a6eaeda16fed6968/event/1/output",
+                "@type": [
+                  "Entity"
+                ],
+                "wasGeneratedBy": "urn:runrail:trace:027921faf6b11b8f7c6f279f174a05059aee0335a563a109a6eaeda16fed6968/event/1",
+                "digest": "sha256:6a67bbda6137d21aee3054f60db067dd2b673c14ac67de7a174eb07b3b78b18c",
+                "specializationOf": "urn:sha256:6a67bbda6137d21aee3054f60db067dd2b673c14ac67de7a174eb07b3b78b18c"
+              }
+            ]
+          },
+          "jcsDigest": "sha256:2eed8bd2198937796e17331c4938314494f90c7ff04f8e3352ddd093f5f10356"
+        }
+      },
+      {
+        "id": "64c-prov-redacted-secret",
+        "description": "ADR-0016: Events whose value was redacted project with tainted: true and a digest-identified entity. Neither the secret nor the redaction marker appears.",
+        "trace": {
+          "flowId": "prov-secret",
+          "version": 1,
+          "documentDigest": "sha256:34658908a6e38ddfea06366caa5a8c7bb8c42d85aab6f73507a15d353e242d0a",
+          "outputsDigest": "sha256:47a9919c3ace5f9118d30aa3402e0407b0ed974fc06a2da494880bc7ae4ffeb8",
+          "findings": [],
+          "shortfalls": [],
+          "accounting": {
+            "entered": 2,
+            "left": 2,
+            "dropped": 0,
+            "balanced": true,
+            "reasons": {}
+          },
+          "locks": {},
+          "events": [
+            {
+              "path": [
+                0
+              ],
+              "nodeId": "tok",
+              "kind": "param",
+              "outcome": {
+                "kind": "Produced",
+                "value": "[REDACTED:Secret]",
+                "digest": "sha256:d6947490ede9004bbd8746b36406f3cb0c986518466f5bd7ce2b5d134ac85d2d"
+              },
+              "tainted": true,
+              "eventDigest": "sha256:e91dc86a5c3cb8d3b2da1063caa252535c839bbfe29cff309643abcc32a1d444"
+            },
+            {
+              "path": [
+                1
+              ],
+              "nodeId": "auth_header",
+              "kind": "expr",
+              "outcome": {
+                "kind": "Produced",
+                "value": "Bearer [REDACTED:Secret]",
+                "digest": "sha256:f85b4ad6f3ce262170e6011e95036f590d06acbf09fc9ca62717ec9655401350"
+              },
+              "tainted": true,
+              "eventDigest": "sha256:43c05f42859c6df9def361452715274fd9e16d0fec82849e9b65861d18fce0ef"
+            }
+          ],
+          "traceDigest": "sha256:144244275f17944ad34d5be9e3c23460ab9233bef2251b0984809612e4926bbe"
+        },
+        "expect": {
+          "mustNotContain": [
+            "tok_prov_8a7f9c2e1b4d6e0f3a5c7b9d",
+            "[REDACTED:Secret]",
+            "Bearer"
+          ],
+          "prov": {
+            "@id": "urn:runrail:trace:144244275f17944ad34d5be9e3c23460ab9233bef2251b0984809612e4926bbe",
+            "@type": "Bundle",
+            "flow": "urn:sha256:34658908a6e38ddfea06366caa5a8c7bb8c42d85aab6f73507a15d353e242d0a",
+            "traceDigest": "sha256:144244275f17944ad34d5be9e3c23460ab9233bef2251b0984809612e4926bbe",
+            "outputsDigest": "sha256:47a9919c3ace5f9118d30aa3402e0407b0ed974fc06a2da494880bc7ae4ffeb8",
+            "@graph": [
+              {
+                "@id": "urn:sha256:34658908a6e38ddfea06366caa5a8c7bb8c42d85aab6f73507a15d353e242d0a",
+                "@type": "Plan",
+                "flowId": "prov-secret",
+                "flowVersion": 1,
+                "documentDigest": "sha256:34658908a6e38ddfea06366caa5a8c7bb8c42d85aab6f73507a15d353e242d0a"
+              },
+              {
+                "@id": "urn:runrail:trace:144244275f17944ad34d5be9e3c23460ab9233bef2251b0984809612e4926bbe/event/0",
+                "@type": "Activity",
+                "nodeId": "tok",
+                "kind": "param",
+                "path": [
+                  0
+                ],
+                "outcome": "Produced",
+                "eventDigest": "sha256:e91dc86a5c3cb8d3b2da1063caa252535c839bbfe29cff309643abcc32a1d444",
+                "tainted": true,
+                "qualifiedAssociation": {
+                  "@id": "urn:runrail:trace:144244275f17944ad34d5be9e3c23460ab9233bef2251b0984809612e4926bbe/event/0/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:34658908a6e38ddfea06366caa5a8c7bb8c42d85aab6f73507a15d353e242d0a"
+                }
+              },
+              {
+                "@id": "urn:runrail:trace:144244275f17944ad34d5be9e3c23460ab9233bef2251b0984809612e4926bbe/event/0/output",
+                "@type": [
+                  "Entity"
+                ],
+                "wasGeneratedBy": "urn:runrail:trace:144244275f17944ad34d5be9e3c23460ab9233bef2251b0984809612e4926bbe/event/0",
+                "digest": "sha256:d6947490ede9004bbd8746b36406f3cb0c986518466f5bd7ce2b5d134ac85d2d",
+                "specializationOf": "urn:sha256:d6947490ede9004bbd8746b36406f3cb0c986518466f5bd7ce2b5d134ac85d2d"
+              },
+              {
+                "@id": "urn:runrail:trace:144244275f17944ad34d5be9e3c23460ab9233bef2251b0984809612e4926bbe/event/1",
+                "@type": "Activity",
+                "nodeId": "auth_header",
+                "kind": "expr",
+                "path": [
+                  1
+                ],
+                "outcome": "Produced",
+                "wasInformedBy": "urn:runrail:trace:144244275f17944ad34d5be9e3c23460ab9233bef2251b0984809612e4926bbe/event/0",
+                "eventDigest": "sha256:43c05f42859c6df9def361452715274fd9e16d0fec82849e9b65861d18fce0ef",
+                "tainted": true,
+                "qualifiedAssociation": {
+                  "@id": "urn:runrail:trace:144244275f17944ad34d5be9e3c23460ab9233bef2251b0984809612e4926bbe/event/1/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:34658908a6e38ddfea06366caa5a8c7bb8c42d85aab6f73507a15d353e242d0a"
+                }
+              },
+              {
+                "@id": "urn:runrail:trace:144244275f17944ad34d5be9e3c23460ab9233bef2251b0984809612e4926bbe/event/1/output",
+                "@type": [
+                  "Entity"
+                ],
+                "wasGeneratedBy": "urn:runrail:trace:144244275f17944ad34d5be9e3c23460ab9233bef2251b0984809612e4926bbe/event/1",
+                "digest": "sha256:f85b4ad6f3ce262170e6011e95036f590d06acbf09fc9ca62717ec9655401350",
+                "specializationOf": "urn:sha256:f85b4ad6f3ce262170e6011e95036f590d06acbf09fc9ca62717ec9655401350"
+              }
+            ]
+          },
+          "jcsDigest": "sha256:45e81505873b676dcd3a798a6251c2e9c409762892a1864c855ea90fda5d82b9"
+        }
+      },
+      {
+        "id": "64d-prov-failed-run",
+        "description": "ADR-0016: A run that settles as Failed still has a trace. A Failed event projects failureCode and a Skipped event projects skipReason; neither has an output entity, and the failure message is not copied.",
+        "trace": {
+          "flowId": "prov-failed",
+          "version": 1,
+          "documentDigest": "sha256:83ac738d195f23b83f5f23e4e2ed9fa2b625ffe8868fc1f660b4c71c0565442c",
+          "outputsDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "findings": [],
+          "shortfalls": [],
+          "accounting": {
+            "entered": 3,
+            "left": 1,
+            "dropped": 2,
+            "balanced": true,
+            "reasons": {
+              "Skipped:PredicateFalse": 1,
+              "Failed:host_error": 1
+            }
+          },
+          "locks": {},
+          "events": [
+            {
+              "path": [
+                0
+              ],
+              "nodeId": "probe",
+              "kind": "probe.http",
+              "outcome": {
+                "kind": "Produced",
+                "value": {
+                  "status": 503,
+                  "url": "https://example.invalid/health"
+                },
+                "digest": "sha256:c5beac36751665dc2bcefbf4cd24d58df96eed9c1e1face8d686e9df12670a28"
+              },
+              "eventDigest": "sha256:fa9f9160db2ae124550b14e88110f53c37b61497846b49bf5550fec51b7beac4"
+            },
+            {
+              "path": [
+                1
+              ],
+              "nodeId": "maybe",
+              "kind": "expr",
+              "outcome": {
+                "kind": "Skipped",
+                "reason": "PredicateFalse"
+              },
+              "eventDigest": "sha256:7abe83141e0cbc03fc8b040220d8113708526df94b67b0cb0feeda2cd62840b2"
+            },
+            {
+              "path": [
+                2
+              ],
+              "nodeId": "boom",
+              "kind": "mock.fail",
+              "outcome": {
+                "kind": "Failed",
+                "code": "host_error",
+                "message": "disk full on /var"
+              },
+              "eventDigest": "sha256:ee64d8631def74aec16f953e22c128b07b18ab1be1cf6f67bbfb8527128bc691"
+            }
+          ],
+          "traceDigest": "sha256:fddb71f09a87bcee3eda49d6d3e784bdcdbd3bf701a79e4a6fa1716c16f0d311"
+        },
+        "expect": {
+          "mustNotContain": [
+            "disk full"
+          ],
+          "prov": {
+            "@id": "urn:runrail:trace:fddb71f09a87bcee3eda49d6d3e784bdcdbd3bf701a79e4a6fa1716c16f0d311",
+            "@type": "Bundle",
+            "flow": "urn:sha256:83ac738d195f23b83f5f23e4e2ed9fa2b625ffe8868fc1f660b4c71c0565442c",
+            "traceDigest": "sha256:fddb71f09a87bcee3eda49d6d3e784bdcdbd3bf701a79e4a6fa1716c16f0d311",
+            "outputsDigest": "sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+            "@graph": [
+              {
+                "@id": "urn:sha256:83ac738d195f23b83f5f23e4e2ed9fa2b625ffe8868fc1f660b4c71c0565442c",
+                "@type": "Plan",
+                "flowId": "prov-failed",
+                "flowVersion": 1,
+                "documentDigest": "sha256:83ac738d195f23b83f5f23e4e2ed9fa2b625ffe8868fc1f660b4c71c0565442c"
+              },
+              {
+                "@id": "urn:runrail:trace:fddb71f09a87bcee3eda49d6d3e784bdcdbd3bf701a79e4a6fa1716c16f0d311/event/0",
+                "@type": "Activity",
+                "nodeId": "probe",
+                "kind": "probe.http",
+                "path": [
+                  0
+                ],
+                "outcome": "Produced",
+                "eventDigest": "sha256:fa9f9160db2ae124550b14e88110f53c37b61497846b49bf5550fec51b7beac4",
+                "qualifiedAssociation": {
+                  "@id": "urn:runrail:trace:fddb71f09a87bcee3eda49d6d3e784bdcdbd3bf701a79e4a6fa1716c16f0d311/event/0/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:83ac738d195f23b83f5f23e4e2ed9fa2b625ffe8868fc1f660b4c71c0565442c"
+                }
+              },
+              {
+                "@id": "urn:runrail:trace:fddb71f09a87bcee3eda49d6d3e784bdcdbd3bf701a79e4a6fa1716c16f0d311/event/0/output",
+                "@type": [
+                  "Entity"
+                ],
+                "wasGeneratedBy": "urn:runrail:trace:fddb71f09a87bcee3eda49d6d3e784bdcdbd3bf701a79e4a6fa1716c16f0d311/event/0",
+                "digest": "sha256:c5beac36751665dc2bcefbf4cd24d58df96eed9c1e1face8d686e9df12670a28",
+                "specializationOf": "urn:sha256:c5beac36751665dc2bcefbf4cd24d58df96eed9c1e1face8d686e9df12670a28"
+              },
+              {
+                "@id": "urn:runrail:trace:fddb71f09a87bcee3eda49d6d3e784bdcdbd3bf701a79e4a6fa1716c16f0d311/event/1",
+                "@type": "Activity",
+                "nodeId": "maybe",
+                "kind": "expr",
+                "path": [
+                  1
+                ],
+                "outcome": "Skipped",
+                "wasInformedBy": "urn:runrail:trace:fddb71f09a87bcee3eda49d6d3e784bdcdbd3bf701a79e4a6fa1716c16f0d311/event/0",
+                "eventDigest": "sha256:7abe83141e0cbc03fc8b040220d8113708526df94b67b0cb0feeda2cd62840b2",
+                "skipReason": "PredicateFalse",
+                "qualifiedAssociation": {
+                  "@id": "urn:runrail:trace:fddb71f09a87bcee3eda49d6d3e784bdcdbd3bf701a79e4a6fa1716c16f0d311/event/1/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:83ac738d195f23b83f5f23e4e2ed9fa2b625ffe8868fc1f660b4c71c0565442c"
+                }
+              },
+              {
+                "@id": "urn:runrail:trace:fddb71f09a87bcee3eda49d6d3e784bdcdbd3bf701a79e4a6fa1716c16f0d311/event/2",
+                "@type": "Activity",
+                "nodeId": "boom",
+                "kind": "mock.fail",
+                "path": [
+                  2
+                ],
+                "outcome": "Failed",
+                "wasInformedBy": "urn:runrail:trace:fddb71f09a87bcee3eda49d6d3e784bdcdbd3bf701a79e4a6fa1716c16f0d311/event/1",
+                "eventDigest": "sha256:ee64d8631def74aec16f953e22c128b07b18ab1be1cf6f67bbfb8527128bc691",
+                "failureCode": "host_error",
+                "qualifiedAssociation": {
+                  "@id": "urn:runrail:trace:fddb71f09a87bcee3eda49d6d3e784bdcdbd3bf701a79e4a6fa1716c16f0d311/event/2/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:83ac738d195f23b83f5f23e4e2ed9fa2b625ffe8868fc1f660b4c71c0565442c"
+                }
+              }
+            ]
+          },
+          "jcsDigest": "sha256:84b9e502177983b33ca9a438e7b2c345995490630ae1f993c3c7adef65e48043"
+        }
+      },
+      {
+        "id": "64e-prov-annotated-flow-base-and-signature",
+        "description": "ADR-0016 + ADR-0017: With the flow supplied, role becomes prov:hadRole, issues become rdf:type of the output entity (sorted), fulfils and context become Runrail terms on the activity. Also covers options.base, a host signature, extras.authz, executor identity, placement, and percent-encoding of a subject id.",
+        "flow": {
+          "id": "prov-annotated",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "await",
+              "id": "consent",
+              "schemaId": "Approval@1",
+              "awaiting": "approval",
+              "semantics": {
+                "role": "http://www.w3.org/ns/odrl/2/consentingParty"
+              }
+            },
+            {
+              "type": "host",
+              "id": "decide",
+              "kind": "mock.t2_action",
+              "semantics": {
+                "issues": [
+                  "http://www.w3.org/ns/odrl/2/Policy",
+                  "http://www.w3.org/ns/odrl/2/Agreement"
+                ],
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/obtainConsent"
+                ],
+                "context": "https://example.org/policies/publication-2026"
+              }
+            },
+            {
+              "type": "host",
+              "id": "notify",
+              "kind": "mock.t1_versioned",
+              "needs": [
+                "llm.gpu"
+              ],
+              "semantics": {
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/inform"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "consent",
+              "to": "decide",
+              "toPort": "approval"
+            },
+            {
+              "from": "decide",
+              "to": "notify",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "notify"
+          ]
+        },
+        "base": "https://audit.example.org/runs/2026-12-13-0001",
+        "trace": {
+          "flowId": "prov-annotated",
+          "version": 1,
+          "documentDigest": "sha256:af948ef87226e718d549a18d9ecbfb456b6517f3b125352c3d4887f138d6306b",
+          "outputsDigest": "sha256:f151f141a084170718d5b61ef2018c55c91c2b64eb3c684ecf653eb372eae9e2",
+          "findings": [],
+          "shortfalls": [],
+          "accounting": {
+            "entered": 3,
+            "left": 3,
+            "dropped": 0,
+            "balanced": true,
+            "reasons": {}
+          },
+          "locks": {},
+          "events": [
+            {
+              "path": [
+                0
+              ],
+              "nodeId": "consent",
+              "kind": "await",
+              "suspensionId": "susp-64e-1",
+              "approver": {
+                "subject": {
+                  "type": "user",
+                  "id": "Bea Verhoeven <bea@example.org>"
+                },
+                "channel": "approval",
+                "policyVersion": "consent-policy-3",
+                "decisionId": "dec-64e-resume"
+              },
+              "outcome": {
+                "kind": "Produced",
+                "value": {
+                  "approved": true
+                },
+                "digest": "sha256:20ec2f38fc96bc7d416a9af537493ae0bae26c5ad4c5a0f2d94f56f9c3e04958"
+              },
+              "eventDigest": "sha256:db6071613f42d792c4cd87d74f6f5c7d5a1f61362b732518fbe85327ae3ec7f4"
+            },
+            {
+              "path": [
+                1
+              ],
+              "nodeId": "decide",
+              "kind": "mock.t2_action",
+              "placement": {
+                "device": "local-host",
+                "rung": "local"
+              },
+              "extras": {
+                "authz": {
+                  "policyVersion": "call-policy-7",
+                  "decisionId": "dec-64e-call"
+                }
+              },
+              "outcome": {
+                "kind": "Produced",
+                "value": {
+                  "executed": true,
+                  "approvedBy": "owner"
+                },
+                "digest": "sha256:9b2412a11624e360e7606faf69373ad4e04a0337a41df009d0358c09b3128d20"
+              },
+              "eventDigest": "sha256:a78509620f190b7b8a406eb46943735a7c78f5d904a015d522f76b88327b1209"
+            },
+            {
+              "path": [
+                2
+              ],
+              "nodeId": "notify",
+              "kind": "mock.t1_versioned",
+              "placement": {
+                "device": "gpu-node-1",
+                "rung": "nats-mesh"
+              },
+              "extras": {
+                "authz": {
+                  "policyVersion": "call-policy-7",
+                  "decisionId": "dec-64e-call"
+                }
+              },
+              "executor": {
+                "version": "2.3.1",
+                "model": "qwen2.5-7b-instruct"
+              },
+              "outcome": {
+                "kind": "Produced",
+                "value": {
+                  "ok": true
+                },
+                "digest": "sha256:4062edaf750fb8074e7e83e0c9028c94e32468a8b6f1614774328ef045150f93"
+              },
+              "eventDigest": "sha256:ec9f185bce5d7c6e4015c01e79f473beac1af5b97511e0d27757258fa4c86d83"
+            }
+          ],
+          "traceDigest": "sha256:65043b95e296d2bd4f424d8f2fed40de4b49d7a192de7d2a0f710ee7b6c24755",
+          "signature": {
+            "alg": "ed25519",
+            "keyId": "audit-key-1",
+            "value": "c2lnbmF0dXJlLWZpeHR1cmU"
+          }
+        },
+        "expect": {
+          "prov": {
+            "@id": "https://audit.example.org/runs/2026-12-13-0001",
+            "@type": "Bundle",
+            "flow": "urn:sha256:af948ef87226e718d549a18d9ecbfb456b6517f3b125352c3d4887f138d6306b",
+            "traceDigest": "sha256:65043b95e296d2bd4f424d8f2fed40de4b49d7a192de7d2a0f710ee7b6c24755",
+            "outputsDigest": "sha256:f151f141a084170718d5b61ef2018c55c91c2b64eb3c684ecf653eb372eae9e2",
+            "signatureAlg": "ed25519",
+            "signatureKeyId": "audit-key-1",
+            "signatureValue": "c2lnbmF0dXJlLWZpeHR1cmU",
+            "@graph": [
+              {
+                "@id": "urn:sha256:af948ef87226e718d549a18d9ecbfb456b6517f3b125352c3d4887f138d6306b",
+                "@type": "Plan",
+                "flowId": "prov-annotated",
+                "flowVersion": 1,
+                "documentDigest": "sha256:af948ef87226e718d549a18d9ecbfb456b6517f3b125352c3d4887f138d6306b"
+              },
+              {
+                "@id": "urn:runrail:subject:user:Bea%20Verhoeven%20%3Cbea%40example.org%3E",
+                "@type": "Agent",
+                "subjectType": "user",
+                "subjectId": "Bea Verhoeven <bea@example.org>"
+              },
+              {
+                "@id": "https://audit.example.org/runs/2026-12-13-0001/event/0",
+                "@type": "Activity",
+                "nodeId": "consent",
+                "kind": "await",
+                "path": [
+                  0
+                ],
+                "outcome": "Produced",
+                "eventDigest": "sha256:db6071613f42d792c4cd87d74f6f5c7d5a1f61362b732518fbe85327ae3ec7f4",
+                "suspensionId": "susp-64e-1",
+                "wasAssociatedWith": "urn:runrail:subject:user:Bea%20Verhoeven%20%3Cbea%40example.org%3E",
+                "qualifiedAssociation": {
+                  "@id": "https://audit.example.org/runs/2026-12-13-0001/event/0/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:af948ef87226e718d549a18d9ecbfb456b6517f3b125352c3d4887f138d6306b",
+                  "agent": "urn:runrail:subject:user:Bea%20Verhoeven%20%3Cbea%40example.org%3E",
+                  "channel": "approval",
+                  "policyVersion": "consent-policy-3",
+                  "decisionId": "dec-64e-resume",
+                  "hadRole": "http://www.w3.org/ns/odrl/2/consentingParty"
+                }
+              },
+              {
+                "@id": "https://audit.example.org/runs/2026-12-13-0001/event/0/output",
+                "@type": [
+                  "Entity"
+                ],
+                "wasGeneratedBy": "https://audit.example.org/runs/2026-12-13-0001/event/0",
+                "digest": "sha256:20ec2f38fc96bc7d416a9af537493ae0bae26c5ad4c5a0f2d94f56f9c3e04958",
+                "specializationOf": "urn:sha256:20ec2f38fc96bc7d416a9af537493ae0bae26c5ad4c5a0f2d94f56f9c3e04958"
+              },
+              {
+                "@id": "https://audit.example.org/runs/2026-12-13-0001/event/1",
+                "@type": "Activity",
+                "nodeId": "decide",
+                "kind": "mock.t2_action",
+                "path": [
+                  1
+                ],
+                "outcome": "Produced",
+                "wasInformedBy": "https://audit.example.org/runs/2026-12-13-0001/event/0",
+                "eventDigest": "sha256:a78509620f190b7b8a406eb46943735a7c78f5d904a015d522f76b88327b1209",
+                "placementDevice": "local-host",
+                "placementRung": "local",
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/obtainConsent"
+                ],
+                "semanticsContext": "https://example.org/policies/publication-2026",
+                "qualifiedAssociation": {
+                  "@id": "https://audit.example.org/runs/2026-12-13-0001/event/1/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:af948ef87226e718d549a18d9ecbfb456b6517f3b125352c3d4887f138d6306b",
+                  "policyVersion": "call-policy-7",
+                  "decisionId": "dec-64e-call"
+                }
+              },
+              {
+                "@id": "https://audit.example.org/runs/2026-12-13-0001/event/1/output",
+                "@type": [
+                  "Entity",
+                  "http://www.w3.org/ns/odrl/2/Agreement",
+                  "http://www.w3.org/ns/odrl/2/Policy"
+                ],
+                "wasGeneratedBy": "https://audit.example.org/runs/2026-12-13-0001/event/1",
+                "digest": "sha256:9b2412a11624e360e7606faf69373ad4e04a0337a41df009d0358c09b3128d20",
+                "specializationOf": "urn:sha256:9b2412a11624e360e7606faf69373ad4e04a0337a41df009d0358c09b3128d20"
+              },
+              {
+                "@id": "https://audit.example.org/runs/2026-12-13-0001/event/2",
+                "@type": "Activity",
+                "nodeId": "notify",
+                "kind": "mock.t1_versioned",
+                "path": [
+                  2
+                ],
+                "outcome": "Produced",
+                "wasInformedBy": "https://audit.example.org/runs/2026-12-13-0001/event/1",
+                "eventDigest": "sha256:ec9f185bce5d7c6e4015c01e79f473beac1af5b97511e0d27757258fa4c86d83",
+                "placementDevice": "gpu-node-1",
+                "placementRung": "nats-mesh",
+                "executorVersion": "2.3.1",
+                "executorModel": "qwen2.5-7b-instruct",
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/inform"
+                ],
+                "qualifiedAssociation": {
+                  "@id": "https://audit.example.org/runs/2026-12-13-0001/event/2/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:af948ef87226e718d549a18d9ecbfb456b6517f3b125352c3d4887f138d6306b",
+                  "policyVersion": "call-policy-7",
+                  "decisionId": "dec-64e-call"
+                }
+              },
+              {
+                "@id": "https://audit.example.org/runs/2026-12-13-0001/event/2/output",
+                "@type": [
+                  "Entity"
+                ],
+                "wasGeneratedBy": "https://audit.example.org/runs/2026-12-13-0001/event/2",
+                "digest": "sha256:4062edaf750fb8074e7e83e0c9028c94e32468a8b6f1614774328ef045150f93",
+                "specializationOf": "urn:sha256:4062edaf750fb8074e7e83e0c9028c94e32468a8b6f1614774328ef045150f93"
+              }
+            ]
+          },
+          "jcsDigest": "sha256:f44f1eb7914752ced4c9b0b90fb38ae9e5c058657ba1c2ebf51972a2ac8b0467"
+        }
+      },
+      {
+        "id": "64f-prov-annotation-inside-foreach-body",
+        "description": "ADR-0017: An event inside a forEach body resolves its node through the enclosing node's own event, so a body step's semantics.fulfils is projected once per item.",
+        "flow": {
+          "id": "prov-nested",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "recipients",
+              "schemaId": "Recipients@1",
+              "expr": [
+                "a",
+                "b"
+              ]
+            },
+            {
+              "type": "forEach",
+              "id": "each",
+              "body": {
+                "nodes": [
+                  {
+                    "type": "host",
+                    "id": "tell",
+                    "kind": "notify.log",
+                    "semantics": {
+                      "fulfils": [
+                        "http://www.w3.org/ns/odrl/2/inform"
+                      ]
+                    }
+                  }
+                ],
+                "edges": [],
+                "targets": [
+                  "tell"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "recipients",
+              "to": "each",
+              "toPort": "items"
+            }
+          ],
+          "targets": [
+            "each"
+          ]
+        },
+        "trace": {
+          "flowId": "prov-nested",
+          "version": 1,
+          "documentDigest": "sha256:205ed294620715111ae8ff2eec11b7b4d674bbca5c271200bcf803167b0778a8",
+          "outputsDigest": "sha256:54579c704f28f042adb71ab692fc047bbc6bdd9400d0c8e2f5bddd244bf3adac",
+          "findings": [],
+          "shortfalls": [],
+          "accounting": {
+            "entered": 2,
+            "left": 2,
+            "dropped": 0,
+            "balanced": true,
+            "reasons": {}
+          },
+          "locks": {},
+          "events": [
+            {
+              "path": [
+                0
+              ],
+              "nodeId": "recipients",
+              "kind": "expr",
+              "outcome": {
+                "kind": "Produced",
+                "value": [
+                  "a",
+                  "b"
+                ],
+                "digest": "sha256:0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13"
+              },
+              "eventDigest": "sha256:e35dbba300f18e6a0ff96afe7d4f32528c96d7d0856aadd411ee65a75b515d87"
+            },
+            {
+              "path": [
+                1
+              ],
+              "nodeId": "each",
+              "kind": "forEach",
+              "outcome": {
+                "kind": "Produced",
+                "value": [
+                  {
+                    "logged": true,
+                    "approval": null
+                  },
+                  {
+                    "logged": true,
+                    "approval": null
+                  }
+                ],
+                "digest": "sha256:0354a1524d6f96eb905445f217845ef8954579f9823a285a6549e6cd70eef7b6"
+              },
+              "eventDigest": "sha256:8ca59121b680a96e94ee435798adadb99f37ca14a5a667087d231b95cf227727"
+            },
+            {
+              "path": [
+                1,
+                0,
+                0
+              ],
+              "nodeId": "tell",
+              "kind": "notify.log",
+              "outcome": {
+                "kind": "Produced",
+                "value": {
+                  "logged": true,
+                  "approval": null
+                },
+                "digest": "sha256:249cabe766802a870c2c9b1f1377d96f873715f678cb96d1bd9554b616dd4e53"
+              },
+              "eventDigest": "sha256:6243ff33e5b9173fe2d607d77a2b6bec162e7978751511e53e012c1399a7a956"
+            },
+            {
+              "path": [
+                1,
+                1,
+                0
+              ],
+              "nodeId": "tell",
+              "kind": "notify.log",
+              "outcome": {
+                "kind": "Produced",
+                "value": {
+                  "logged": true,
+                  "approval": null
+                },
+                "digest": "sha256:249cabe766802a870c2c9b1f1377d96f873715f678cb96d1bd9554b616dd4e53"
+              },
+              "eventDigest": "sha256:32b30ea202f4761175b0c2f5621ea47a9a0a649f63bb846f879fa3476653b2f7"
+            }
+          ],
+          "traceDigest": "sha256:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470"
+        },
+        "expect": {
+          "prov": {
+            "@id": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470",
+            "@type": "Bundle",
+            "flow": "urn:sha256:205ed294620715111ae8ff2eec11b7b4d674bbca5c271200bcf803167b0778a8",
+            "traceDigest": "sha256:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470",
+            "outputsDigest": "sha256:54579c704f28f042adb71ab692fc047bbc6bdd9400d0c8e2f5bddd244bf3adac",
+            "@graph": [
+              {
+                "@id": "urn:sha256:205ed294620715111ae8ff2eec11b7b4d674bbca5c271200bcf803167b0778a8",
+                "@type": "Plan",
+                "flowId": "prov-nested",
+                "flowVersion": 1,
+                "documentDigest": "sha256:205ed294620715111ae8ff2eec11b7b4d674bbca5c271200bcf803167b0778a8"
+              },
+              {
+                "@id": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/0",
+                "@type": "Activity",
+                "nodeId": "recipients",
+                "kind": "expr",
+                "path": [
+                  0
+                ],
+                "outcome": "Produced",
+                "eventDigest": "sha256:e35dbba300f18e6a0ff96afe7d4f32528c96d7d0856aadd411ee65a75b515d87",
+                "qualifiedAssociation": {
+                  "@id": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/0/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:205ed294620715111ae8ff2eec11b7b4d674bbca5c271200bcf803167b0778a8"
+                }
+              },
+              {
+                "@id": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/0/output",
+                "@type": [
+                  "Entity"
+                ],
+                "wasGeneratedBy": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/0",
+                "digest": "sha256:0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13",
+                "specializationOf": "urn:sha256:0473ef2dc0d324ab659d3580c1134e9d812035905c4781fdd6d529b0c6860e13"
+              },
+              {
+                "@id": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/1",
+                "@type": "Activity",
+                "nodeId": "each",
+                "kind": "forEach",
+                "path": [
+                  1
+                ],
+                "outcome": "Produced",
+                "wasInformedBy": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/0",
+                "eventDigest": "sha256:8ca59121b680a96e94ee435798adadb99f37ca14a5a667087d231b95cf227727",
+                "qualifiedAssociation": {
+                  "@id": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/1/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:205ed294620715111ae8ff2eec11b7b4d674bbca5c271200bcf803167b0778a8"
+                }
+              },
+              {
+                "@id": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/1/output",
+                "@type": [
+                  "Entity"
+                ],
+                "wasGeneratedBy": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/1",
+                "digest": "sha256:0354a1524d6f96eb905445f217845ef8954579f9823a285a6549e6cd70eef7b6",
+                "specializationOf": "urn:sha256:0354a1524d6f96eb905445f217845ef8954579f9823a285a6549e6cd70eef7b6"
+              },
+              {
+                "@id": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/2",
+                "@type": "Activity",
+                "nodeId": "tell",
+                "kind": "notify.log",
+                "path": [
+                  1,
+                  0,
+                  0
+                ],
+                "outcome": "Produced",
+                "wasInformedBy": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/1",
+                "eventDigest": "sha256:6243ff33e5b9173fe2d607d77a2b6bec162e7978751511e53e012c1399a7a956",
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/inform"
+                ],
+                "qualifiedAssociation": {
+                  "@id": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/2/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:205ed294620715111ae8ff2eec11b7b4d674bbca5c271200bcf803167b0778a8"
+                }
+              },
+              {
+                "@id": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/2/output",
+                "@type": [
+                  "Entity"
+                ],
+                "wasGeneratedBy": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/2",
+                "digest": "sha256:249cabe766802a870c2c9b1f1377d96f873715f678cb96d1bd9554b616dd4e53",
+                "specializationOf": "urn:sha256:249cabe766802a870c2c9b1f1377d96f873715f678cb96d1bd9554b616dd4e53"
+              },
+              {
+                "@id": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/3",
+                "@type": "Activity",
+                "nodeId": "tell",
+                "kind": "notify.log",
+                "path": [
+                  1,
+                  1,
+                  0
+                ],
+                "outcome": "Produced",
+                "wasInformedBy": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/2",
+                "eventDigest": "sha256:32b30ea202f4761175b0c2f5621ea47a9a0a649f63bb846f879fa3476653b2f7",
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/inform"
+                ],
+                "qualifiedAssociation": {
+                  "@id": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/3/association",
+                  "@type": "Association",
+                  "hadPlan": "urn:sha256:205ed294620715111ae8ff2eec11b7b4d674bbca5c271200bcf803167b0778a8"
+                }
+              },
+              {
+                "@id": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/3/output",
+                "@type": [
+                  "Entity"
+                ],
+                "wasGeneratedBy": "urn:runrail:trace:43c9a9c2b0db30ef8a8a9a51e50f1a623abe83c17d79d2d73602c4044eaa8470/event/3",
+                "digest": "sha256:249cabe766802a870c2c9b1f1377d96f873715f678cb96d1bd9554b616dd4e53",
+                "specializationOf": "urn:sha256:249cabe766802a870c2c9b1f1377d96f873715f678cb96d1bd9554b616dd4e53"
+              }
+            ]
+          },
+          "jcsDigest": "sha256:ac7a819c432767ab39e906a07a7c37ba90521d202e17290859607fddc7683009"
+        }
+      }
+    ],
+    "annotations": [
+      {
+        "id": "65a-semantics-absent-digest-unchanged",
+        "description": "ADR-0017: A flow without semantics keeps the documentDigest it had before ADR-0017 (same flow and digest as case 52a).",
+        "kind": "digestVector",
+        "flow": {
+          "id": "chain-vector",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "a",
+              "expr": 10
+            },
+            {
+              "type": "expr",
+              "id": "b",
+              "expr": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  5
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "b"
+          ]
+        },
+        "expect": {
+          "valid": true,
+          "documentDigest": "sha256:c8c40353c03ca2480c22a8092527764302364addfae6b093051b07a775e0c5c7"
+        }
+      },
+      {
+        "id": "65b-semantics-present-enters-node-preimage",
+        "description": "ADR-0017: semantics is a member of the canonical node document, so it enters own = JCS(node), shape(id) and documentDigest. Every intermediate is listed for verification with printf | sha256sum.",
+        "kind": "digestVector",
+        "flow": {
+          "id": "chain-vector",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "a",
+              "expr": 10
+            },
+            {
+              "type": "expr",
+              "id": "b",
+              "expr": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  5
+                ]
+              },
+              "semantics": {
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/inform"
+                ],
+                "role": "http://www.w3.org/ns/odrl/2/informingParty"
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "b"
+          ]
+        },
+        "expect": {
+          "valid": true,
+          "ownInput": "{\"expr\":{\"+\":[{\"var\":\"x\"},5]},\"id\":\"b\",\"semantics\":{\"fulfils\":[\"http://www.w3.org/ns/odrl/2/inform\"],\"role\":\"http://www.w3.org/ns/odrl/2/informingParty\"},\"type\":\"expr\"}",
+          "nodePreimage": "{\"expr\":{\"+\":[{\"var\":\"x\"},5]},\"id\":\"b\",\"semantics\":{\"fulfils\":[\"http://www.w3.org/ns/odrl/2/inform\"],\"role\":\"http://www.w3.org/ns/odrl/2/informingParty\"},\"type\":\"expr\"}|x<-sha256:d43b197c19c221c4d35789a2b82e700e694cbee81d76ffdcb9f04fa40276219d",
+          "nodeShape": "sha256:d74ae56873ee54336ab86b6155238653584361a80bd5f89c212e7806f28d2450",
+          "documentPreimage": "document|chain-vector|b=sha256:d74ae56873ee54336ab86b6155238653584361a80bd5f89c212e7806f28d2450|",
+          "documentDigest": "sha256:435c6e71eb5ef4600a9eb27ace1044d300d6a28034acda5199e61fd4ede36b53"
+        }
+      },
+      {
+        "id": "65c-semantics-added-changes-digest-not-behaviour",
+        "description": "ADR-0017: Adding semantics changes documentDigest and nothing else: both flows run to the same outputs and the same outputsDigest.",
+        "kind": "digestPair",
+        "flowA": {
+          "id": "chain-vector",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "a",
+              "expr": 10
+            },
+            {
+              "type": "expr",
+              "id": "b",
+              "expr": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  5
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "b"
+          ]
+        },
+        "flowB": {
+          "id": "chain-vector",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "a",
+              "expr": 10
+            },
+            {
+              "type": "expr",
+              "id": "b",
+              "expr": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  5
+                ]
+              },
+              "semantics": {
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/inform"
+                ],
+                "role": "http://www.w3.org/ns/odrl/2/informingParty"
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "b"
+          ]
+        },
+        "expect": {
+          "digestsEqual": false,
+          "outputsEqual": true
+        }
+      },
+      {
+        "id": "65d-semantics-value-change-changes-digest",
+        "description": "ADR-0017: Changing a claimed role changes documentDigest, so a stored suspension or pin made for the old claim no longer matches.",
+        "kind": "digestPair",
+        "flowA": {
+          "id": "chain-vector",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "a",
+              "expr": 10
+            },
+            {
+              "type": "expr",
+              "id": "b",
+              "expr": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  5
+                ]
+              },
+              "semantics": {
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/inform"
+                ],
+                "role": "http://www.w3.org/ns/odrl/2/informingParty"
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "b"
+          ]
+        },
+        "flowB": {
+          "id": "chain-vector",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "a",
+              "expr": 10
+            },
+            {
+              "type": "expr",
+              "id": "b",
+              "expr": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  5
+                ]
+              },
+              "semantics": {
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/inform"
+                ],
+                "role": "http://www.w3.org/ns/odrl/2/informedParty"
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "b"
+          ]
+        },
+        "expect": {
+          "digestsEqual": false,
+          "outputsEqual": true
+        }
+      },
+      {
+        "id": "65e-semantics-member-order-is-not-significant",
+        "description": "ADR-0017: JCS sorts object members, so the order in which the members of semantics are written does not change documentDigest.",
+        "kind": "digestPair",
+        "flowA": {
+          "id": "chain-vector",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "a",
+              "expr": 10
+            },
+            {
+              "type": "expr",
+              "id": "b",
+              "expr": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  5
+                ]
+              },
+              "semantics": {
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/inform"
+                ],
+                "role": "http://www.w3.org/ns/odrl/2/informingParty"
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "b"
+          ]
+        },
+        "flowB": {
+          "id": "chain-vector",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "a",
+              "expr": 10
+            },
+            {
+              "type": "expr",
+              "id": "b",
+              "expr": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  5
+                ]
+              },
+              "semantics": {
+                "role": "http://www.w3.org/ns/odrl/2/informingParty",
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/inform"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "b"
+          ]
+        },
+        "expect": {
+          "digestsEqual": true,
+          "outputsEqual": true
+        }
+      },
+      {
+        "id": "65f-semantics-on-unreachable-draft-node-excluded",
+        "description": "ADR-0017: semantics on an unreachable draft node is excluded from documentDigest like the rest of that node.",
+        "kind": "digestPair",
+        "flowA": {
+          "id": "chain-vector",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "a",
+              "expr": 10
+            },
+            {
+              "type": "expr",
+              "id": "b",
+              "expr": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  5
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "b"
+          ]
+        },
+        "flowB": {
+          "id": "chain-vector",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "a",
+              "expr": 10
+            },
+            {
+              "type": "expr",
+              "id": "b",
+              "expr": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  5
+                ]
+              }
+            },
+            {
+              "type": "expr",
+              "id": "draft",
+              "expr": 1,
+              "semantics": {
+                "issues": [
+                  "http://www.w3.org/ns/odrl/2/Offer"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "b"
+          ]
+        },
+        "expect": {
+          "digestsEqual": true
+        }
+      },
+      {
+        "id": "65g-semantics-relative-iri-rejected",
+        "description": "ADR-0017: A semantics value that is not an absolute IRI fails Phase 1 with invalid_semantics.",
+        "kind": "validity",
+        "flow": {
+          "id": "chain-vector",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "a",
+              "expr": 10
+            },
+            {
+              "type": "expr",
+              "id": "b",
+              "expr": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  5
+                ]
+              },
+              "semantics": {
+                "fulfils": [
+                  "inform"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "b"
+          ]
+        },
+        "expect": {
+          "valid": false,
+          "errorCode": "invalid_semantics"
+        }
+      },
+      {
+        "id": "65h-semantics-unknown-member-rejected",
+        "description": "ADR-0017: semantics is a closed shape; an unknown member fails Phase 1 with invalid_semantics.",
+        "kind": "validity",
+        "flow": {
+          "id": "chain-vector",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "a",
+              "expr": 10
+            },
+            {
+              "type": "expr",
+              "id": "b",
+              "expr": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  5
+                ]
+              },
+              "semantics": {
+                "role": "http://www.w3.org/ns/odrl/2/informingParty",
+                "purpose": "https://example.org/purpose/marketing"
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "b"
+          ]
+        },
+        "expect": {
+          "valid": false,
+          "errorCode": "invalid_semantics"
+        }
+      },
+      {
+        "id": "65i-semantics-empty-list-rejected",
+        "description": "ADR-0017: An empty fulfils or issues list, a duplicate entry, or an empty semantics object fails Phase 1 with invalid_semantics.",
+        "kind": "validity",
+        "flow": {
+          "id": "chain-vector",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "a",
+              "expr": 10
+            },
+            {
+              "type": "expr",
+              "id": "b",
+              "expr": {
+                "+": [
+                  {
+                    "var": "x"
+                  },
+                  5
+                ]
+              },
+              "semantics": {
+                "issues": []
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "a",
+              "to": "b",
+              "toPort": "x"
+            }
+          ],
+          "targets": [
+            "b"
+          ]
+        },
+        "expect": {
+          "valid": false,
+          "errorCode": "invalid_semantics"
+        }
+      },
+      {
+        "id": "65j-semantics-inside-foreach-body-validated",
+        "description": "ADR-0017: semantics inside a forEach body is validated the same way and the issue carries the node path.",
+        "kind": "validity",
+        "flow": {
+          "id": "sem-body",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "items",
+              "expr": [
+                1
+              ]
+            },
+            {
+              "type": "forEach",
+              "id": "each",
+              "body": {
+                "nodes": [
+                  {
+                    "type": "expr",
+                    "id": "p",
+                    "expr": 1,
+                    "semantics": {
+                      "role": "not an iri"
+                    }
+                  }
+                ],
+                "edges": [],
+                "targets": [
+                  "p"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "items",
+              "to": "each",
+              "toPort": "items"
+            }
+          ],
+          "targets": [
+            "each"
+          ]
+        },
+        "expect": {
+          "valid": false,
+          "errorCode": "invalid_semantics",
+          "path": [
+            "each",
+            "p"
+          ]
+        }
+      }
+    ],
+    "lint": [
+      {
+        "id": "66a-hint-await-without-role",
+        "description": "ADR-0017: A human await with no semantics.role gets hint_await_without_role.",
+        "flow": {
+          "id": "lint-restart",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "await",
+              "id": "ask",
+              "schemaId": "Approval@1",
+              "awaiting": "approval"
+            },
+            {
+              "type": "host",
+              "id": "restart",
+              "kind": "service.restart",
+              "semantics": {
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/obtainConsent"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "ask",
+              "to": "restart",
+              "toPort": "approval"
+            }
+          ],
+          "targets": [
+            "restart"
+          ]
+        },
+        "expect": {
+          "hints": [
+            {
+              "code": "hint_await_without_role",
+              "nodeId": "ask",
+              "hint": {
+                "action": "add_semantics",
+                "member": "role"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "66b-await-with-role-no-hint",
+        "description": "ADR-0017: The same flow with semantics.role on the await gets no hint.",
+        "flow": {
+          "id": "lint-restart",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "await",
+              "id": "ask",
+              "schemaId": "Approval@1",
+              "awaiting": "approval",
+              "semantics": {
+                "role": "http://www.w3.org/ns/odrl/2/consentingParty"
+              }
+            },
+            {
+              "type": "host",
+              "id": "restart",
+              "kind": "service.restart",
+              "semantics": {
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/obtainConsent"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "ask",
+              "to": "restart",
+              "toPort": "approval"
+            }
+          ],
+          "targets": [
+            "restart"
+          ]
+        },
+        "expect": {
+          "hints": []
+        }
+      },
+      {
+        "id": "66c-await-on-non-human-channel-no-role-hint",
+        "description": "ADR-0017: An await on a channel that is neither 'approval' nor in humanChannels is not answered by a person and gets no role hint (the flow itself is invalid: decision_not_an_answer).",
+        "flow": {
+          "id": "lint-restart",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "await",
+              "id": "ask",
+              "schemaId": "Approval@1",
+              "awaiting": "sms"
+            },
+            {
+              "type": "host",
+              "id": "restart",
+              "kind": "service.restart",
+              "semantics": {
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/obtainConsent"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "ask",
+              "to": "restart",
+              "toPort": "approval"
+            }
+          ],
+          "targets": [
+            "restart"
+          ]
+        },
+        "expect": {
+          "hints": []
+        }
+      },
+      {
+        "id": "66d-await-on-allowlisted-human-channel-role-hint",
+        "description": "ADR-0017: The same await gets the role hint once the host allowlists its channel as human.",
+        "humanChannels": [
+          "sms"
+        ],
+        "flow": {
+          "id": "lint-restart",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "await",
+              "id": "ask",
+              "schemaId": "Approval@1",
+              "awaiting": "sms"
+            },
+            {
+              "type": "host",
+              "id": "restart",
+              "kind": "service.restart",
+              "semantics": {
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/obtainConsent"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "ask",
+              "to": "restart",
+              "toPort": "approval"
+            }
+          ],
+          "targets": [
+            "restart"
+          ]
+        },
+        "expect": {
+          "hints": [
+            {
+              "code": "hint_await_without_role",
+              "nodeId": "ask",
+              "hint": {
+                "action": "add_semantics",
+                "member": "role"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "66e-hint-gate-without-issues",
+        "description": "ADR-0017: An effective T2/T3 step whose output feeds a later step, with no semantics.issues, gets hint_gate_without_issues.",
+        "flow": {
+          "id": "lint-gate",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "await",
+              "id": "ask",
+              "schemaId": "Approval@1",
+              "awaiting": "approval",
+              "semantics": {
+                "role": "http://www.w3.org/ns/odrl/2/consentingParty"
+              }
+            },
+            {
+              "type": "host",
+              "id": "act",
+              "kind": "mock.t2_action",
+              "semantics": {
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/obtainConsent"
+                ]
+              }
+            },
+            {
+              "type": "host",
+              "id": "log",
+              "kind": "notify.log"
+            }
+          ],
+          "edges": [
+            {
+              "from": "ask",
+              "to": "act",
+              "toPort": "approval"
+            },
+            {
+              "from": "act",
+              "to": "log",
+              "toPort": "approval"
+            }
+          ],
+          "targets": [
+            "log"
+          ]
+        },
+        "expect": {
+          "hints": [
+            {
+              "code": "hint_gate_without_issues",
+              "nodeId": "act",
+              "hint": {
+                "action": "add_semantics",
+                "member": "issues"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "66f-gate-with-issues-no-hint",
+        "description": "ADR-0017: The same flow with semantics.issues on the gated step gets no hint.",
+        "flow": {
+          "id": "lint-gate",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "await",
+              "id": "ask",
+              "schemaId": "Approval@1",
+              "awaiting": "approval",
+              "semantics": {
+                "role": "http://www.w3.org/ns/odrl/2/consentingParty"
+              }
+            },
+            {
+              "type": "host",
+              "id": "act",
+              "kind": "mock.t2_action",
+              "semantics": {
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/obtainConsent"
+                ],
+                "issues": [
+                  "http://www.w3.org/ns/odrl/2/Agreement"
+                ]
+              }
+            },
+            {
+              "type": "host",
+              "id": "log",
+              "kind": "notify.log"
+            }
+          ],
+          "edges": [
+            {
+              "from": "ask",
+              "to": "act",
+              "toPort": "approval"
+            },
+            {
+              "from": "act",
+              "to": "log",
+              "toPort": "approval"
+            }
+          ],
+          "targets": [
+            "log"
+          ]
+        },
+        "expect": {
+          "hints": []
+        }
+      },
+      {
+        "id": "66g-hint-side-effect-without-fulfils",
+        "description": "ADR-0017: An effective T2/T3 step with no semantics.fulfils gets hint_side_effect_without_fulfils. Its output feeds nothing, so there is no issues hint.",
+        "flow": {
+          "id": "lint-restart",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "await",
+              "id": "ask",
+              "schemaId": "Approval@1",
+              "awaiting": "approval",
+              "semantics": {
+                "role": "http://www.w3.org/ns/odrl/2/consentingParty"
+              }
+            },
+            {
+              "type": "host",
+              "id": "restart",
+              "kind": "service.restart"
+            }
+          ],
+          "edges": [
+            {
+              "from": "ask",
+              "to": "restart",
+              "toPort": "approval"
+            }
+          ],
+          "targets": [
+            "restart"
+          ]
+        },
+        "expect": {
+          "hints": [
+            {
+              "code": "hint_side_effect_without_fulfils",
+              "nodeId": "restart",
+              "hint": {
+                "action": "add_semantics",
+                "member": "fulfils"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "66h-side-effect-with-fulfils-no-hint",
+        "description": "ADR-0017: The same flow with semantics.fulfils gets no hint (same document as 66b).",
+        "flow": {
+          "id": "lint-restart",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "await",
+              "id": "ask",
+              "schemaId": "Approval@1",
+              "awaiting": "approval",
+              "semantics": {
+                "role": "http://www.w3.org/ns/odrl/2/consentingParty"
+              }
+            },
+            {
+              "type": "host",
+              "id": "restart",
+              "kind": "service.restart",
+              "semantics": {
+                "fulfils": [
+                  "http://www.w3.org/ns/odrl/2/obtainConsent"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "ask",
+              "to": "restart",
+              "toPort": "approval"
+            }
+          ],
+          "targets": [
+            "restart"
+          ]
+        },
+        "expect": {
+          "hints": []
+        }
+      },
+      {
+        "id": "66i-trust-raised-by-node-counts-as-gated",
+        "description": "ADR-0017: Gated means effective trust T2/T3, max(descriptor.trust, node.trust): a T0 executor raised to T2 by the node gets both gate hints.",
+        "flow": {
+          "id": "lint-raised",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "await",
+              "id": "ask",
+              "schemaId": "Approval@1",
+              "awaiting": "approval",
+              "semantics": {
+                "role": "http://www.w3.org/ns/odrl/2/consentingParty"
+              }
+            },
+            {
+              "type": "host",
+              "id": "raised",
+              "kind": "notify.log",
+              "trust": "T2"
+            },
+            {
+              "type": "expr",
+              "id": "done",
+              "schemaId": "Bool@1",
+              "inputs": [
+                "r"
+              ],
+              "expr": {
+                "var": "r.logged"
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "ask",
+              "to": "raised",
+              "toPort": "approval"
+            },
+            {
+              "from": "raised",
+              "to": "done",
+              "toPort": "r"
+            }
+          ],
+          "targets": [
+            "done"
+          ]
+        },
+        "expect": {
+          "hints": [
+            {
+              "code": "hint_gate_without_issues",
+              "nodeId": "raised",
+              "hint": {
+                "action": "add_semantics",
+                "member": "issues"
+              }
+            },
+            {
+              "code": "hint_side_effect_without_fulfils",
+              "nodeId": "raised",
+              "hint": {
+                "action": "add_semantics",
+                "member": "fulfils"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "66j-hint-untyped-output",
+        "description": "ADR-0017: An expr with no schemaId, and a param or await declared Any@1, get hint_untyped_output.",
+        "flow": {
+          "id": "lint-untyped",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "param",
+              "id": "input",
+              "name": "input",
+              "schemaId": "Any@1"
+            },
+            {
+              "type": "expr",
+              "id": "pick",
+              "inputs": [
+                "i"
+              ],
+              "expr": {
+                "var": "i.name"
+              }
+            },
+            {
+              "type": "expr",
+              "id": "upper",
+              "inputs": [
+                "n"
+              ],
+              "schemaId": "Any@1",
+              "expr": {
+                "cat": [
+                  {
+                    "var": "n"
+                  },
+                  "!"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "input",
+              "to": "pick",
+              "toPort": "i"
+            },
+            {
+              "from": "pick",
+              "to": "upper",
+              "toPort": "n"
+            }
+          ],
+          "targets": [
+            "upper"
+          ]
+        },
+        "expect": {
+          "hints": [
+            {
+              "code": "hint_untyped_output",
+              "nodeId": "input",
+              "hint": {
+                "action": "use_schema",
+                "member": "schemaId"
+              }
+            },
+            {
+              "code": "hint_untyped_output",
+              "nodeId": "pick",
+              "hint": {
+                "action": "use_schema",
+                "member": "schemaId"
+              }
+            },
+            {
+              "code": "hint_untyped_output",
+              "nodeId": "upper",
+              "hint": {
+                "action": "use_schema",
+                "member": "schemaId"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "66k-typed-output-no-hint",
+        "description": "ADR-0017: The same flow with named schemaIds gets no hint.",
+        "flow": {
+          "id": "lint-typed",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "param",
+              "id": "input",
+              "name": "input",
+              "schemaId": "Person@1"
+            },
+            {
+              "type": "expr",
+              "id": "pick",
+              "inputs": [
+                "i"
+              ],
+              "schemaId": "Text@1",
+              "expr": {
+                "var": "i.name"
+              }
+            },
+            {
+              "type": "expr",
+              "id": "upper",
+              "inputs": [
+                "n"
+              ],
+              "schemaId": "Text@1",
+              "expr": {
+                "cat": [
+                  {
+                    "var": "n"
+                  },
+                  "!"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "input",
+              "to": "pick",
+              "toPort": "i"
+            },
+            {
+              "from": "pick",
+              "to": "upper",
+              "toPort": "n"
+            }
+          ],
+          "targets": [
+            "upper"
+          ]
+        },
+        "expect": {
+          "hints": []
+        }
+      },
+      {
+        "id": "66l-hints-inside-foreach-body-carry-path",
+        "description": "ADR-0017: Bodies are linted in place; a hint inside a forEach body carries the node path.",
+        "flow": {
+          "id": "lint-body",
+          "version": 1,
+          "nodes": [
+            {
+              "type": "expr",
+              "id": "items",
+              "schemaId": "Items@1",
+              "expr": [
+                1,
+                2
+              ]
+            },
+            {
+              "type": "forEach",
+              "id": "each",
+              "body": {
+                "nodes": [
+                  {
+                    "type": "expr",
+                    "id": "double",
+                    "inputs": [
+                      "item"
+                    ],
+                    "expr": {
+                      "*": [
+                        {
+                          "var": "item"
+                        },
+                        2
+                      ]
+                    }
+                  }
+                ],
+                "edges": [],
+                "targets": [
+                  "double"
+                ]
+              }
+            }
+          ],
+          "edges": [
+            {
+              "from": "items",
+              "to": "each",
+              "toPort": "items"
+            }
+          ],
+          "targets": [
+            "each"
+          ]
+        },
+        "expect": {
+          "hints": [
+            {
+              "code": "hint_untyped_output",
+              "nodeId": "each.double",
+              "path": [
+                "each",
+                "double"
+              ],
+              "hint": {
+                "action": "use_schema",
+                "member": "schemaId"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "66m-trace-hint-decision-without-policy-version",
+        "description": "ADR-0017: A resumed await whose approver record names no policyVersion gets the trace-level hint_decision_without_policy_version from lintTrace().",
+        "trace": {
+          "flowId": "lint-restart",
+          "version": 1,
+          "documentDigest": "sha256:297b28a9a231dd7428b4a5a64b7259a43eb2558ab9ed1b232287818543af6168",
+          "outputsDigest": "sha256:3d411caed348c2a4f92c89b8facb43a36f0bcd0d2dab723a92043388b515fec5",
+          "findings": [],
+          "shortfalls": [],
+          "accounting": {
+            "entered": 2,
+            "left": 2,
+            "dropped": 0,
+            "balanced": true,
+            "reasons": {}
+          },
+          "locks": {},
+          "events": [
+            {
+              "path": [
+                0
+              ],
+              "nodeId": "ask",
+              "kind": "await",
+              "suspensionId": "susp-66m-1",
+              "approver": {
+                "subject": {
+                  "type": "user",
+                  "id": "alice@viaalink"
+                },
+                "channel": "approval",
+                "decisionId": "dec-66m"
+              },
+              "outcome": {
+                "kind": "Produced",
+                "value": {
+                  "approved": true
+                },
+                "digest": "sha256:20ec2f38fc96bc7d416a9af537493ae0bae26c5ad4c5a0f2d94f56f9c3e04958"
+              },
+              "eventDigest": "sha256:cc677b355fc745de89665da69968e3e3687f8ec3d5ccef558cfd22e2c8a42429"
+            },
+            {
+              "path": [
+                1
+              ],
+              "nodeId": "restart",
+              "kind": "service.restart",
+              "outcome": {
+                "kind": "Produced",
+                "value": {
+                  "restarted": true,
+                  "service": "api",
+                  "approved": true
+                },
+                "digest": "sha256:6a67bbda6137d21aee3054f60db067dd2b673c14ac67de7a174eb07b3b78b18c"
+              },
+              "eventDigest": "sha256:cd2a68780af7e2b2918fcb18b8accf12013f21ff998e892fa8661830b25479bb"
+            }
+          ],
+          "traceDigest": "sha256:92e53a84f94ac3720787ecd78daded6041d2ec63304ed23ff437ab7a3cbc0639"
+        },
+        "expect": {
+          "hints": [
+            {
+              "code": "hint_decision_without_policy_version",
+              "nodeId": "ask",
+              "hint": {
+                "action": "record_policy_version"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "66n-trace-decision-with-policy-version-no-hint",
+        "description": "ADR-0017: The same run with a recorded policyVersion gets no hint.",
+        "trace": {
+          "flowId": "lint-restart",
+          "version": 1,
+          "documentDigest": "sha256:297b28a9a231dd7428b4a5a64b7259a43eb2558ab9ed1b232287818543af6168",
+          "outputsDigest": "sha256:3d411caed348c2a4f92c89b8facb43a36f0bcd0d2dab723a92043388b515fec5",
+          "findings": [],
+          "shortfalls": [],
+          "accounting": {
+            "entered": 2,
+            "left": 2,
+            "dropped": 0,
+            "balanced": true,
+            "reasons": {}
+          },
+          "locks": {},
+          "events": [
+            {
+              "path": [
+                0
+              ],
+              "nodeId": "ask",
+              "kind": "await",
+              "suspensionId": "susp-66n-1",
+              "approver": {
+                "subject": {
+                  "type": "user",
+                  "id": "alice@viaalink"
+                },
+                "channel": "approval",
+                "policyVersion": "cedar-v1",
+                "decisionId": "dec-66n"
+              },
+              "outcome": {
+                "kind": "Produced",
+                "value": {
+                  "approved": true
+                },
+                "digest": "sha256:20ec2f38fc96bc7d416a9af537493ae0bae26c5ad4c5a0f2d94f56f9c3e04958"
+              },
+              "eventDigest": "sha256:2c891dab7fb4852f9bcaae164df35859663f56eb353827a433f056a2ae5c8fce"
+            },
+            {
+              "path": [
+                1
+              ],
+              "nodeId": "restart",
+              "kind": "service.restart",
+              "outcome": {
+                "kind": "Produced",
+                "value": {
+                  "restarted": true,
+                  "service": "api",
+                  "approved": true
+                },
+                "digest": "sha256:6a67bbda6137d21aee3054f60db067dd2b673c14ac67de7a174eb07b3b78b18c"
+              },
+              "eventDigest": "sha256:68bd03a00a61056da2538baf9ba36cd39743ba485da562191d7c14247642cc5e"
+            }
+          ],
+          "traceDigest": "sha256:4124e39500d438674fb9c71324d780dacf4102176466d2dfbc7b606a4d243348"
+        },
+        "expect": {
+          "hints": []
+        }
+      }
+    ]
+  }
 }

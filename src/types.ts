@@ -61,6 +61,21 @@ export interface BodyFlow {
   layout?: Record<string, { x: number; y: number }>;
 }
 
+/**
+ * ADR-0017: Optional, engine-inert statement of what a node means. Absolute IRIs only.
+ * Part of the node document (and therefore of `shape(id)` and `documentDigest`) when present.
+ */
+export interface NodeSemantics {
+  /** Duties or obligations this step discharges (for example `http://www.w3.org/ns/odrl/2/inform`). */
+  fulfils?: string[];
+  /** Classes of the document this step produces (for example `http://www.w3.org/ns/odrl/2/Agreement`). */
+  issues?: string[];
+  /** Party function of the acting subject (for example `http://www.w3.org/ns/odrl/2/consentingParty`). */
+  role?: string;
+  /** Policy, agreement or profile under which the claims above are made. */
+  context?: string;
+}
+
 export interface HostNodeDef {
   type: "host";
   id: string;
@@ -79,6 +94,7 @@ export interface HostNodeDef {
   onError?: OnErrorPolicy;
   ready?: JsonLogicExpr;
   after?: string[];
+  semantics?: NodeSemantics;
 }
 
 export interface ParamNodeDef {
@@ -88,6 +104,7 @@ export interface ParamNodeDef {
   schemaId: string;
   cardinality?: Cardinality;
   after?: string[];
+  semantics?: NodeSemantics;
 }
 
 export interface ExprNodeDef {
@@ -99,6 +116,7 @@ export interface ExprNodeDef {
   expr: JsonLogicExpr;
   ready?: JsonLogicExpr;
   after?: string[];
+  semantics?: NodeSemantics;
 }
 
 export interface AwaitNodeDef {
@@ -109,6 +127,7 @@ export interface AwaitNodeDef {
   awaiting?: string;
   ready?: JsonLogicExpr;
   after?: string[];
+  semantics?: NodeSemantics;
 }
 
 export interface ForEachNodeDef {
@@ -128,6 +147,7 @@ export interface ForEachNodeDef {
   keyBy?: JsonLogicExpr;
   carry?: string[];
   after?: string[];
+  semantics?: NodeSemantics;
 }
 
 export interface RepeatNodeDef {
@@ -144,6 +164,7 @@ export interface RepeatNodeDef {
   onError?: OnErrorPolicy;
   ready?: JsonLogicExpr;
   after?: string[];
+  semantics?: NodeSemantics;
 }
 
 export interface CallNodeDef {
@@ -156,6 +177,7 @@ export interface CallNodeDef {
   output?: string;
   pin?: string;
   after?: string[];
+  semantics?: NodeSemantics;
 }
 
 export type NodeDef =
@@ -359,6 +381,7 @@ export interface ValidationIssue {
     | "invalid_port_name"
     | "invalid_output_name"
     | "invalid_flow_name"
+    | "invalid_semantics"
     | "unknown_node"
     | "unknown_target"
     | "unknown_kind"
@@ -380,9 +403,17 @@ export interface ValidationIssue {
     | "call_pin_mismatch"
     | "await_in_call"
     | "await_in_body"
-    | "unreachable";
-  severity?: "Error" | "Info";
+    | "unreachable"
+    | "hint_await_without_role"
+    | "hint_gate_without_issues"
+    | "hint_side_effect_without_fulfils"
+    | "hint_untyped_output"
+    | "hint_decision_without_policy_version";
+  /** ADR-0017: `Hint` issues come from `lintFlow()` / `lintTrace()` only and never make a flow invalid. */
+  severity?: "Error" | "Info" | "Hint";
   message: string;
+  /** ADR-0017: Machine-readable repair suggestion on `Hint` issues (`action` is a closed enum, see spec/v1/LINT.md). */
+  hint?: { action: "add_semantics" | "use_schema" | "record_policy_version"; [key: string]: JsonValue };
   /** R1c-4: Machine-readable regex pattern from spec/v1/flow.schema.json for identifier validation errors. */
   pattern?: string;
   nodeId?: string;

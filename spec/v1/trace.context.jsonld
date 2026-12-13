@@ -1,0 +1,89 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "prov": "http://www.w3.org/ns/prov#",
+    "runrail": "https://runrail.dev/ns#",
+    "Bundle": "prov:Bundle",
+    "Plan": "prov:Plan",
+    "Activity": "prov:Activity",
+    "Entity": "prov:Entity",
+    "Agent": "prov:Agent",
+    "Association": "prov:Association",
+    "wasInformedBy": {
+      "@id": "prov:wasInformedBy",
+      "@type": "@id"
+    },
+    "wasAssociatedWith": {
+      "@id": "prov:wasAssociatedWith",
+      "@type": "@id"
+    },
+    "qualifiedAssociation": {
+      "@id": "prov:qualifiedAssociation",
+      "@type": "@id"
+    },
+    "agent": {
+      "@id": "prov:agent",
+      "@type": "@id"
+    },
+    "hadPlan": {
+      "@id": "prov:hadPlan",
+      "@type": "@id"
+    },
+    "hadRole": {
+      "@id": "prov:hadRole",
+      "@type": "@id"
+    },
+    "wasGeneratedBy": {
+      "@id": "prov:wasGeneratedBy",
+      "@type": "@id"
+    },
+    "specializationOf": {
+      "@id": "prov:specializationOf",
+      "@type": "@id"
+    },
+    "flow": {
+      "@id": "runrail:flow",
+      "@type": "@id"
+    },
+    "fulfils": {
+      "@id": "runrail:fulfils",
+      "@type": "@id",
+      "@container": "@set"
+    },
+    "semanticsContext": {
+      "@id": "runrail:semanticsContext",
+      "@type": "@id"
+    },
+    "flowId": "runrail:flowId",
+    "flowVersion": "runrail:flowVersion",
+    "documentDigest": "runrail:documentDigest",
+    "outputsDigest": "runrail:outputsDigest",
+    "traceDigest": "runrail:traceDigest",
+    "eventDigest": "runrail:eventDigest",
+    "signatureAlg": "runrail:signatureAlg",
+    "signatureKeyId": "runrail:signatureKeyId",
+    "signatureValue": "runrail:signatureValue",
+    "nodeId": "runrail:nodeId",
+    "kind": "runrail:kind",
+    "path": {
+      "@id": "runrail:path",
+      "@container": "@list"
+    },
+    "outcome": "runrail:outcome",
+    "skipReason": "runrail:skipReason",
+    "failureCode": "runrail:failureCode",
+    "tainted": "runrail:tainted",
+    "suspensionId": "runrail:suspensionId",
+    "placementDevice": "runrail:placementDevice",
+    "placementRung": "runrail:placementRung",
+    "executorVersion": "runrail:executorVersion",
+    "executorDigest": "runrail:executorDigest",
+    "executorModel": "runrail:executorModel",
+    "channel": "runrail:channel",
+    "policyVersion": "runrail:policyVersion",
+    "decisionId": "runrail:decisionId",
+    "subjectType": "runrail:subjectType",
+    "subjectId": "runrail:subjectId",
+    "digest": "runrail:digest"
+  }
+}

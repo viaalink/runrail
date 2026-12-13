@@ -34,6 +34,7 @@
     "./spec/protocols.schema.json": "./spec/v1/protocols.schema.json",
     "./spec/trace.schema.json": "./spec/v1/trace.schema.json",
     "./spec/suspension.schema.json": "./spec/v1/suspension.schema.json",
+    "./spec/trace.context.jsonld": "./spec/v1/trace.context.jsonld",
     "./spec/conformance/suite.json": "./spec/v1/conformance/suite.json"
   },
   "scripts": {

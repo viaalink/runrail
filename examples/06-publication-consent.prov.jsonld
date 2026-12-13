@@ -1,0 +1,226 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "prov": "http://www.w3.org/ns/prov#",
+    "runrail": "https://runrail.dev/ns#",
+    "Bundle": "prov:Bundle",
+    "Plan": "prov:Plan",
+    "Activity": "prov:Activity",
+    "Entity": "prov:Entity",
+    "Agent": "prov:Agent",
+    "Association": "prov:Association",
+    "wasInformedBy": {
+      "@id": "prov:wasInformedBy",
+      "@type": "@id"
+    },
+    "wasAssociatedWith": {
+      "@id": "prov:wasAssociatedWith",
+      "@type": "@id"
+    },
+    "qualifiedAssociation": {
+      "@id": "prov:qualifiedAssociation",
+      "@type": "@id"
+    },
+    "agent": {
+      "@id": "prov:agent",
+      "@type": "@id"
+    },
+    "hadPlan": {
+      "@id": "prov:hadPlan",
+      "@type": "@id"
+    },
+    "hadRole": {
+      "@id": "prov:hadRole",
+      "@type": "@id"
+    },
+    "wasGeneratedBy": {
+      "@id": "prov:wasGeneratedBy",
+      "@type": "@id"
+    },
+    "specializationOf": {
+      "@id": "prov:specializationOf",
+      "@type": "@id"
+    },
+    "flow": {
+      "@id": "runrail:flow",
+      "@type": "@id"
+    },
+    "fulfils": {
+      "@id": "runrail:fulfils",
+      "@type": "@id",
+      "@container": "@set"
+    },
+    "semanticsContext": {
+      "@id": "runrail:semanticsContext",
+      "@type": "@id"
+    },
+    "flowId": "runrail:flowId",
+    "flowVersion": "runrail:flowVersion",
+    "documentDigest": "runrail:documentDigest",
+    "outputsDigest": "runrail:outputsDigest",
+    "traceDigest": "runrail:traceDigest",
+    "eventDigest": "runrail:eventDigest",
+    "signatureAlg": "runrail:signatureAlg",
+    "signatureKeyId": "runrail:signatureKeyId",
+    "signatureValue": "runrail:signatureValue",
+    "nodeId": "runrail:nodeId",
+    "kind": "runrail:kind",
+    "path": {
+      "@id": "runrail:path",
+      "@container": "@list"
+    },
+    "outcome": "runrail:outcome",
+    "skipReason": "runrail:skipReason",
+    "failureCode": "runrail:failureCode",
+    "tainted": "runrail:tainted",
+    "suspensionId": "runrail:suspensionId",
+    "placementDevice": "runrail:placementDevice",
+    "placementRung": "runrail:placementRung",
+    "executorVersion": "runrail:executorVersion",
+    "executorDigest": "runrail:executorDigest",
+    "executorModel": "runrail:executorModel",
+    "channel": "runrail:channel",
+    "policyVersion": "runrail:policyVersion",
+    "decisionId": "runrail:decisionId",
+    "subjectType": "runrail:subjectType",
+    "subjectId": "runrail:subjectId",
+    "digest": "runrail:digest"
+  },
+  "@id": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11",
+  "@type": "Bundle",
+  "flow": "urn:sha256:ea37430d07127c7f3b1c8e076545af30d6d0ee0fa88a68c2a91e5207c4131cfb",
+  "traceDigest": "sha256:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11",
+  "outputsDigest": "sha256:528ce634a2b9053aab6cf8f42e8787047603d9386d7ca7d149bf52201fa642c6",
+  "@graph": [
+    {
+      "@id": "urn:sha256:ea37430d07127c7f3b1c8e076545af30d6d0ee0fa88a68c2a91e5207c4131cfb",
+      "@type": "Plan",
+      "flowId": "consent.publication",
+      "flowVersion": 1,
+      "documentDigest": "sha256:ea37430d07127c7f3b1c8e076545af30d6d0ee0fa88a68c2a91e5207c4131cfb"
+    },
+    {
+      "@id": "urn:runrail:subject:user:https%3A%2F%2Fexample.org%2Fpeople%2Fpictured-person",
+      "@type": "Agent",
+      "subjectType": "user",
+      "subjectId": "https://example.org/people/pictured-person"
+    },
+    {
+      "@id": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/0",
+      "@type": "Activity",
+      "nodeId": "request",
+      "kind": "param",
+      "path": [
+        0
+      ],
+      "outcome": "Produced",
+      "eventDigest": "sha256:eba0686550fcc5d30f09fc018f181f64af17c642083e7de85f018e663c89bee3",
+      "qualifiedAssociation": {
+        "@id": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/0/association",
+        "@type": "Association",
+        "hadPlan": "urn:sha256:ea37430d07127c7f3b1c8e076545af30d6d0ee0fa88a68c2a91e5207c4131cfb"
+      }
+    },
+    {
+      "@id": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/0/output",
+      "@type": [
+        "Entity"
+      ],
+      "wasGeneratedBy": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/0",
+      "digest": "sha256:ae15eda5fb423ffd52eea5590158137fbd7983dd8b62dc427e3e3a20aa050dd2",
+      "specializationOf": "urn:sha256:ae15eda5fb423ffd52eea5590158137fbd7983dd8b62dc427e3e3a20aa050dd2"
+    },
+    {
+      "@id": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/1",
+      "@type": "Activity",
+      "nodeId": "consent",
+      "kind": "await",
+      "path": [
+        1
+      ],
+      "outcome": "Produced",
+      "wasInformedBy": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/0",
+      "eventDigest": "sha256:be68d4000de4f74895c14deb061d121a52a64819a599723097521e68da46f631",
+      "suspensionId": "consent-example-0001",
+      "wasAssociatedWith": "urn:runrail:subject:user:https%3A%2F%2Fexample.org%2Fpeople%2Fpictured-person",
+      "qualifiedAssociation": {
+        "@id": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/1/association",
+        "@type": "Association",
+        "hadPlan": "urn:sha256:ea37430d07127c7f3b1c8e076545af30d6d0ee0fa88a68c2a91e5207c4131cfb",
+        "agent": "urn:runrail:subject:user:https%3A%2F%2Fexample.org%2Fpeople%2Fpictured-person",
+        "channel": "approval",
+        "policyVersion": "consent-policy-2026-12",
+        "decisionId": "decision-0001",
+        "hadRole": "http://www.w3.org/ns/odrl/2/consentingParty"
+      }
+    },
+    {
+      "@id": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/1/output",
+      "@type": [
+        "Entity"
+      ],
+      "wasGeneratedBy": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/1",
+      "digest": "sha256:20ec2f38fc96bc7d416a9af537493ae0bae26c5ad4c5a0f2d94f56f9c3e04958",
+      "specializationOf": "urn:sha256:20ec2f38fc96bc7d416a9af537493ae0bae26c5ad4c5a0f2d94f56f9c3e04958"
+    },
+    {
+      "@id": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/2",
+      "@type": "Activity",
+      "nodeId": "decide",
+      "kind": "consent.record",
+      "path": [
+        2
+      ],
+      "outcome": "Produced",
+      "wasInformedBy": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/1",
+      "eventDigest": "sha256:6362beecdda587954d90d0241303b62ee35d837bb89de647a30e7beac62583d3",
+      "fulfils": [
+        "http://www.w3.org/ns/odrl/2/obtainConsent"
+      ],
+      "qualifiedAssociation": {
+        "@id": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/2/association",
+        "@type": "Association",
+        "hadPlan": "urn:sha256:ea37430d07127c7f3b1c8e076545af30d6d0ee0fa88a68c2a91e5207c4131cfb"
+      }
+    },
+    {
+      "@id": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/2/output",
+      "@type": [
+        "Entity",
+        "http://www.w3.org/ns/odrl/2/Agreement"
+      ],
+      "wasGeneratedBy": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/2",
+      "digest": "sha256:5fe8efbe488b4d541e362d0f1ff53e5a7080c3de5ad9052285364b284aa16a01",
+      "specializationOf": "urn:sha256:5fe8efbe488b4d541e362d0f1ff53e5a7080c3de5ad9052285364b284aa16a01"
+    },
+    {
+      "@id": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/3",
+      "@type": "Activity",
+      "nodeId": "notify",
+      "kind": "notify.send",
+      "path": [
+        3
+      ],
+      "outcome": "Produced",
+      "wasInformedBy": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/2",
+      "eventDigest": "sha256:3283e98f25c11d6b0e911a9efb02e9bfbcceccdc76124588a6f77c467647f6dc",
+      "fulfils": [
+        "http://www.w3.org/ns/odrl/2/inform"
+      ],
+      "qualifiedAssociation": {
+        "@id": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/3/association",
+        "@type": "Association",
+        "hadPlan": "urn:sha256:ea37430d07127c7f3b1c8e076545af30d6d0ee0fa88a68c2a91e5207c4131cfb"
+      }
+    },
+    {
+      "@id": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/3/output",
+      "@type": [
+        "Entity"
+      ],
+      "wasGeneratedBy": "urn:runrail:trace:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11/event/3",
+      "digest": "sha256:414908d1e215911b2c46313baaf29bb8ac58da6ef2bf98b139d6065be92a9559",
+      "specializationOf": "urn:sha256:414908d1e215911b2c46313baaf29bb8ac58da6ef2bf98b139d6065be92a9559"
+    }
+  ]
+}

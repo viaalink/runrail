@@ -29,7 +29,15 @@ export {
   verifySuspensionHmac,
 } from "./digest.ts";
 export { evalJsonLogic, evalPredicate, JSONLOGIC_OPERATORS, JsonLogicError } from "./jsonlogic.ts";
-export { assertValidHumanChannels, effectiveHostTrust, mergeCatalogRegistry, validateAndPlan, validateFlow } from "./validate.ts";
+export {
+  assertValidHumanChannels,
+  effectiveHostTrust,
+  IRI_PATTERN,
+  mergeCatalogRegistry,
+  semanticsShapeError,
+  validateAndPlan,
+  validateFlow,
+} from "./validate.ts";
 export type { ValidateOptions } from "./validate.ts";
 export {
   chainTraceEvents,
@@ -63,3 +71,7 @@ export type {
   HostStepOptions,
   RepeatStepOptions,
 } from "./builder.ts";
+export { digestIri, percentEncode, PROV_NS, RUNRAIL_NS, subjectIri, TRACE_CONTEXT, traceToProv } from "./semantics.ts";
+export type { TraceToProvOptions } from "./semantics.ts";
+export { lintFlow, lintTrace } from "./lint.ts";
+export type { LintOptions } from "./lint.ts";

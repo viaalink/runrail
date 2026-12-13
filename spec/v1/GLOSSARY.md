@@ -57,3 +57,6 @@ This is the canonical plain-words glossary for `runrail-spec/v1`. One term per c
 | **Conformance suite** | **Conformiteitssuite** | The language-neutral JSON test suite (`spec/v1/conformance/suite.json`) every conformant runtime must pass unmodified. |
 | **Host (application)** | **Host-applicatie** | The program embedding the engine (app, server, CLI) that supplies the catalog, auth hooks, and storage. |
 | **Host profile** | **Host-profiel** | Planned R2 rules (`HOST-PROFILE.md`) for multi-tenant platforms where customers or AI author flows. |
+| **Semantics (node)** | **Betekenis (stap)** | An optional statement on a step of what it means, in IRIs of a standard vocabulary: which duty it fulfils, which kind of document it issues, in which role the person acts. The engine never acts on it; it is signed with the flow. |
+| **Semantic projection** | **Semantische projectie** | The same trace read as a W3C PROV document (JSON-LD), recomputed from the trace and never stored in it. |
+| **Hint** | **Hint** | Advice from the linter about a place where a flow or trace could say more. A hint never makes a flow invalid. |
