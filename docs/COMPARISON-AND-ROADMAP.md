@@ -33,7 +33,7 @@ Runrail is not trying to replace Temporal on massive cloud clusters or out-conne
 ### Two-Layer Product Flywheel
 * **Layer 1 - Open-Source Core (`viaalink/runrail`, MIT code / CC-BY-4.0 spec):**
   * **Shipped (pre-release):** `runrail-spec/v1 R1e`, `runrail-ts` (150/150 flow cases + 6/6 vectors, 178 tests), `@viaalink/runrail/authz`, `@viaalink/runrail/mcp`, `@viaalink/runrail/triggers`, standalone `runrail-kt` (42/150 baseline + 6/6 vectors, porting `43a`–`63b`).
-  * **In progress / planned:** `reflow-py` (in progress, not yet conformant), `runrail-go` (planned - not yet implemented).
+  * **In progress / planned:** `runrail-py` (in progress, not yet conformant), `runrail-go` (planned - not yet implemented).
 * **Layer 2 - Runrail Studio (Roadmap, Viaalink Suite):** Visual drag-and-drop DAG editor running `runrail-ts` in the browser, time-travel trace replay viewer, visual `mcp.json` connector browser, authenticated mobile approvals, and zero-open-port **NATS mesh** execution.
 
 ---

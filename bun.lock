@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "@viaalink/reflow-monorepo",
+      "name": "@viaalink/runrail",
       "devDependencies": {
         "@types/bun": "latest",
         "typescript": "^5.7.0",

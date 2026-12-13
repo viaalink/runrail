@@ -61,13 +61,14 @@ A single step in a `*.runrail.json` file looks small because it does three jobs 
 ### How Your Code Connects
 
 ```text
-Flowables (normal code)  <-- wired by -->  <name>.runrail.json  -->  Live Diagram (Mermaid)
-                                                   |
-                                            Runrail Engine  -->  Suspension / TraceRecord (in memory)
+Flowables (normal code)  --->  defineFlow() in code  --->  <name>.runrail.json  --->  Live Diagram (Mermaid)
+                               (in-memory validate)        (committed contract)
+                                                                   |
+                                                            Runrail Engine  --->  Suspension / TraceRecord (in memory)
 ```
 
 - **Normal code:** Write small single-purpose flowables in plain TS, Kotlin, Go, or Python; they never import Runrail.
-- **One file per contract:** Stitch flowables in `<name>.runrail.json` (by hand or from a typed builder), never one file per helper.
+- **Code writes the contract:** Author flows with `defineFlow()`, validate them in memory, commit `.toJson()` as `<name>.runrail.json`, and catch drift in CI with `checkContractDrift()`.
 - **Live diagrams:** Generate an always-current Mermaid diagram straight from `<name>.runrail.json` without running any code.
 - **Zero engine I/O:** Runrail returns small in-memory JSON records (2 to 20 KB) for your app to save; pass file hashes, not large blobs.
 
@@ -77,12 +78,12 @@ Details on code wiring, storage, flow edits, and consent revocations live in [`d
 
 ## One Small End-to-End Example
 
-This short example shows the entire path in one place: two plain code flowables in a catalog, one contract file wiring them together, live data going in, a human pause, and the engine calling your functions.
+This short example shows the entire path in one place: two plain code flowables in a catalog, `defineFlow()` writing and validating the contract in memory, live data going in, a human pause, and the engine calling your functions.
 
 ### 1. Register your flowables (Catalog)
 
 ```ts
-import { createCatalog, runFlow, resumeFlow, type FlowDefinition } from "@viaalink/runrail";
+import { createCatalog, defineFlow, runFlow, resumeFlow } from "@viaalink/runrail";
 
 const catalog = createCatalog({
   "site.check": {
@@ -91,7 +92,7 @@ const catalog = createCatalog({
       inputs: [{ name: "url", schemaId: "Text@1" }],
       output: { name: "out", schemaId: "Check@1" },
     },
-    execute: async ({ inputs }) => ({ ok: false, url: inputs["url"] }),
+    execute: async ({ inputs }) => ({ ok: false, url: inputs["url"] ?? null }),
   },
   "mail.send": {
     descriptor: {
@@ -102,32 +103,26 @@ const catalog = createCatalog({
       ],
       output: { name: "out", schemaId: "Sent@1" },
     },
-    execute: async ({ inputs }) => ({ sent: true, report: inputs["report"] }),
+    execute: async ({ inputs }) => ({ sent: true, report: inputs["report"] ?? null }),
   },
 });
 ```
 
-### 2. Wire the contract (`alert.runrail.json`)
+### 2. Write the contract in code (`defineFlow` -> `alert.runrail.json`)
 
-```json
-{
-  "id": "site-alert",
-  "version": 1,
-  "env": [{ "name": "targetUrl", "type": "Text", "required": true }],
-  "nodes": [
-    { "id": "url", "type": "param", "name": "targetUrl", "schemaId": "Text@1" },
-    { "id": "check", "type": "host", "kind": "site.check", "trust": "T0" },
-    { "id": "ask_human", "type": "await", "schemaId": "Approval@1", "awaiting": "approval", "context": ["report"] },
-    { "id": "notify", "type": "host", "kind": "mail.send", "trust": "T2" }
-  ],
-  "edges": [
-    { "from": "url", "to": "check", "toPort": "url" },
-    { "from": "check", "to": "ask_human", "toPort": "report" },
-    { "from": "check", "to": "notify", "toPort": "report" },
-    { "from": "ask_human", "to": "notify", "toPort": "approval" }
-  ],
-  "targets": ["notify"]
-}
+```ts
+const alertContract = defineFlow("site-alert", { catalog })
+  .env("targetUrl", "Text", { required: true })
+  .param("url", "targetUrl", "Text@1")
+  .host("check", "site.check", { trust: "T0", inputs: { url: "url" } })
+  .await("ask_human", { schemaId: "Approval@1", awaiting: "approval", context: { report: "check" } })
+  .host("notify", "mail.send", { trust: "T2", inputs: { report: "check", approval: "ask_human" } })
+  .target("notify");
+
+// Validate in memory before anything runs; write alertContract.toJson() to commit alert.runrail.json.
+const checked = await alertContract.validate({ skipEnvCheck: true });
+if (!checked.valid) throw new Error(JSON.stringify(checked.issues));
+const flow = checked.flow;
 ```
 
 ### 3. Pass live data and run

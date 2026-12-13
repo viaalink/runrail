@@ -44,3 +44,22 @@ export type { VerifyTraceResult } from "./trace.ts";
 export { createCatalog, replayFlow, resumeFlow, runFlow, SUSPENSION_ID_PATTERN, verifyAccounting } from "./engine.ts";
 export type { ReplayResult } from "./engine.ts";
 export { flowToMermaid } from "./mermaid.ts";
+export {
+  BodyBuilder,
+  checkContractDrift,
+  defineBody,
+  defineFlow,
+  FlowBuilder,
+  formatFlowJson,
+} from "./builder.ts";
+export type {
+  AwaitStepOptions,
+  CallStepOptions,
+  CheckContractDriftOptions,
+  ContractDriftResult,
+  DefineFlowOptions,
+  ExprStepOptions,
+  ForEachStepOptions,
+  HostStepOptions,
+  RepeatStepOptions,
+} from "./builder.ts";

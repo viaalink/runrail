@@ -75,6 +75,32 @@ Keep every `HostExecutor` small, stateless, and focused strictly on its single c
 * **Secret Redaction Scope (Important):** `ParamType.Secret` automatically substring-redacts Runrail's own `TraceRecord`, `Suspension`, and `RunResult.Failed.message` (including derived strings such as `"Bearer " + token` per RFC E / `ADR-0003`). It does **NOT** intercept arbitrary `console.log` statements or external library stdout/stderr inside your `HostExecutor`: keep executor logging secret-free.
 * **`HostExecutionResult` Return-Value Envelope (Gotcha):** If a `HostExecutor` returns a plain JSON object containing `value` plus `extras` and/or `executor`: and **no other keys**: the engine treats that object as a `HostExecutionResult` metadata envelope (`{ value, extras?, executor? }`), not as the node's raw output value. **Practical consequence:** if an action's genuine domain output happens to be an object whose only keys are `{ value, extras }` or `{ value, executor }` (or all three), wrap it explicitly as `{ value: realOutput, extras: {} }` so Runrail preserves your object intact as `outcome.value`.
 
+### Writing Contracts From Code (`defineFlow` + `checkContractDrift`)
+
+For flows with more than a few steps or nested `forEach` / `repeat` loops, avoid hand-editing separate `nodes[]` and `edges[]` arrays. Author the contract in TypeScript using `defineFlow(id, { catalog })`, validate it in memory with `.validate()`, commit `.toJson()` as `<name>.runrail.json`, and enforce sync in CI with `checkContractDrift()`:
+
+```ts
+import { readFileSync } from "node:fs";
+import { checkContractDrift, defineFlow } from "@viaalink/runrail";
+
+const built = defineFlow("site-alert", { catalog })
+  .env("targetUrl", "Text", { required: true })
+  .param("url", "targetUrl", "Text@1")
+  .host("check", "site.check", { trust: "T0", inputs: { url: "url" } })
+  .await("ask_human", { schemaId: "Approval@1", awaiting: "approval", context: { report: "check" } })
+  .host("notify", "mail.send", { trust: "T2", inputs: { report: "check", approval: "ask_human" } })
+  .target("notify");
+
+// 1. Validate in memory
+const check = await built.validate({ skipEnvCheck: true });
+if (!check.valid) throw new Error(JSON.stringify(check.issues));
+
+// 2. Verify committed contract matches code in CI (re-emit built.toJson() when intentionally changed)
+const committed = readFileSync("contracts/site-alert.runrail.json", "utf8");
+const drift = await checkContractDrift(check.flow, committed);
+if (!drift.inSync) throw new Error(drift.reason);
+```
+
 ---
 
 ## 3. Fail-Closed `mcp.json` Integration (`@viaalink/runrail/mcp`)

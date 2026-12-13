@@ -44,7 +44,7 @@ Editorial and narrative content (`docs/PHILOSOPHY.md`, `docs/COMPARISON-AND-ROAD
 1. **Proposal:** A GitHub issue titled `RFC: <change>` describing the problem, proposed normative text, and impact on digests, stored suspensions, and the conformance suite.
 2. **ADR:** Accepted proposals receive an ADR (`ADR NNNN`) before any schema or suite change.
 3. **Implementation:** PRs updating spec files MUST update `spec/v1/conformance/suite.json` in the same PR. *A normative change without an executable test case is not a change.*
-4. **CI Gate:** The canonical suite MUST pass against `runrail-ts` on every spec PR. Cross-language parity (`runrail-kt`, `reflow-py`, `runrail-go`) is verified at release time and reflected immediately in [`CONFORMANCE.md` §3](./CONFORMANCE.md#3-known-gaps-per-runtime-public-always-current).
+4. **CI Gate:** The canonical suite MUST pass against `runrail-ts` on every spec PR. Cross-language parity (`runrail-kt`, `runrail-py`, `runrail-go`) is verified at release time and reflected immediately in [`CONFORMANCE.md` §3](./CONFORMANCE.md#3-known-gaps-per-runtime-public-always-current).
 5. **Release:** Tagged with a changelog entry and, where relevant, a migration note.
 
 During the pre-adoption phase, Kelvin R. Wuite is the sole approver (benevolent-dictator phase). Once a second independent implementation is maintained outside Viaalink and listed in [`CONFORMANCE.md` §4](./CONFORMANCE.md#4-conformance-register) with passing CI evidence, governance transitions to a lightweight working group (2+ maintainers; ADR majority; major spec versions require maintainer unanimity).
