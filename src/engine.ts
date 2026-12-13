@@ -78,8 +78,8 @@ interface InternalRunContext {
   collectedSecrets?: Set<string>;
 }
 
-/** Helper to construct a unified Catalog pairing descriptors and executors (PDF §4). */
-export function createCatalog(entries: Catalog): Catalog {
+/** Helper to construct a unified Catalog pairing descriptors and executors with literal port inference. */
+export function createCatalog<const T extends Catalog>(entries: T): T {
   return entries;
 }
 

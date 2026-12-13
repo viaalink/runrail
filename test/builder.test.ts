@@ -88,8 +88,8 @@ describe("Fluent FlowBuilder (defineFlow -> *.runrail.json contract & in-memory 
       edges: [
         { from: "url", to: "check", toPort: "url" },
         { from: "check", to: "ask_human", toPort: "report" },
-        { from: "check", to: "notify", toPort: "report" },
         { from: "ask_human", to: "notify", toPort: "approval" },
+        { from: "check", to: "notify", toPort: "report" },
       ],
       targets: ["notify"],
     };
@@ -259,5 +259,110 @@ describe("Fluent FlowBuilder (defineFlow -> *.runrail.json contract & in-memory 
     expect(drifted.inSync).toBe(false);
     expect(drifted.digestMatch).toBe(false);
     expect(drifted.reason).toContain("Semantic contract drift");
+  });
+
+  test("emits deterministic .toJson() regardless of env, input key, config key, edge, or output order while preserving node order", () => {
+    const first = defineFlow("deterministic-demo", { catalog })
+      .env("zeta", "Text", { required: false })
+      .env("alpha", "Text", { required: true })
+      .param("u", "alpha", "Text@1")
+      .host("check", "site.check", {
+        trust: "T0",
+        needs: ["edge.b", "edge.a"],
+        config: { z: 2, a: 1 },
+        inputs: { url: "u" },
+      })
+      .await("ask_first", {
+        schemaId: "Approval@1",
+        awaiting: "approval",
+        context: { report: "check", rawUrl: "u" },
+      })
+      .await("ask_second", {
+        schemaId: "Approval@1",
+        awaiting: "approval",
+        context: { rawUrl: "u", report: "check" },
+      })
+      .host("notify", "mail.send", {
+        trust: "T2",
+        after: ["ask_second", "ask_first"],
+        inputs: { report: "check", approval: "ask_first" },
+      })
+      .target("notify", "check")
+      .output("zOut", "notify")
+      .output("aOut", "check")
+      .deliver("notify", { because: "second" })
+      .deliver("check", { because: "first" });
+
+    const refactored = defineFlow("deterministic-demo", { catalog })
+      .env("alpha", "Text", { required: true })
+      .env("zeta", "Text", { required: false })
+      .param("u", "alpha", "Text@1")
+      .host("check", "site.check", {
+        trust: "T0",
+        needs: ["edge.a", "edge.b"],
+        config: { a: 1, z: 2 },
+      })
+      .await("ask_first", {
+        schemaId: "Approval@1",
+        awaiting: "approval",
+        context: { rawUrl: "u", report: "check" },
+      })
+      .await("ask_second", {
+        schemaId: "Approval@1",
+        awaiting: "approval",
+        context: { report: "check", rawUrl: "u" },
+      })
+      .host("notify", "mail.send", {
+        trust: "T2",
+        after: ["ask_first", "ask_second"],
+        inputs: { approval: "ask_first", report: "check" },
+      })
+      .edge("u", "check", "url")
+      .target("check", "notify")
+      .output("aOut", "check")
+      .output("zOut", "notify")
+      .deliver("check", { because: "first" })
+      .deliver("notify", { because: "second" });
+
+    expect(first.toJson()).toBe(refactored.toJson());
+    // Same-level await declaration order MUST stay intact (SEMANTICS.md section 1.1d).
+    expect(first.build().nodes.map((n) => n.id)).toEqual(["u", "check", "ask_first", "ask_second", "notify"]);
+  });
+
+  test("enforces compile-time typed port names and source node IDs from createCatalog", () => {
+    const valid = defineFlow("typed-ports", { catalog })
+      .env("targetUrl", "Text", { required: true })
+      .param("url", "targetUrl", "Text@1")
+      .host("check", "site.check", { inputs: { url: "url" } })
+      .await("ask_human", { schemaId: "Approval@1", context: { report: "check" } })
+      .host("notify", "mail.send", { inputs: { report: "check", approval: "ask_human" } })
+      .target("notify");
+
+    expect(valid.build().edges).toHaveLength(4);
+
+    // Compile-time negative checks verified by `tsc --noEmit`:
+    const _typeChecks = () => {
+      defineFlow("bad-port", { catalog })
+        .param("url", "targetUrl", "Text@1")
+        .host("check", "site.check", { inputs: { url: "url" } })
+        .await("ask_human", { schemaId: "Approval@1", context: { report: "check" } })
+        // @ts-expect-error misspelled toPort "reprot" must fail at compile time
+        .host("notify", "mail.send", { inputs: { reprot: "check", approval: "ask_human" } });
+
+      defineFlow("bad-zero-input", { catalog })
+        .param("url", "targetUrl", "Text@1")
+        // @ts-expect-error zero-input host "items.list" rejects undeclared inputs
+        .host("list", "items.list", { inputs: { extra: "url" } });
+
+      defineFlow("bad-source", { catalog })
+        .param("url", "targetUrl", "Text@1")
+        // @ts-expect-error unknown source node ID "missing" must fail at compile time
+        .host("check", "site.check", { inputs: { url: "missing" } });
+
+      defineFlow("bad-kind", { catalog })
+        // @ts-expect-error unknown executor kind must fail at compile time
+        .host("check", "site.chcek");
+    };
+    expect(typeof _typeChecks).toBe("function");
   });
 });

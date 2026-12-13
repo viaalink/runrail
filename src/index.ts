@@ -60,6 +60,7 @@ export type {
   DefineFlowOptions,
   ExprStepOptions,
   ForEachStepOptions,
+  HostInputsFor,
   HostStepOptions,
   RepeatStepOptions,
 } from "./builder.ts";

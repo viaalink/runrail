@@ -200,7 +200,7 @@ export interface ExecutorDescriptor {
   idempotent?: boolean;
   /** ADR-0007 (RFC M): Optional executor package/git version copied into TraceEvent.executor.version. */
   version?: string;
-  inputs: PortSpec[];
+  inputs: readonly PortSpec[];
   output: PortSpec;
 }
 
