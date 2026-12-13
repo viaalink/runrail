@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://viaalink.com/schemas/runrail/v1/protocols.schema.json",
-  "title": "Runrail ExecutorDescriptor & PortSpec Registry v1 (Kotlin Flow.kt Wire-Compatible)",
-  "description": "Authoritative registry of host executor descriptors matching com.viaalink.runrail.model.ExecutorDescriptor and PortSpec (legacy in-tree name: host.asd.vialink.reflow.model.*).",
+  "title": "Runrail ExecutorDescriptor & PortSpec Registry v1",
+  "description": "Authoritative language-agnostic registry of host executor descriptors and typed port specifications for runrail-spec/v1.",
   "type": "object",
   "required": ["executors"],
   "additionalProperties": false,
@@ -15,7 +15,7 @@
   "$defs": {
     "PortSpec": {
       "type": "object",
-      "description": "Named nominal port matching Flow.kt PortSpec. `schemaId` is a versioned nominal label (e.g. 'Fact@1', 'Any@1' wildcard), not an external JSON Schema URI.",
+      "description": "Named nominal port specification. `schemaId` is a versioned nominal label (e.g. 'Fact@1', 'Any@1' wildcard), not an external JSON Schema URI.",
       "required": ["name", "schemaId"],
       "additionalProperties": false,
       "properties": {

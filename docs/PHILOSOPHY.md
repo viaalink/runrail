@@ -37,15 +37,17 @@ Good frameworks are honest about their boundaries.
 
 ---
 
-## 3. The "Building Blocks" Architecture (Code vs. Wiring)
+## 3. A Way of Writing Code: The "Flowables" Architecture (Code vs. Wiring)
 
-Runrail separates **what a step does** from **how steps are orchestrated**:
+Runrail began in Python (from our early `asq` / WeMeet work) as a disciplined **way of writing maintainable software**: separating **what a component does** from **how components are stitched together**.
+
+Instead of writing tangled imperative services that mix business logic with retries, mutex locks, approval state machines, and audit logging, you write small, isolated **flowables** (30 to 80 line single-purpose functions) and wire them declaratively in `<name>.runrail.json`. Unit testability, living diagrams (`flowToMermaid()`), static validation, human pauses, and verifiable audit traces all fall out naturally from this separation:
 
 | Layer | Authored In | Responsibility |
 |---|---|---|
-| **Leaf Building Blocks (`Host Ops`)** | Plain code (`http.probe`, `via.task`, `fhir.read`, `sepa.send`, per-tool `mcp.<server>.<tool>`) | 30–80 line single-purpose functions. Zero retry loops, zero lock boilerplate, zero approval state machines, zero trace-redaction plumbing. Trivial to unit test. |
-| **Workflow Wiring (`FlowDefinition`)** | Canonical JSON (or visual canvas in **Runrail Studio**, roadmap) | Parallel levels, `ready` JSONLogic gates, hardware `lock`s, `timeoutMs`, `retries`/`retryDelayMs`, bounded `repeat`, keyed `forEach`, `await` human gates, `deliver` contracts. |
-| **Composable Super-Blocks (`NodeDef.Call`)** | Reusable sub-flows (`flow` + optional Merkle `pin`) | Any verified multi-step workflow becomes a single reusable block you can drop into another flow (and, once **Runrail Studio** ships, onto the visual canvas). |
+| **Flowables (`Host Ops`)** | Plain code (`http.probe`, `via.task`, `fhir.read`, `sepa.send`, per-tool `mcp.<server>.<tool>`) | 30-80 line single-purpose functions. Zero retry loops, zero lock boilerplate, zero approval state machines, zero trace-redaction plumbing. Trivial to unit test and reuse. |
+| **Workflow Wiring (`*.runrail.json`)** | Canonical JSON (authored from typed code, JSON, or visual canvas in **Runrail Studio**, roadmap) | Parallel levels, `ready` JSONLogic gates, hardware `lock`s, `timeoutMs`, `retries`/`retryDelayMs`, bounded `repeat`, keyed `forEach`, `await` human gates, `deliver` contracts. |
+| **Composable Super-Blocks (`NodeDef.Call`)** | Reusable sub-flows (`flow` + optional Merkle `pin`) | Any verified multi-step workflow becomes a single reusable flowable you can drop into another contract (and, once **Runrail Studio** ships, onto the visual canvas). |
 
 Every building block you write for a security agent, voice notetaker, care app, or ops CLI **will be** a drag-and-drop node in **Runrail Studio** (roadmap) with zero throwaway glue.
 

@@ -19,9 +19,9 @@ async function main(): Promise<void> {
   if (!cmd || cmd === "--help" || cmd === "-h") {
     console.log(`runrail CLI (runrail-spec/v1)
 Usage:
-  runrail validate <flow.json>
+  runrail validate <name.runrail.json>
   runrail validate-dir <dir>
-  runrail mermaid <flow.json>`);
+  runrail mermaid <name.runrail.json>`);
     process.exit(0);
   }
 
@@ -48,7 +48,7 @@ Usage:
   if (cmd === "validate-dir") {
     const dir = target ?? "examples";
     const files = readdirSync(dir)
-      .filter((f) => f.endsWith(".flow.json"))
+      .filter((f) => f.endsWith(".runrail.json") || f.endsWith(".flow.json"))
       .sort();
     let failed = 0;
     for (const file of files) {

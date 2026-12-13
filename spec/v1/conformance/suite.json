@@ -875,7 +875,7 @@
     },
     {
       "id": "09-await-suspend-minimal-pins-and-resume",
-      "description": "Await emits Skipped:Awaiting, suspends with Kotlin-compatible Suspension (atNodeId, resumeAt: Int, minimal pins, suspendedAt, documentDigest), and resumes cleanly.",
+      "description": "Await emits Skipped:Awaiting, suspends with a canonical v1 Suspension (atNodeId, resumeAt, minimal pins, suspendedAt, documentDigest), and resumes cleanly.",
       "flow": {
         "id": "conf.suspend-resume",
         "version": 1,
@@ -1995,7 +1995,7 @@
     },
     {
       "id": "27-per-hop-accounting-loss-downgrades-deliver",
-      "description": "Accounting.kt + Deliveries.kt: an upstream hop with accountedIn=10, accountedOut=7, accountedDropped=1 emits an Unaccounted finding and downgrades deliver to Partial with lost=true.",
+      "description": "Per-hop accounting + delivery settlement: an upstream hop with accountedIn=10, accountedOut=7, accountedDropped=1 emits an Unaccounted finding and downgrades deliver to Partial with lost=true.",
       "flow": {
         "id": "conf.per-hop-loss",
         "version": 1,
@@ -2051,7 +2051,7 @@
     },
     {
       "id": "28-after-order-only-does-not-skip",
-      "description": "Flow.kt E3b: `after` is order-only; when the predecessor skips, the downstream node STILL executes.",
+      "description": "Order-only `after`: when the predecessor skips, the downstream node STILL executes.",
       "flow": {
         "id": "conf.after-order-only",
         "version": 1,
@@ -2096,7 +2096,7 @@
     },
     {
       "id": "29-ready-true-overrides-upstream-skip",
-      "description": "Flow.kt §ready: a true `ready` gate using `$.bound` overrides an upstream skip on an alternative input branch.",
+      "description": "`ready` predicate: a true `ready` gate using `$.bound` overrides an upstream skip on an alternative input branch.",
       "flow": {
         "id": "conf.ready-alt-inputs",
         "version": 1,
@@ -2192,7 +2192,7 @@
     },
     {
       "id": "30-secret-default-rejected",
-      "description": "Flow.kt ParamType.Secret: declaring a hardcoded `default` on a Secret env parameter fails statically with secret_default.",
+      "description": "Secret env guard: declaring a hardcoded `default` on a Secret env parameter fails statically with secret_default.",
       "flow": {
         "id": "conf.secret-default",
         "version": 1,

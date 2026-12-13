@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://viaalink.com/schemas/runrail/v1/trace.schema.json",
   "title": "Runrail Deterministic Trace, Per-Hop Accounting & Placement v1",
-  "description": "Path-ordered execution ledger aligned with Trace.kt, Accounting.kt, Deliveries.kt, and ADR 0018 placement recording.",
+  "description": "Path-ordered deterministic execution ledger with hash-chained event digests, dual conservation accounting, delivery shortfalls, and capability placement recording for runrail-spec/v1.",
   "type": "object",
   "required": ["flowId", "version", "documentDigest", "outputsDigest", "events", "findings", "shortfalls", "accounting", "locks", "traceDigest"],
   "additionalProperties": false,
@@ -20,7 +20,7 @@
     },
     "findings": {
       "type": "array",
-      "description": "Per-hop data-unit conservation findings matching Accounting.kt (Accounted | Unaccounted | Unstated) across top-level and nested hops.",
+      "description": "Per-hop data-unit conservation findings (Accounted | Unaccounted | Unstated) across top-level and nested hops.",
       "items": { "$ref": "#/$defs/RunFinding" }
     },
     "shortfalls": {
@@ -110,7 +110,7 @@
     },
     "RunFinding": {
       "type": "object",
-      "description": "Per-hop unit conservation record matching Accounting.kt RunFinding.",
+      "description": "Per-hop unit conservation finding record.",
       "required": ["path", "nodeId", "level", "entered", "left", "dropped"],
       "additionalProperties": false,
       "properties": {
@@ -134,7 +134,7 @@
         "lost": {
           "type": "boolean",
           "default": false,
-          "description": "True when triggered by an upstream Accounting.kt Unaccounted finding (silent data-unit loss)."
+          "description": "True when triggered by an upstream Unaccounted finding (silent data-unit loss)."
         }
       }
     },
@@ -153,7 +153,7 @@
         "placement": { "$ref": "#/$defs/Placement" },
         "extras": {
           "type": "object",
-          "description": "Optional per-hop extras including Accounting.kt keys (`accountedIn`, `accountedOut`, `accountedDropped`, `accountedBecause`) and ADR-0007 `authz`."
+          "description": "Optional per-hop extras including unit-accounting keys (`accountedIn`, `accountedOut`, `accountedDropped`, `accountedBecause`) and authorization metadata (`authz`)."
         },
         "eventDigest": {
           "$ref": "#/$defs/Digest",

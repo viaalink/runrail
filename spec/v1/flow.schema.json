@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://viaalink.com/schemas/runrail/v1/flow.schema.json",
-  "title": "Runrail FlowDefinition v1 (Kotlin Flow.kt Wire-Compatible)",
-  "description": "Canonical serialisable flow document aligned 1:1 with com.viaalink.runrail.model.FlowDefinition (legacy in-tree name: host.asd.vialink.reflow.model.FlowDefinition) and ADR 0018 (needs, not target). See SEMANTICS.md and CANONICALIZATION.md.",
+  "title": "Runrail FlowDefinition v1",
+  "description": "Canonical language-agnostic serializable workflow definition for runrail-spec/v1. See SEMANTICS.md and CANONICALIZATION.md.",
   "type": "object",
   "required": ["id", "version", "nodes", "edges", "targets"],
   "additionalProperties": false,
@@ -47,13 +47,13 @@
     },
     "outputs": {
       "type": "object",
-      "description": "Named output record exposed to callers: outputName -> nodeId (Flow.kt E1).",
+      "description": "Named output record exposed to callers: outputName -> nodeId.",
       "propertyNames": { "$ref": "#/$defs/Name" },
       "additionalProperties": { "$ref": "#/$defs/NodeId" }
     },
     "deliver": {
       "type": "array",
-      "description": "Outcome contracts verified by Deliveries.settle (Flow.kt E2). `expect` binds directly to the target node's produced value.",
+      "description": "Outcome contracts verified by delivery settlement. `expect` binds directly to the target node's produced value.",
       "items": {
         "type": "object",
         "required": ["node"],
@@ -127,7 +127,7 @@
     },
     "BodyFlow": {
       "type": "object",
-      "description": "Inline FlowDefinition body for forEach / repeat (Flow.kt uses FlowDefinition verbatim).",
+      "description": "Inline FlowDefinition body for forEach / repeat.",
       "required": ["nodes", "edges", "targets"],
       "additionalProperties": false,
       "properties": {
@@ -163,11 +163,11 @@
         "kind": {
           "type": "string",
           "minLength": 1,
-          "description": "Executor kind registered in ExecutorRegistry (matches Flow.kt NodeDef.Host.kind)."
+          "description": "Executor kind registered in the host ExecutorRegistry."
         },
         "config": {
           "type": "object",
-          "description": "Static executor configuration map (Kotlin stores Map<String, String>; v1 JSON allows scalar/structured config values)."
+          "description": "Static executor configuration map (v1 JSON allows scalar and structured config values)."
         },
         "configExpr": {
           "type": "object",
@@ -308,7 +308,7 @@
         "id": { "$ref": "#/$defs/NodeId" },
         "flow": {
           "$ref": "#/$defs/FlowName",
-          "description": "Called flow name resolved via FlowResolver (matches Flow.kt NodeDef.Call.flow)."
+          "description": "Called flow name resolved via the host FlowResolver."
         },
         "onError": { "enum": ["Fail", "Skip"], "default": "Fail" },
         "ready": {},

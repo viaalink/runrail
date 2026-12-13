@@ -6,122 +6,327 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Runrail (`viaalink/runrail`)
 
-**Deterministic, Fail-Closed Workflow Intermediate Representation (IR), Static Verifier, and Offline-Replayable Audit Engine.**
+**Runrail** is an open, language-agnostic workflow format and small embeddable engine for running sensitive multi-step tasks safely. It checks every workflow before step 1, stops for a real person before risky actions, and writes a tamper-evident record you can verify offline later.
 
-Runrail is zero-dependency formal verification and security infrastructure for declarative workflows. Every workflow is statically validated before step 1 executes, pinned by an RFC 8785 Merkle `documentDigest`, gated by un-downgradeable human approval boundaries, and recorded in a hash-chained, secret-redacted `TraceRecord` that can be replayed offline - providing verifiable technical evidence supporting **NEN 7510**, **ISO 27001**, and **GDPR Art. 22**.
+> **Runrail is Pure, Replayable, Auditable Document Logic.** A workflow is not an opaque script that crashes halfway through production: it is a static, inspectable document whose safety, termination bounds, hardware locks, and human approvals are verified *before* a single side effect occurs. ([Philosophy](./docs/PHILOSOPHY.md))
 
-> **Status & Versions:** Spec revision **`runrail-spec/v1 R1e`** · Reference package **`@viaalink/runrail 1.0.0-alpha.2`** (pre-release, private Stage 0 review; historical internal prototypes `v0`–`v4` are archived in `docs/PHILOSOPHY.md`). Review locally via `just spec-serve` (`127.0.0.1:7390`, `noindex`).
->
-> **Core promise in three questions:** Every feature answers one of: *(1) What ran?* (`documentDigest` + path-ordered trace), *(2) Who agreed to it?* (static human approval gates + `authorizeResume` approver record), and *(3) Can I check it later?* (edit-detecting SHA-256 hash chain + offline replay reporting `recomputed`, `consistent`, and `unverifiable` counts).
->
-> **What `documentDigest` does NOT cover:** External executor binary/source code, external service/model versions (recorded separately in `TraceEvent.executor`), and `trigger` scheduling rules.
->
-> **What `RunResult.Partial` means:** (a) no `deliver` contract is declared and a step skipped (`PredicateFalse`, `OwnerDenied`) or failed under `onError: Skip`; (b) a `deliver` contract was unmet or flagged silent upstream unit loss (`shortfalls[].lost: true`); or (c) an owner denied a gated action (`Skipped:OwnerDenied`).
+**Status:** Spec revision `runrail-spec/v1 R1e` · Reference package `@viaalink/runrail 1.0.0-alpha.2` (pre-release, private review).
 
 ---
 
-## Why This Repository Exists
+## When to Use Runrail
 
-In both `reflow-py` and `runrail-kt`, the final section said the same thing:
+- **Use it** when a workflow touches real infrastructure, customer data, or external tools, needs a person to approve risky steps, or must leave an auditable record without running a separate workflow server.
+- **Use it** when you want living workflow diagrams generated straight from your code or JSON without running side effects.
+- **Skip it** for simple helper functions, or for massive distributed jobs running across thousands of cloud workers where a dedicated server cluster (such as Temporal) makes more sense (see [Comparison & Roadmap](./docs/COMPARISON-AND-ROADMAP.md)).
 
-> *"Neither engine is the real asset. **The contract is**, and it currently lives as prose in two READMEs."*
-
-`viaalink/runrail` makes that contract formally specified, statically verifiable, and cross-language testable - packaged as **1 language-agnostic specification (`spec/v1/`) + 1 embeddable library per language** (with tree-shakeable subpath exports):
-
-| Module / Subpath | Status | Purpose |
-|---|---|---|
-| [`spec/v1/`](./spec/v1) (`@viaalink/runrail/spec/*`) | **Shipped (CI-verified)** | Canonical `flow`, `protocols`, `trace`, and `suspension` JSON Schemas + **150-case Conformance Suite (`ADR-0001`–`ADR-0007` + R1b–R1e) + 6 JSON vectors (+1 programmatic -0 = 7 JCS/Merkle tests)** |
-| [`src/`](./src) (`@viaalink/runrail`) | **Shipped (CI-verified)** | Zero-dependency TypeScript/Bun/Node/Browser static verifier & engine (`validate`, `plan`, `run`, `suspend/resume`, `verifyTrace`, three-way `replay`, `Accounting`, `mermaid`, CLI) |
-| [`src/authz/`](./src/authz) (`@viaalink/runrail/authz`) | **Shipped (CI-verified)** | Zero-dependency OpenID AuthZEN 1.0 HTTP adapter for `authorizeResume` & `authorizeCall` (Cedar / OPA / Cerbos / gateway PDP) |
-| [`src/mcp/`](./src/mcp) (`@viaalink/runrail/mcp`) | **Shipped (CI-verified)** | Typed tool-manifest bridge (`mcp.json` → static `PortSpec`s) constraining external MCP servers with fail-closed `T2` + `ownerAnswer` gates |
-| [`src/triggers/`](./src/triggers) (`@viaalink/runrail/triggers`) | **Shipped (CI-verified)** | Declarative `trigger: { on, match }` event router, cron matcher, and allowlisted zero-shell `via.task` executor |
-| [`skills/runrail-validate/`](./skills/runrail-validate/SKILL.md) | **Shipped (Portable Skill)** | Conformance validation & adversarial input-testing runbook for external CLI/tool pipelines |
-| [`site/`](./site) | **Private Review (`127.0.0.1`)** | Stage 0 specification portal & interactive 3-scenario static-verifier simulator (`noindex`) |
-
-> **Honest Scope & Kotlin Parity:** `runrail-ts`, `spec/v1`, `/authz`, `/mcp`, and `/triggers` are tested code today (**178 tests / 934 assertions passing**: 150 flow conformance cases + 6 JSON digest vectors + 1 programmatic `-0` test + 12 security/ADR unit tests + 6 MCP + 3 triggers; `v1.0.0-alpha.2`). Standalone pure-Kotlin `com.viaalink.runrail` (`runrail-kt`) passes 42/150 baseline cases + 6 JSON vectors and needs `ADR-0001`–`ADR-0007` + `R1b`–`R1e` ported before public `v1.0` parity. The Android app's in-tree `Trace.kt` still uses `fnv1a64:`. See [`CONFORMANCE.md`](./CONFORMANCE.md) §3 for the authoritative per-runtime status table and [`docs/adr/`](./docs/adr) (`ADR-0001`–`ADR-0007`).
-
----
-
-## Quick Verification
+## First Run (Under 10 Lines)
 
 ```bash
 bun install
-just check          # Strict TypeScript check + 178 tests (150 conformance + 7 JCS/Merkle + 12 security/ADR + 6 MCP + 3 triggers) + 5 example flows + Kotlin fixture check + 11-file count audit
-just review-bundle  # Run live proof checks + automated consistency audit and export ONE single review file (dist/runrail-review-bundle.md)
-just spec-bundle    # Generates dist/runrail-spec-review-bundle.md (+ commit-stamped copy) for review
-just spec-serve     # Opens the private Spec & Interactive Verification Portal on http://127.0.0.1:7390
+bun run src/cli.ts validate examples/01-multi-node-service-recovery.runrail.json
+bun run src/cli.ts validate examples/04-forged-ai-approval-blocked.runrail.json
+just check
+```
+
+The first command validates a service-recovery workflow with a human approval gate. The second blocks a forged approval before step 1 runs. `just check` runs the full conformance suite and repository audits.
+
+---
+
+## How the 4 Pieces Fit Together (Flowables + `*.runrail.json`)
+
+Runrail is not only a workflow engine: it is **a way of writing software**. Instead of burying retries, locks, approvals, and audit logging inside tangled functions across a codebase, you write small, single-purpose **flowables** (30 to 80 line functions with explicit typed inputs and outputs) and stitch them together declaratively in **`<name>.runrail.json`**.
+
+Because **what a component does** is strictly separated from **how components are wired together**, unit testing, living diagrams, static safety checks, human pauses, and offline-verifiable traces all fall out of the same clean architecture.
+
+A `*.runrail.json` file holds only the **wiring contract and non-secret options**, never your application code or live run data. Filenames are non-normative (never hashed); `<name>.runrail.json` is the recommended pattern so editors can attach the schema automatically, while bare `runrail.json` is reserved for optional repo-level config.
+
+| Piece | What It Holds |
+|---|---|
+| **Flowables (Host Catalog)** | Your real TypeScript, Kotlin, Go, or Python code components, registered by capability name and risk tier (`T0`-`T3`). |
+| **`*.runrail.json`** | The wiring contract and static options that stitch flowables together: order, data wires, human pauses, loop bounds, and success checks. |
+| **Inputs & Pause Snapshot** | Live data for one run, plus the minimal redacted snapshot saved while waiting for a person to decide. |
+| **Trace Record** | The hash-chained record of what actually ran, who approved it, and what came out (with secrets scrubbed). |
+
+A single step in a `*.runrail.json` file looks small because it does three jobs at once without holding application code:
+
+```json
+{ "id": "send_request", "type": "host", "kind": "mail.send_consent_request", "trust": "T2" }
+```
+
+1. **Binds** this slot to the real host function registered under `"mail.send_consent_request"`.
+2. **Enforces a risk floor** so the flow is rejected before step 1 unless a human approval step is wired into it.
+3. **Seals** the step's position, risk level, and incoming wires into the flow fingerprint so nobody can swap it out while a person is paused.
+
+### How Your Code Connects
+
+```text
+Flowables (normal code)  <-- wired by -->  <name>.runrail.json  -->  Live Diagram (Mermaid)
+                                                   |
+                                            Runrail Engine  -->  Suspension / TraceRecord (in memory)
+```
+
+- **Normal code:** Write small single-purpose flowables in plain TS, Kotlin, Go, or Python; they never import Runrail.
+- **One file per contract:** Stitch flowables in `<name>.runrail.json` (by hand or from a typed builder), never one file per helper.
+- **Live diagrams:** Generate an always-current Mermaid diagram straight from `<name>.runrail.json` without running any code.
+- **Zero engine I/O:** Runrail returns small in-memory JSON records (2 to 20 KB) for your app to save; pass file hashes, not large blobs.
+
+Details on code wiring, storage, flow edits, and consent revocations live in [`docs/FAQ.md`](./docs/FAQ.md).
+
+---
+
+## One Small End-to-End Example
+
+This short example shows the entire path in one place: two plain code flowables in a catalog, one contract file wiring them together, live data going in, a human pause, and the engine calling your functions.
+
+### 1. Register your flowables (Catalog)
+
+```ts
+import { createCatalog, runFlow, resumeFlow, type FlowDefinition } from "@viaalink/runrail";
+
+const catalog = createCatalog({
+  "site.check": {
+    descriptor: {
+      kind: "site.check", trust: "T0",
+      inputs: [{ name: "url", schemaId: "Text@1" }],
+      output: { name: "out", schemaId: "Check@1" },
+    },
+    execute: async ({ inputs }) => ({ ok: false, url: inputs["url"] }),
+  },
+  "mail.send": {
+    descriptor: {
+      kind: "mail.send", trust: "T2",
+      inputs: [
+        { name: "report", schemaId: "Check@1" },
+        { name: "approval", schemaId: "Approval@1", ownerAnswer: true },
+      ],
+      output: { name: "out", schemaId: "Sent@1" },
+    },
+    execute: async ({ inputs }) => ({ sent: true, report: inputs["report"] }),
+  },
+});
+```
+
+### 2. Wire the contract (`alert.runrail.json`)
+
+```json
+{
+  "id": "site-alert",
+  "version": 1,
+  "env": [{ "name": "targetUrl", "type": "Text", "required": true }],
+  "nodes": [
+    { "id": "url", "type": "param", "name": "targetUrl", "schemaId": "Text@1" },
+    { "id": "check", "type": "host", "kind": "site.check", "trust": "T0" },
+    { "id": "ask_human", "type": "await", "schemaId": "Approval@1", "awaiting": "approval", "context": ["report"] },
+    { "id": "notify", "type": "host", "kind": "mail.send", "trust": "T2" }
+  ],
+  "edges": [
+    { "from": "url", "to": "check", "toPort": "url" },
+    { "from": "check", "to": "ask_human", "toPort": "report" },
+    { "from": "check", "to": "notify", "toPort": "report" },
+    { "from": "ask_human", "to": "notify", "toPort": "approval" }
+  ],
+  "targets": ["notify"]
+}
+```
+
+### 3. Pass live data and run
+
+```ts
+const used = new Set<string>();
+const consumeSuspension = ({ suspensionId }: { suspensionId: string }) =>
+  used.has(suspensionId) ? false : (used.add(suspensionId), true);
+const secret = "demo-hmac-secret-at-least-16-bytes!";
+
+// Start: Runrail validates the contract, calls site.check("https://example.org"), and pauses at ask_human.
+const paused = await runFlow(flow, {
+  catalog,
+  env: { targetUrl: "https://example.org" },
+  suspensionSecret: secret,
+  consumeSuspension,
+});
+
+// Later, after a real person clicks Approve: Runrail calls mail.send and returns the trace.
+if (paused.status === "Suspended") {
+  const done = await resumeFlow(flow, paused.suspension, { approved: true }, {
+    catalog,
+    env: { targetUrl: "https://example.org" },
+    suspensionSecret: secret,
+    consumeSuspension,
+    subject: { type: "operator", id: "oncall@example.org" },
+    authorizeResume: async () => ({ decision: true, channel: "approval" }),
+  });
+  // done.status === "Ok"
+  // done.outputs["notify"] === { sent: true, report: { ok: false, url: "https://example.org" } }
+  // done.trace.events.length === 4 (hash-chained -> done.trace.traceDigest)
+}
 ```
 
 ---
 
-## Static Verification, Security Guarantees & Regulatory Auditability
+## What Runrail Guarantees
 
-Runrail treats every workflow definition as **untrusted input** until Phase 1 static analysis proves it satisfies the contract. Zero side effects can occur before validation succeeds:
+Every rule below is proven by the [normative semantics](./spec/v1/SEMANTICS.md) and the [150-case conformance suite](./spec/v1/conformance/suite.json).
 
-1. **Fail-Closed Static Analysis (Phase 1):** Rejects graph cycles (`cycle`), recursive subflow cycles (`call_cycle`), unknown ports, unbound required ports, invalid loop bounds (`invalid_repeat_bound`, `invalid_foreach_limit`), invalid `Call.pin` hashes, and retries on gated actions (`retry_on_gated_action`) before step 1 executes. Expressions run inside a bounded, prototype-safe, finite-number JSONLogic subset with no `eval()` or arbitrary code execution.
-2. **Un-Downgradeable Trust Floor & Human Oversight (GDPR Art. 22):** Effective trust is always `max(descriptor.trust, node.trust)` and cannot be lowered by workflow fields or registry overrides. Mutating `T2`/`T3` actions statically require an `ownerAnswer` port wired directly to an allowlisted human `await` channel (`decision_not_an_answer` blocks expressions, hosts, and webhooks before execution). Refusal (`{ approved: false }`) enforces `Skipped:OwnerDenied` ahead of `ready` predicates.
-3. **Single-Use Authenticated Suspensions:** Pausing at `await` freezes only minimal upstream `pins` with secrets redacted, binds the snapshot to `documentDigest` + `gates`, and requires a unique `suspensionId`, a ≥ 16-byte HMAC secret (or external `verifySuspension` verifier), and atomic single-use `consumeSuspension` to prevent replay or mid-wait tampering.
-4. **Tamper-Evident Audit Trail & Offline Replay (NEN 7510 / ISO 27001):** Every run emits a deterministic, path-ordered `TraceRecord` linked by a per-event SHA-256 hash chain (`eventDigest` → `traceDigest`, `ADR-0006`), authenticated `TraceEvent.approver` & `TraceEvent.executor` metadata (`ADR-0007`), dual conservation accounting (`entered == left + dropped` at run level and `accountedIn - accountedOut - accountedDropped` per hop), automatic `ParamType.Secret` redaction across nested scopes, and offline `replayFlow()` verification without re-invoking live external APIs.
+### 1. Nothing runs until the flow is checked
 
-See [`docs/COMPLIANCE-EVIDENCE.md`](./docs/COMPLIANCE-EVIDENCE.md) for the exact control-by-control mapping to **NEN 7510:2024**, **ISO 27001:2022 (Control 8.15)**, and **GDPR (Art. 5, 22, 32)**.
+A flow with a loop that cannot end, a missing input, or a retry on an approval-gated action is refused before step 1. No external command or network call runs when a flow fails this check.
 
----
+```text
+$ bun run src/cli.ts validate examples/04-forged-ai-approval-blocked.runrail.json
+INVALID security.forged-ai-approval-blocked:
+  - [decision_not_an_answer] Port 'approval' on 'contain_host' requires
+    ownerAnswer=true from an allowlisted human NodeDef.Await (found 'expr').
+```
 
-## One Open Specification for APIs, Contracts, Workflows & Living Diagrams From Code
+### 2. A flow cannot lower its own approval level
 
-Because `runrail-spec/v1` is a compact, language-neutral JSON IR with typed ports, static verification, Merkle digests, and built-in Mermaid export (`flowToMermaid()` / `runrail mermaid <flow.json>` / Kotlin `Mermaid.kt`), it acts as a shared contract across systems that traditionally spoke incompatible formats - and **generates living diagrams directly from code or JSON IR without executing side effects** (just like Python `reflow-py` extracts graphs from typed Python source):
+Every tool declares its own risk level in the host catalog. An action that changes a system always needs a person's explicit yes, and a flow cannot route around that check or downgrade it. If the person says no, the action never runs.
 
-| Domain | What Runrail Specifies | Concrete Examples |
+```json
+{
+  "nodes": [
+    { "id": "probe", "type": "host", "kind": "probe.http", "trust": "T0" },
+    { "id": "ask_human", "type": "await", "schemaId": "Approval@1", "awaiting": "approval" },
+    { "id": "restart", "type": "host", "kind": "service.restart", "trust": "T2" }
+  ],
+  "edges": [
+    { "from": "probe", "to": "ask_human", "toPort": "evidence" },
+    { "from": "ask_human", "to": "restart", "toPort": "approval" }
+  ],
+  "targets": ["restart"]
+}
+```
+
+### 3. A pause cannot be replayed or altered
+
+When a flow pauses for approval, the snapshot is sealed to that exact flow and the data the person saw. Each approval works once. Replaying an old approval or editing the flow while paused fails with zero steps executed.
+
+```text
+Run 1  -> Suspended (id: susp_demo_01, waiting at: ask_human, unlocks: restart [T2])
+Resume -> Ok (approved by oncall@example.org)
+Replay -> Failed: Refused resume at 'ask_human':
+          suspension 'susp_demo_01' has already been consumed.
+```
+
+### 4. Every run leaves a record you can check later
+
+Each step is chained to the step before it, so editing an earlier step breaks every link that follows. Secrets are scrubbed from the record automatically, and you can verify a past run offline without calling live services again.
+
+```json
+{
+  "documentDigest": "sha256:a0958aee6b66e887...",
+  "traceDigest": "sha256:156c0a891647fae9...",
+  "accounting": { "entered": 3, "left": 3, "dropped": 0, "balanced": true },
+  "events": [
+    { "nodeId": "probe", "outcome": "Produced", "eventDigest": "sha256:b1bef1b38962336d..." },
+    { "nodeId": "ask_human", "outcome": "Produced", "approver": "oncall@example.org", "eventDigest": "sha256:c07bad4228d6933e..." },
+    { "nodeId": "restart", "outcome": "Produced", "eventDigest": "sha256:ea92252393594869..." }
+  ],
+  "verifyTrace": { "ok": true },
+  "replay": { "digestMatch": true, "verified": 3, "mismatched": 0 }
+}
+```
+
+### Specification & Identifier Reference
+
+| Identifier / Rule | Plain Meaning | Specified In |
 |---|---|---|
-| **APIs & Service Contracts** | Typed input/output `PortSpec`s, explicit `deliver` success contracts, bounded retries, and resource locks | REST/HTTP health & provisioning pipelines, webhook ingestion with fail-closed `T2` mutation gates, database schema/data migrations |
-| **Living Diagrams From Code & Visual Workflows** | A single verifiable JSON IR generated from typed code (`reflow-py`, TS/Kotlin builders) or visual editors that exports live diagrams (`flowToMermaid()`) *and* executes against real live host adapters - zero stale wiki diagrams, zero arbitrary JS `Code` nodes | Extracting diagrams directly from Python/TS/Kotlin workflows, overlaying `TraceRecord` run outcomes on the same graph, or bridging **n8n**, **Windmill**, **Node-RED**, **Kestra**, and **BPMN / Mermaid** with real HTTP/CLI/SDK interfacing |
-| **Auditable & Regulated Systems** | Immutable RFC 8785 `documentDigest`, hash-chained `TraceRecord`, secret redaction, dual conservation accounting, and GDPR Art. 22 human `await` boundaries | **NEN 7510** care-administration handovers & clinician sign-offs, **ISO 27001** infrastructure/security remediation (**SPATIA**), financial invoice & payout approvals |
-| **Deterministic Offline Replay & Forensics** | Path-ordered `TraceEvent`s + per-output SHA-256 digests enabling `replayFlow()` with zero live network calls | Reproducing production incidents offline, verifying zero regressions before deploying a workflow edit, independent audit verification months after execution |
-| **Typed External Tool Bridges (incl. MCP)** | Static per-tool descriptors (`mcp.<server>.<tool>`), OpenID AuthZEN PDP hooks (`authorizeCall` / `authorizeResume`), and fail-closed `T2` defaults | GitHub PR review & gated merge (`examples/03-github-pr-review-approve.flow.json`), ticketing/CRM tool servers, multi-host fleet sweeps (`examples/05-fleet-health-sweep-bounded.flow.json`) |
+| `cycle`, `call_cycle`, `invalid_repeat_bound`, `invalid_foreach_limit` | Rejects endless graph loops, recursive subflow loops, and unbounded iterations before step 1 | [`SEMANTICS.md` §2.6](./spec/v1/SEMANTICS.md), [`suite.json`](./spec/v1/conformance/suite.json) |
+| `retry_on_gated_action` | Blocks automatic retries on non-idempotent approval-gated actions (one approval covers one attempt) | [`SEMANTICS.md` §1.1e, §2.6](./spec/v1/SEMANTICS.md), cases `58a`-`58f`, `62a`-`62c` |
+| `effectiveTrust = max(descriptor.trust, node.trust)` | A flow may raise a tool's trust tier (`T0`-`T3`), never lower it | [`SEMANTICS.md` §2.1](./spec/v1/SEMANTICS.md), cases `43a`-`43e` |
+| `decision_not_an_answer`, `missing_owner_answer` | Blocks missing approvals and non-human sources (expressions, hosts, webhooks) on `ownerAnswer` ports | [`SEMANTICS.md` §2.2, §2.5](./spec/v1/SEMANTICS.md), cases `04`, `05`, `45a`, `49a`-`49d` |
+| `Skipped:OwnerDenied` | Enforces human refusal (`{ approved: false }`) ahead of any `ready` predicate | [`SEMANTICS.md` §1.1a, §2.9](./spec/v1/SEMANTICS.md), cases `48a`-`48d` |
+| `documentDigest`, `suspensionId`, `consumeSuspension` | Pins a pause to the exact canonical flow and makes gated resumes single-use and authenticated | [`CANONICALIZATION.md`](./spec/v1/CANONICALIZATION.md), [`SEMANTICS.md` §1.1d](./spec/v1/SEMANTICS.md), cases `60a`-`61f` |
+| `eventDigest` -> `traceDigest`, `replayFlow()` | Hash-chains every step in path order and verifies past runs offline | [`SEMANTICS.md` §7](./spec/v1/SEMANTICS.md), cases `52a`-`52f`, `62g`-`62h` |
+| `entered == left + dropped` & per-hop `findings` | Guarantees zero silent step drops or unaccounted data-unit loss | [`SEMANTICS.md` §4](./spec/v1/SEMANTICS.md), cases `13`, `13b` |
+| `ParamType.Secret` / `Secret@1` redaction | Scrubs secrets across traces, errors, suspensions, and nested subflows, marking tainted events | [`SEMANTICS.md` §5](./spec/v1/SEMANTICS.md), cases `09b`, `14`, `59a`-`59e` |
+| `authorizeCall`, `authorizeResume` | OpenID AuthZEN 1.0 policy hooks for external policy engines (OPA, Cedar, ODRL evaluators) | [`SEMANTICS.md` §8](./spec/v1/SEMANTICS.md), [`ODRL-AND-SEMANTICS.md`](./docs/ODRL-AND-SEMANTICS.md), cases `53a`-`53d` |
 
-### Shipped Executable Examples (`examples/`)
+### Compliance Controls Supported
 
-- **`01-multi-node-service-recovery.flow.json`**: Multi-host API health probe (`T0`), deterministic JSONLogic escalation rule, authenticated operator `await` gate, gated service restart (`T2`), and post-restart `deliver` verification.
-- **`02-storage-mount-recovery.flow.json`**: Storage mount diagnostic & lock-serialized recovery workflow with secret-safe audit traces.
-- **`03-github-pr-review-approve.flow.json`**: CI/API contract pipeline that checks build/diff status (`T0`), suspends for signed human approval (`await` + AuthZEN), and executes the merge (`T2`) pinned to `documentDigest`.
-- **`04-forged-ai-approval-blocked.flow.json`**: Negative security proof: demonstrates Phase 1 rejecting a forged `{ approved: true }` expression with `decision_not_an_answer` before a single external interface runs.
-- **`05-fleet-health-sweep-bounded.flow.json`**: Bounded `forEach` fleet sweep with `Collect.Keyed` and dual conservation accounting (`entered == left + dropped`) so zero silent drops can pass as `Ok`.
+| Guarantee | Control Supported | Detailed Mapping |
+|---|---|---|
+| A flow cannot lower its own approval level + human sign-off recorded | **GDPR Art. 22** (meaningful human oversight on automated decisions) | [`docs/COMPLIANCE-EVIDENCE.md`](./docs/COMPLIANCE-EVIDENCE.md) |
+| Every run leaves a hash-chained, offline-verifiable record | **ISO 27001:2022 (Control 8.15)** & **NEN 7510:2024** (event logging and audit integrity) | [`docs/COMPLIANCE-EVIDENCE.md`](./docs/COMPLIANCE-EVIDENCE.md) |
+| Automatic secret redaction + single-use authenticated suspensions | **GDPR Art. 5 & 32** (data minimization and technical safeguards) | [`docs/COMPLIANCE-EVIDENCE.md`](./docs/COMPLIANCE-EVIDENCE.md) |
 
----
-
-## Constraining Untrusted External Callers (Scripts, MCP Servers & LLMs)
-
-Runrail is **not** an LLM or agent framework - it contains no model runtime, prompt orchestrator, or generative component. Instead, it serves as a **fail-closed static verification boundary** when untrusted external callers (such as third-party scripts, webhooks, MCP servers, or external LLMs) propose workflows or invoke external tools:
-
-- **External tool isolation (`@viaalink/runrail/mcp`):** Third-party MCP server tools are imported as typed `PortSpec` descriptors that default fail-closed to `T2` + `ownerAnswer` unless explicitly allowlisted as read-only by the host operator.
-- **Adversarial input stress testing:** To verify that Runrail's static verifier holds under malformed or adversarial machine-generated workflows, we maintain an external caller stress-test harness ([`scripts/benchmark-ai-authoring.ts`](./scripts/benchmark-ai-authoring.ts), methodology in [`docs/proposals/r2/BENCHMARK-AI-AUTHORING.md`](./docs/proposals/r2/BENCHMARK-AI-AUTHORING.md)). Across 144 externally generated candidate workflows (including explicit approval-bypass attempts) plus 8 hostile engine regression vectors, Phase 1 static validation and runtime gates allowed **`0/144` unapproved gated executions** (`missing_owner_answer` / `decision_not_an_answer`) with zero engine crashes.
+> **Honest boundaries:** The flow digest covers the declarative graph and parameters, not external executor binaries, external model/service versions (recorded separately in the trace), or `trigger` schedules. An unsigned, unanchored trace detects partial edits; claiming tamper-evidence requires a host signature or an external digest anchor.
 
 ---
 
-## Normative Specification & Governance
+## Runnable Examples (`examples/`)
 
-* [**`spec/v1/CANONICALIZATION.md`**](./spec/v1/CANONICALIZATION.md) - Normative RFC 8785 (JCS) + SHA-256 rules and recursive Merkle `Shapes.document` preimage specification.
-* [**`spec/v1/SEMANTICS.md`**](./spec/v1/SEMANTICS.md) - Normative static validation precedence, strict JSONLogic (`{"obj": {...}}`), `Collect.Keyed` (`List<ItemResult@1>`), do-while `Repeat`, ADR 0018 `needs`/`placement`, dual accounting conservation, `Deliveries.settle()`, and secret redaction/re-binding on `resume()`.
-* [**`spec/v1/GLOSSARY.md`**](./spec/v1/GLOSSARY.md) - Normative v1 wire terminology and `suspensionId` format rules.
-* [**`spec/v1/KOTLIN-COMPATIBILITY.md`**](./spec/v1/KOTLIN-COMPATIBILITY.md) - Wire parity with `com.viaalink.runrail` and the embedded Android `fnv1a64` → `sha256` migration guide.
-* [**`CONFORMANCE.md`**](./CONFORMANCE.md) - Conformance suite gate (`spec/v1/conformance/suite.json`), live per-runtime status table, and naming/conformance rules.
-* [**`GOVERNANCE.md`**](./GOVERNANCE.md) - Maintainer structure, RFC process, and backwards-compatibility policy.
+- [`01-multi-node-service-recovery.runrail.json`](./examples/01-multi-node-service-recovery.runrail.json): Health check, escalation rule, operator approval, gated restart, and post-restart verification.
+- [`02-storage-mount-recovery.runrail.json`](./examples/02-storage-mount-recovery.runrail.json): Storage diagnostic and lock-serialized recovery with secret-safe traces.
+- [`03-github-pr-review-approve.runrail.json`](./examples/03-github-pr-review-approve.runrail.json): Build check, signed human approval, and gated merge pinned to the flow digest.
+- [`04-forged-ai-approval-blocked.runrail.json`](./examples/04-forged-ai-approval-blocked.runrail.json): Negative proof showing a forged approval rejected before any step runs.
+- [`05-fleet-health-sweep-bounded.runrail.json`](./examples/05-fleet-health-sweep-bounded.runrail.json): Bounded fleet sweep with keyed per-item results and conservation accounting.
 
-## Knowledge Transfer & Documentation
+---
 
-* [**Compliance & Audit Evidence (NEN 7510, ISO 27001, GDPR Art. 22)**](./docs/COMPLIANCE-EVIDENCE.md) - Concrete mapping from Runrail's static gates, secret redaction, hash-chained traces, and offline replay to regulatory audit controls.
-* [**Philosophy, Lineage & Developers**](./docs/PHILOSOPHY.md) - Pure, replayable document logic; `v0`→`v4` lineage (Kelvin R. Wuite, Max Sukhorukov, Alex Brechko); `reflow-py` vs `runrail-kt` vs `runrail-ts`; the Overhead Boundary Rule; Building Blocks; Accounting conservation (`entered == left + dropped`).
-* [**Viaalink Ecosystem, Auditability, Sectors & `@viaalink/sdk`**](./docs/VIAALINK-ECOSYSTEM-AND-SDK.md) - Post-execution traceability vs. imperative glue code; impact for regulated sectors; how Runrail powers Viaalink applications (Mobile, Desktop, SPATIA, `via` fleet).
-* [**Canonical Specification Overview (`runrail-spec/v1`)**](./docs/SPEC.md) - The 6-phase lifecycle, all 7 node primitives paired 1:1 with `Flow.kt` and `flow.schema.json`, `Suspension`, `Trace`, and `deliver` contracts.
-* [**Developer Guide & External Tool Bridges**](./docs/DEVELOPER-GUIDE.md) - Writing leaf Host Ops, constraining external `mcp.json` tool servers with automatic `T2` / `ownerAnswer` gates, time-travel replay debugging, and closing unauthenticated resume channels.
-* [**Comparison & Runrail Studio Roadmap**](./docs/COMPARISON-AND-ROADMAP.md) - Runrail vs. n8n, Temporal, Windmill, and raw `via.yaml`, plus the roadmap to **Runrail Studio** and SPATIA integration.
+## Living Diagrams, External Tools & Untrusted Callers
+
+Because a Runrail workflow is a compact, statically checked JSON graph, the same file drives three things at once:
+1. **Living diagrams directly from code or JSON** (`flowToMermaid()` / `runrail mermaid <name.runrail.json>`) with zero stale wiki drawings and zero side effects.
+2. **Typed external tool bridges** (`@viaalink/runrail/mcp`), importing `mcp.json` tools as typed descriptors that default fail-closed to human approval unless allowlisted as read-only.
+3. **A static boundary for untrusted callers**: Runrail contains no model runtime or prompt orchestrator. Across 144 externally generated candidate workflows (including explicit approval-bypass attempts) in our [adversarial input harness](./scripts/benchmark-ai-authoring.ts), static validation and runtime gates allowed **`0/144` unapproved gated executions** with zero engine crashes.
+
+---
+
+## Modules & Cross-Language Runtime Status
+
+| Module / Subpath | Status | Purpose |
+|---|---|---|
+| [`spec/v1/`](./spec/v1) (`@viaalink/runrail/spec/*`) | **Shipped (CI-verified)** | Canonical `flow`, `protocols`, `trace`, and `suspension` JSON Schemas + **150-case Conformance Suite + 6 JSON vectors (+1 programmatic `-0` = 7 JCS/Merkle tests)** |
+| [`src/`](./src) (`@viaalink/runrail`) | **Shipped (CI-verified)** | Zero-dependency TypeScript/Bun/Node/Browser static verifier & engine (`validate`, `plan`, `run`, `suspend/resume`, `verifyTrace`, offline `replay`, accounting, `mermaid`, CLI) |
+| [`src/authz/`](./src/authz) (`@viaalink/runrail/authz`) | **Shipped (CI-verified)** | Zero-dependency OpenID AuthZEN 1.0 HTTP adapter for external policy decision points (OPA, Cedar, Cerbos, ODRL evaluators) |
+| [`src/mcp/`](./src/mcp) (`@viaalink/runrail/mcp`) | **Shipped (CI-verified)** | Typed tool-manifest bridge (`mcp.json` -> static ports) with fail-closed approval defaults |
+| [`src/triggers/`](./src/triggers) (`@viaalink/runrail/triggers`) | **Shipped (CI-verified)** | Declarative event router, cron matcher, and allowlisted zero-shell `via.task` executor |
+| [`skills/runrail-validate/`](./skills/runrail-validate/SKILL.md) | **Shipped (Portable Skill)** | Conformance validation & adversarial input-testing runbook |
+| [`site/`](./site) | **Private Review (`127.0.0.1`)** | Interactive specification portal (`just spec-serve` on `http://127.0.0.1:7390`, `noindex`) |
+
+> **Honest Scope & Cross-Language Runtime Status:** `runrail-spec/v1` is a language-agnostic specification. Today, `runrail-ts` passes the full suite (**178 tests / 934 assertions passing**: 150 flow conformance cases + 6 JSON digest vectors + 1 programmatic `-0` test + 12 security unit tests + 6 MCP + 3 triggers; `v1.0.0-alpha.2`). Standalone `runrail-kt` (`com.viaalink.runrail`) passes 42/150 baseline cases + 6 JSON vectors and is porting the remaining `R1b`-`R1e` cases before public `v1.0` parity; `runrail-py` and `runrail-go` are next. See [`CONFORMANCE.md`](./CONFORMANCE.md) §3 for the authoritative per-runtime status table.
+
+---
+
+## Commands for Reviewers
+
+```bash
+just check          # TypeScript check + full test suite + 5 examples + count audit + REUSE lint
+just review-bundle  # Live proof checks + single review file export (dist/runrail-review-bundle.md)
+just spec-serve     # Local interactive Spec Portal on http://127.0.0.1:7390
+```
+
+---
+
+## Specification & Documentation
+
+### Normative Specification & Governance
+- [**`spec/v1/SEMANTICS.md`**](./spec/v1/SEMANTICS.md) - Normative static validation precedence, execution rules, approval gates, dual accounting, secret lifecycle, trace chain, and closed 37-operator JSONLogic table.
+- [**`spec/v1/CANONICALIZATION.md`**](./spec/v1/CANONICALIZATION.md) - Byte-level RFC 8785 (JCS) + SHA-256 and Merkle `documentDigest` preimage rules.
+- [**`spec/v1/GLOSSARY.md`**](./spec/v1/GLOSSARY.md) - Wire terminology and `suspensionId` format rules.
+- [**`CONFORMANCE.md`**](./CONFORMANCE.md) - Conformance suite gate (`spec/v1/conformance/suite.json`), live per-runtime status table, and conformance rules.
+- [**`GOVERNANCE.md`**](./GOVERNANCE.md) - Maintainer structure, RFC process, and backwards-compatibility policy.
+- [**`spec/v1/KOTLIN-COMPATIBILITY.md`**](./spec/v1/KOTLIN-COMPATIBILITY.md) - Runtime-specific parity notes for `com.viaalink.runrail` and digest migration guide.
+
+### Guides & Comparisons
+- [**Frequently Asked Questions (`docs/FAQ.md`)**](./docs/FAQ.md) - Practical Q&A on flow changes, in-flight approvals, consent revocations, host code updates, replay protection, and Ed25519 signing.
+- [**Canonical Specification Overview (`docs/SPEC.md`)**](./docs/SPEC.md) - The 6-phase lifecycle, all 7 language-agnostic node primitives, `Suspension`, `Trace`, and `deliver` contracts.
+- [**Compliance & Audit Evidence (`docs/COMPLIANCE-EVIDENCE.md`)**](./docs/COMPLIANCE-EVIDENCE.md) - Control-by-control mapping to **NEN 7510:2024**, **ISO 27001:2022 (Control 8.15)**, and **GDPR (Art. 5, 22, 32)**.
+- [**ODRL 2.1 / 2.2 and Runrail Semantics (`docs/ODRL-AND-SEMANTICS.md`)**](./docs/ODRL-AND-SEMANTICS.md) - Comparing W3C ODRL policy/ontological semantics against Runrail's operational execution semantics, and how an ODRL evaluator plugs into Runrail's AuthZEN hooks.
+- [**Developer Guide (`docs/DEVELOPER-GUIDE.md`)**](./docs/DEVELOPER-GUIDE.md) - Writing leaf executors, constraining MCP tool servers, offline replay debugging, and securing resume channels.
+- [**Comparison & Roadmap (`docs/COMPARISON-AND-ROADMAP.md`)**](./docs/COMPARISON-AND-ROADMAP.md) - Runrail vs. Temporal, n8n, Windmill, raw `via.yaml`, and W3C ODRL, plus the roadmap to Runrail Studio.
+- [**Philosophy & Lineage (`docs/PHILOSOPHY.md`)**](./docs/PHILOSOPHY.md) - Pure replayable document logic, historical lineage, and the Overhead Boundary Rule.
+- [**Viaalink Ecosystem (`docs/VIAALINK-ECOSYSTEM-AND-SDK.md`)**](./docs/VIAALINK-ECOSYSTEM-AND-SDK.md) - How Runrail is used across Viaalink applications and regulated sectors.
+- [**Architecture Decision Records (`docs/adr/`)**](./docs/adr) - Design records for the v1 security and verification model.
 
 ## License (REUSE 3.3 / SPDX Compliant)
 
-This repository complies with the [REUSE 3.3 Specification](https://reuse.software/) (`just reuse` / `uvx reuse lint`). Full canonical license texts live in [`LICENSES/`](./LICENSES) and non-commentable asset mappings in [`REUSE.toml`](./REUSE.toml):
+This repository complies with the [REUSE 3.3 Specification](https://reuse.software/) (`just reuse` / `uvx reuse lint`). Full license texts live in [`LICENSES/`](./LICENSES) and asset mappings in [`REUSE.toml`](./REUSE.toml):
 
-* **Code, JSON Schemas & Conformance Suite:** `MIT`: see [`LICENSES/MIT.txt`](./LICENSES/MIT.txt) and [`LICENSE`](./LICENSE).
-* **Normative Specification Prose & Documentation:** `CC-BY-4.0`: see [`LICENSES/CC-BY-4.0.txt`](./LICENSES/CC-BY-4.0.txt), [`LICENSE-SPEC`](./LICENSE-SPEC), and [`NOTICE`](./NOTICE).
-* **Bundled Offline Portal Web Fonts:** `OFL-1.1`: see [`LICENSES/OFL-1.1.txt`](./LICENSES/OFL-1.1.txt).
+- **Code, JSON Schemas & Conformance Suite:** `MIT` ([`LICENSES/MIT.txt`](./LICENSES/MIT.txt), [`LICENSE`](./LICENSE)).
+- **Normative Specification Prose & Documentation:** `CC-BY-4.0` ([`LICENSES/CC-BY-4.0.txt`](./LICENSES/CC-BY-4.0.txt), [`LICENSE-SPEC`](./LICENSE-SPEC), [`NOTICE`](./NOTICE)).
+- **Bundled Offline Portal Web Fonts:** `OFL-1.1` ([`LICENSES/OFL-1.1.txt`](./LICENSES/OFL-1.1.txt)).
 
 Designed by Kelvin R. Wuite / Viaalink.

@@ -39,7 +39,7 @@ just check
 What `just check` verifies:
 1. Strict TypeScript typecheck (`bunx tsc --noEmit`).
 2. All **150 flow conformance cases** (`spec/v1/conformance/suite.json`, including `R1b-1` mandatory gated suspension auth `57h`–`57i`, `R1b-2` `retry_on_gated_action` `58a`–`58f`, and `R1c` single-use suspensions / fail-fast config / runtime retry guard / identifier pattern `60a`–`63b`), **6 RFC 8785 JCS / Merkle JSON vectors (+1 programmatic -0 test)**, **12 security/ADR unit tests**, **6 MCP adapter tests**, and **3 trigger tests** (**178 total tests**).
-3. Static validation of all `examples/*.flow.json` (including forged approval blocked with `decision_not_an_answer`).
+3. Static validation of all `examples/*.runrail.json` (including forged approval blocked with `decision_not_an_answer`).
 4. Live Kotlin/Android fixture compatibility (`scripts/check-kotlin-compat.ts`).
 5. Generated count consistency audit (`scripts/counts.ts --check`).
 
@@ -74,7 +74,7 @@ Validate a single flow file or a directory of flows statically before running an
 
 ```bash
 cd "$RUNRAIL_DIR"
-bun run src/cli.ts validate path/to/my.flow.json
+bun run src/cli.ts validate path/to/my.runrail.json
 bun run src/cli.ts validate-dir path/to/flows/
 ```
 

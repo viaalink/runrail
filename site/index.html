@@ -1189,10 +1189,10 @@ button.term-tip[data-term-active="true"] {
         <pre class="code-block"><code>bun install
 
 # Geldige herstel-flow -> OK + SHA-256 documentDigest
-bun run src/cli.ts validate examples/01-multi-node-service-recovery.flow.json
+bun run src/cli.ts validate examples/01-multi-node-service-recovery.runrail.json
 
 # Expressie probeert ownerAnswer te vullen -> geweigerd vóór stap 1
-bun run src/cli.ts validate examples/04-forged-ai-approval-blocked.flow.json
+bun run src/cli.ts validate examples/04-forged-ai-approval-blocked.runrail.json
 # -> FAIL: decision_not_an_answer</code></pre>
       </div>
 
@@ -1733,7 +1733,7 @@ const STORIES = {
         railStates: ["st-err", "active st-skipped", "st-skipped", "st-skipped", "st-skipped", "st-skipped"],
         specRefs: [
           { doc: "spec/v1/SEMANTICS.md", label: "SEMANTICS.md (Fail-closed Phase 1 gate)" },
-          { doc: "examples/04-forged-ai-approval-blocked.flow.json", label: "examples/04-forged-ai-approval-blocked.flow.json" },
+          { doc: "examples/04-forged-ai-approval-blocked.runrail.json", label: "examples/04-forged-ai-approval-blocked.runrail.json" },
         ],
       },
     ],

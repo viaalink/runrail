@@ -22,34 +22,40 @@ Machine-readable JSON Schemas live in [`spec/v1/`](../spec/v1/):
 3. **Phase 3 - Lock & Scheduler Setup:** Initialize per-run `lock`/`resource` mutual-exclusion pools and capability scheduler (ADR 0018 `needs`). Capabilities are resolved per node at execution time in Phase 4 so scarce resources like GPUs are not held idle across the entire run.
 4. **Phase 4 - DAG Execute:** Run independent nodes in each level concurrently. Serialize nodes sharing a `lock` (or `resource`) string (measuring `timeoutMs` strictly on call execution, never lock queue wait). Evaluate `ready` JSONLogic gates (`$.bound`, `$.outcome`). Handle `retries` with fixed `retryDelayMs` delay (constant interval only in v1) and `onError` (`Fail` | `Skip`). Record ADR 0018 `placement: { device, rung }` on each `TraceEvent`.
 5. **Phase 5 - Suspend & Resume (`await`):** Freeze **minimal `pins`** (only upstream outputs read by not-yet-run downstream nodes or final targets) + `documentDigest` + redacted `context` + redacted `priorEvents` into a zero-DB `Suspension` JSON. On resume (via an authenticated human host channel per `SEMANTICS.md` §2.8), verify `documentDigest` matches identically and re-bind live `ParamType.Secret` params in memory before continuing.
-6. **Phase 6 - Dual Accounting, Deliver & Trace:** Enforce run-level node conservation (`entered == left + dropped`) and opt-in per-hop `Accounting.kt` unit conservation (`findings`), evaluate `deliver` JSONLogic contracts (`RunResult.Ok` vs `RunResult.Partial` with `trace.shortfalls` including `lost: true`), substring-redact `ParamType.Secret` values across trace values & `Failed.message` (RFC E), and emit a deterministic `TraceRecord` sorted by structural `path` (`[seq, idx, childSeq]`).
+6. **Phase 6 - Dual Accounting, Deliver & Trace:** Enforce run-level node conservation (`entered == left + dropped`) and opt-in per-hop unit conservation accounting (`findings`), evaluate `deliver` JSONLogic contracts (`RunResult.Ok` vs `RunResult.Partial` with `trace.shortfalls` including `lost: true`), substring-redact `ParamType.Secret` values across trace values & `Failed.message` (RFC E), and emit a deterministic `TraceRecord` sorted by structural `path` (`[seq, idx, childSeq]`).
 
 ---
 
-## 2. Alignment With Kotlin `Flow.kt` & ADR 0018
+## 2. Wire Contract & Capability-Based Execution
 
-`runrail-spec/v1 R1e` matches Kotlin `Flow.kt` 1:1 on all existing JSON wire fields (`Host.kind`, `Call.flow`/`output`/`pin`, `outputs: Map<String, String>`, `PortSpec.optional`, `Suspension.atNodeId`/`resumeAt`), with **two optional additive fields** on `NodeDef.Host` (both omitted when unused so existing `Shapes.document` digests stay identical):
+`runrail-spec/v1 R1e` defines one language-agnostic JSON wire contract across all runtimes (`Host.kind`, `Call.flow`/`output`/`pin`, `outputs: Map<string, string>`, `PortSpec.optional`, `Suspension.atNodeId`/`resumeAt`). Two optional fields on `host` nodes control capability placement and trust enforcement (both are omitted when unused so canonical `documentDigest` hashes stay compact and stable):
 
 | Field | Type | Default | Purpose |
 |---|---|---|---|
-| `needs` | `string[]?` | `[]` | **ADR 0018:** Capabilities required (`"llm.gpu"`, `"asr.turbo"`, `"mesh.edge-primary"`). Never a hardcoded machine hostname; scheduler records chosen `placement` in the trace. |
-| `trust` | `"T0" \| "T1" \| "T2" \| "T3"` | `"T0"` | Optional per-node trust override. Effective trust is ALWAYS `max(descriptor.trust, node.trust)` (RFC A): may raise trust, never lower it. |
+| `needs` | `string[]?` | `[]` | Capabilities required (`"llm.gpu"`, `"asr.turbo"`, `"mesh.edge-primary"`). Never a hardcoded machine hostname; the host scheduler records the chosen `placement` in the trace. |
+| `trust` | `"T0" \| "T1" \| "T2" \| "T3"` | `"T0"` | Optional per-node trust override. Effective trust is ALWAYS `max(descriptor.trust, node.trust)` (RFC A): a workflow may raise trust, never lower it. |
 
-> See [`spec/v1/KOTLIN-COMPATIBILITY.md`](../spec/v1/KOTLIN-COMPATIBILITY.md) and [`CONFORMANCE.md`](../CONFORMANCE.md) §3 for the exact Schema vs. SHA-256 Digest (`fnv1a64` → `sha256`) migration status.
+> See [`CONFORMANCE.md`](../CONFORMANCE.md) §3 for the current conformance status of every runtime implementation (TypeScript, Kotlin, Python, Go).
+
+### Recommended File Naming Convention (Non-Normative)
+
+- **Workflow files:** `<name>.runrail.json` (for example `service-recovery.runrail.json`, `publication-consent.runrail.json`). This avoids collisions with other tools in editors and SchemaStore while scaling cleanly to multiple flows per directory.
+- **Reserved root filename:** Bare `runrail.json` is reserved for optional repository-level CLI or registry configuration.
+- **Non-normative rule:** Filenames are **not** part of the wire schema or `documentDigest`. Runtimes and `runrail validate-dir` accept both `*.runrail.json` and legacy `*.flow.json` without affecting hashes or conformance.
 
 ---
 
 ## 3. The 7 Sealed Node Primitives
 
-| `type` | Kotlin Sealed Class | Role |
+| `type` | Schema Variant | Role |
 |---|---|---|
-| `host` | `NodeDef.Host` | Host capability call (`kind`, `config`, `configExpr`, `resource`, `lock`, `needs`, `trust`, `retries`, `retryDelayMs`, `timeoutMs`, `onError`, `ready`, `after`) |
-| `param` | `NodeDef.Param` | Typed runtime input or `env` value (`Text \| Int \| Bool \| Choice \| Logic \| Secret`) |
-| `expr` | `NodeDef.Expr` | Pure deterministic JSONLogic over bound ports (no `eval`, no side-effects) |
-| `await` | `NodeDef.Await` | Durable suspension gate (`awaiting` defaults to `"approval"`; only human approval channels - NEVER `"webhook"`: may feed `ownerAnswer: true` ports) |
-| `forEach` | `NodeDef.ForEach` | Maps a sub-body over a `Many` array (`over`, `scope`, `itemName`, `indexName`, `collect`, `onItemError`, `concurrency`, optional `limit`, optional `keyBy`, `carry`) |
-| `repeat` | `NodeDef.Repeat` | Bounded cycle inside one node (`seed`, `scope`, `stateName`, `indexName`, `maxTurns >= 1` default `10`, `whileTrue`, `onExhausted: Fail \| Stop`) |
-| `call` | `NodeDef.Call` | Invokes a reusable sub-flow (`flow`, optional `output`, optional recursive Merkle `pin`; recursive cycles rejected statically with `call_cycle`) |
+| `host` | `Host` | Host capability call (`kind`, `config`, `configExpr`, `resource`, `lock`, `needs`, `trust`, `retries`, `retryDelayMs`, `timeoutMs`, `onError`, `ready`, `after`) |
+| `param` | `Param` | Typed runtime input or `env` value (`Text \| Int \| Bool \| Choice \| Logic \| Secret`) |
+| `expr` | `Expr` | Pure deterministic JSONLogic over bound ports (no `eval`, no side-effects) |
+| `await` | `Await` | Durable suspension gate (`awaiting` defaults to `"approval"`; only human approval channels - NEVER `"webhook"`: may feed `ownerAnswer: true` ports) |
+| `forEach` | `ForEach` | Maps a sub-body over a `Many` array (`over`, `scope`, `itemName`, `indexName`, `collect`, `onItemError`, `concurrency`, optional `limit`, optional `keyBy`, `carry`) |
+| `repeat` | `Repeat` | Bounded cycle inside one node (`seed`, `scope`, `stateName`, `indexName`, `maxTurns >= 1` default `10`, `whileTrue`, `onExhausted: Fail \| Stop`) |
+| `call` | `Call` | Invokes a reusable sub-flow (`flow`, optional `output`, optional recursive Merkle `pin`; recursive cycles rejected statically with `call_cycle`) |
 
 ---
 

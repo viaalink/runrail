@@ -51,7 +51,7 @@ const result = await runFlow(flow, {
   registry,
   executors: {
     "probe.http": async ({ config, signal }) => {
-      const r = await fetch(String(config.url), { signal });
+      const r = await fetch(String(config["url"]), { signal });
       return { status: r.status };
     },
   },
@@ -107,7 +107,48 @@ const executors = createMcpToolExecutors(mcpJsonConfig, "github", githubToolsLis
 
 ---
 
-## 4. Security Checklist Before Multi-Device Mesh Exposure
+## 4. Production Pattern: Multi-Channel Human `await`, Always-Record `deliver` & Ed25519 Trace Signing
+
+Real-world approval flows (such as editorial publication consent paired with W3C ODRL 2.2 policies; see [`docs/ODRL-AND-SEMANTICS.md`](./ODRL-AND-SEMANTICS.md)) often involve **two different human parties** (for example, an internal editor and an external named person) and must guarantee that **every decision, including a refusal, is recorded**.
+
+### A. Separating Internal vs. External Human Channels (`humanChannels`)
+Declare distinct human `await` channels in your flow and allowlist them explicitly in `validateAndPlan` / `runFlow` / `resumeFlow` (`humanChannels: ["consent"]` alongside the built-in `"approval"` channel):
+- Internal reviewer steps use `"awaiting": "approval"` and verify an authenticated internal operator session inside `authorizeResume`.
+- External subject steps use `"awaiting": "consent"` and verify a short-lived guest session exchanged from a single-use signed link (placed in the URL `#fragment` so tokens never hit HTTP access logs).
+- Keep API keys strictly on non-deciding draft/proposal routes; never let an API key or webhook resume a human `await`.
+
+### B. Guaranteeing an Audit Record Even on Refusal (`ready` + `deliver`)
+When a person says no (`{ approved: false }`), downstream `T2` actions settle as `Skipped:OwnerDenied` and never run. To ensure your audit recorder step still executes and writes down the refusal, wire an always-ready `T0` recorder node and bind a `deliver` contract to it:
+
+```json
+{
+  "id": "record",
+  "type": "host",
+  "kind": "consent.record",
+  "trust": "T0",
+  "ready": { "==": [1, 1] }
+}
+```
+
+```json
+"deliver": [
+  {
+    "node": "record",
+    "expect": { "==": [{ "var": "recorded" }, true] },
+    "because": "Every outcome, including a refusal, is written down before anything is published."
+  }
+]
+```
+
+### C. Signing `traceDigest` With Ed25519 for Independent Offline Verification
+Per [`spec/v1/SEMANTICS.md`](../spec/v1/SEMANTICS.md) §7, the Runrail engine never holds signing keys: an unsigned trace detects partial edits only. When a counterparty downloads a record to verify it later without trusting your server, sign `trace.traceDigest` in the host with **Ed25519** (`trace.signature = { alg: "Ed25519", keyId: "ed25519:<base64url-pubkey>", value: "<base64url-sig>" }`) and publish the public key at a well-known URL alongside your policy profile. Any third party can then verify the signature, check `verifyTrace(trace)`, and run `replayFlow(flow, trace, ...)` completely offline.
+
+### D. Strict TypeScript Compatibility
+`@viaalink/runrail` compiles cleanly with `strict: true`, `noUncheckedIndexedAccess: true`, and `noPropertyAccessFromIndexSignature: true`, so strict TypeScript repositories can import `@viaalink/runrail` directly without dynamic-import shims.
+
+---
+
+## 5. Security Checklist Before Multi-Device Mesh Exposure
 
 1. **Bind `standingGrants` strictly to `shape(nodeId)` (RFC A / `ADR-0001`):** Never pass raw `nodeId` or `kind` names; Runrail requires recursive Merkle `shape(nodeId)` digests (`sha256:...`) so any change to node config or upstream wiring invalidates the grant automatically.
 2. **Authenticate the `resume(answer)` channel (`SEMANTICS.md` §2.8):** Never expose `resume()` or a `flow_answer` tool to the AI agent being supervised. Bind `resume(answer)` exclusively to an authenticated human UI/mobile session.
@@ -118,7 +159,7 @@ const executors = createMcpToolExecutors(mcpJsonConfig, "github", githubToolsLis
 
 ---
 
-## 5. Honest Expectations for Open-Source Adopters
+## 6. Honest Expectations for Open-Source Adopters
 
 * **Protocol compatibility ≠ zero-click OAuth:** Users still provide API keys / OAuth tokens per MCP server (stored via `ParamType.Secret`).
 * **MCP covers Actions & Reads, not Triggers:** Inbound webhooks, cron schedules, and events live in `@viaalink/runrail/triggers` (`trigger: { on, match, cron }`).

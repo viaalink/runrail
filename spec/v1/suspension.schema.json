@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://viaalink.com/schemas/runrail/v1/suspension.schema.json",
-  "title": "Runrail Zero-Database Suspension Snapshot v1 (Kotlin Suspension.kt Wire-Compatible)",
-  "description": "Minimal serialisable snapshot matching com.viaalink.runrail.state.Suspension (legacy in-tree name: host.asd.vialink.reflow.state.Suspension) plus v1 audit fields (`suspendedAt`, `priorEvents`, ADR 0011 `reason`). Secret values MUST never appear unredacted.",
+  "title": "Runrail Zero-Database Suspension Snapshot v1",
+  "description": "Minimal language-agnostic serializable suspension snapshot for runrail-spec/v1 with integrity digests and audit fields (`suspendedAt`, `priorEvents`, optional `reason`). Secret values MUST never appear unredacted.",
   "type": "object",
   "required": ["suspensionId", "flowId", "atNodeId", "awaiting", "schemaId", "resumeAt", "documentDigest", "suspendedAt", "pins", "context", "priorEvents", "suspensionDigest"],
   "additionalProperties": false,
@@ -28,7 +28,7 @@
     "resumeAt": {
       "type": "integer",
       "minimum": 0,
-      "description": "0-based position in the planned topological order to resume from (matches Suspension.kt Int)."
+      "description": "0-based integer position in the planned topological order to resume from."
     },
     "documentDigest": {
       "type": "string",

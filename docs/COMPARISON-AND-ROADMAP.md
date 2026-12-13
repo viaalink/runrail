@@ -8,19 +8,20 @@ SPDX-License-Identifier: CC-BY-4.0
 
 ## 1. Fair Landscape Comparison (Strengths & Trade-Offs)
 
-Runrail is not trying to replace Temporal at hyperscale or out-connector n8n on Day 1. Each tool excels in a different category *(landscape summary as of December 2026 - verify vendor licenses and architectures directly against current upstream docs)*:
+Runrail is not trying to replace Temporal on massive cloud clusters or out-connector n8n on Day 1. Each tool excels in a different category *(landscape summary as of December 2026 - verify vendor licenses and architectures directly against current upstream docs)*:
 
 | Tool | Where It Excels | Trade-Offs for Embeddable AI/MCP Flows |
 |---|---|---|
 | **Runrail v1 (`@viaalink/runrail`)** | **Zero-dependency embeddable AI-safe IR (~55 KB TS source, zero DB):** static pre-run validation, executor trust floor (`max(descriptor.trust, node.trust)`), run-level + opt-in per-hop `Accounting`, local hardware `lock`, offline deterministic replay, MIT license. | **Young ecosystem:** no visual canvas yet (**Runrail Studio** is roadmap), relies on MCP servers instead of native SaaS connectors, not built for 100k-worker distributed clusters. |
-| **Temporal** | **Hyperscale distributed sagas:** battle-tested multi-region backend, long-running multi-month durable code execution, mature multi-language SDK ecosystem. | Requires a dedicated Temporal server/backend; workflows are imperative code (harder to inspect/tune as static JSON data or embed directly inside desktop/mobile apps). |
+| **Temporal** | **Large-scale distributed workflows:** battle-tested multi-region backend, long-running multi-month durable code execution, mature multi-language SDK ecosystem. | Requires a dedicated Temporal server/backend; workflows are imperative code (harder to inspect/tune as static JSON data or embed directly inside desktop/mobile apps). |
 | **n8n** | **Visual & connector maturity:** hundreds of turnkey SaaS integrations, polished drag-and-drop canvas, large template library and community. | Separate Node.js server + database; source-available licensing limits commercial white-label embedding; arbitrary JS `Code` nodes weaken static AI-safety invariants. |
 | **Windmill** | **Developer-speed internal tooling:** fast multi-language scripts (TS/Py/Go/Bash), worker pools, auto-generated internal UIs, strong self-hosted ergonomics. | Server + Postgres architecture; arbitrary script execution prioritizes flexibility over static approval/loop invariants. |
 | **Raw `via.yaml`** | **Zero-ceremony leaf task runner:** concise declarative local/SSH CLI commands and service orchestration. | Intentionally has no DAG state machine, no `Suspension`, no human approval gates, and no cryptographic trace replay - best kept as Runrail's **leaf executor (`via.task`)**. |
+| **W3C ODRL 2.1 / 2.2** | **Rights & usage policy language:** standardized RDF/OWL ontology and deontic rules (`Permission`, `Prohibition`, `Duty`, `Constraint`) for European Data Spaces and cross-organization agreements. | Policy expression layer rather than a workflow execution engine or audit trace format; plugs cleanly behind Runrail's AuthZEN `authorizeCall` / `authorizeResume` hooks (see [`docs/ODRL-AND-SEMANTICS.md`](./ODRL-AND-SEMANTICS.md)). |
 
 ### When NOT to Use Runrail
 * Don't use Runrail for ordinary 15-line pure application functions (overhead without value).
-* Don't use Runrail if you need 100,000+ concurrent cloud saga workers across availability zones (use **Temporal**).
+* Don't use Runrail if you need 100,000+ concurrent cloud workers coordinated across availability zones (use **Temporal**).
 * Don't use Runrail today if you need a polished visual editor with hundreds of turnkey OAuth connectors out of the box (use **n8n** until **Runrail Studio** matures).
 
 ---

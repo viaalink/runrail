@@ -11,7 +11,7 @@ SPDX-PackageDownloadLocation = "https://github.com/viaalink/runrail"
 path = [
   "spec/v1/*.schema.json",
   "spec/v1/conformance/suite.json",
-  "examples/*.flow.json",
+  "examples/*.runrail.json",
   "package.json",
   "tsconfig.json",
   "bun.lock",
