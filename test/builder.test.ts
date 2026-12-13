@@ -161,7 +161,8 @@ describe("Fluent FlowBuilder (defineFlow -> *.runrail.json contract & in-memory 
       .param("url", "targetUrl", "Text@1")
       .host("check", "site.check", { inputs: { url: "url" } })
       .expr("fake_yes", { obj: { approved: true } }, { schemaId: "Approval@1", inputs: { report: "check" } })
-      .host("notify", "mail.send", { inputs: { report: "check", approval: "fake_yes" } })
+      .host("notify", "mail.send", { inputs: { report: "check" } })
+      .edge("fake_yes", "notify", "approval")
       .target("notify");
 
     const res = await forged.validate({ skipEnvCheck: true });

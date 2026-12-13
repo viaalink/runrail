@@ -5,13 +5,14 @@
 /**
  * Fluent, type-checked workflow builder that compiles code to canonical
  * `*.runrail.json` contracts (FlowDefinition) with stable node IDs,
- * deterministic JSON ordering, compile-time port inference, and in-memory
- * static validation.
+ * deterministic JSON ordering, compile-time port / schema / ownerAnswer
+ * inference, and in-memory static validation.
  *
  * Pure and browser-safe: zero `node:` imports and zero `Buffer` usage.
  */
 
 import { canonicalJson, computeDocumentDigest } from "./digest.ts";
+import { isProtocol, type AnyProtocol, type ProtocolSchemaId } from "./protocol.ts";
 import type {
   AwaitNodeDef,
   BodyFlow,
@@ -42,6 +43,23 @@ import type {
 } from "./types.ts";
 import { validateAndPlan, type ValidateOptions } from "./validate.ts";
 
+export interface NodeMeta<
+  TSchemaId extends string = string,
+  TSource extends "await" | "other" = "other",
+> {
+  readonly schemaId: TSchemaId;
+  readonly source: TSource;
+}
+
+export type EmptyNodeMap = Record<never, NodeMeta>;
+type NodeIdsOf<TNodeMap extends Record<string, NodeMeta>> = keyof TNodeMap & string;
+type AddNode<
+  TNodeMap extends Record<string, NodeMeta>,
+  Id extends string,
+  TSchemaId extends string,
+  TSource extends "await" | "other" = "other",
+> = TNodeMap & { readonly [K in Id]: NodeMeta<TSchemaId, TSource> };
+
 export interface DefineFlowOptions<
   TCatalog extends Catalog | undefined = undefined,
   TRegistry extends Record<string, ExecutorDescriptor> | undefined = undefined,
@@ -71,32 +89,87 @@ type DescriptorFor<TCatalog, TRegistry, K extends string> =
         : undefined
       : undefined;
 
-type PortNameOf<D> = D extends { readonly inputs: readonly (infer P)[] }
-  ? P extends { readonly name: infer N extends string }
-    ? N
-    : never
-  : never;
+type PortOf<D> = D extends { readonly inputs: readonly (infer P)[] } ? P : never;
+type ExtractPortName<P> = P extends { readonly name: infer N extends string } ? N : never;
+type PortNameOf<D> = ExtractPortName<PortOf<D>>;
+
+type OutputSchemaOf<TCatalog, TRegistry, K extends string> =
+  DescriptorFor<TCatalog, TRegistry, K> extends { readonly output: { readonly schemaId: infer S extends string } }
+    ? S
+    : string;
+
+type PortByName<D, N extends string> = Extract<PortOf<D>, { readonly name: N }>;
+type PortSchemaOf<P> = P extends { readonly schemaId: infer S extends string } ? S : string;
+type PortOwnerAnswerOf<P> = P extends { readonly ownerAnswer?: true }
+  ? true extends P["ownerAnswer"]
+    ? true
+    : false
+  : false;
+
+type SchemaCompatible<TNodeSchema extends string, TPortSchema extends string> =
+  string extends TPortSchema
+    ? true
+    : string extends TNodeSchema
+      ? true
+      : TNodeSchema extends TPortSchema
+        ? true
+        : false;
+
+type MatchingNodeIds<
+  TNodeMap extends Record<string, NodeMeta>,
+  TPortSchema extends string,
+  TOwnerAnswer extends boolean,
+> = {
+  [Id in NodeIdsOf<TNodeMap>]: (TOwnerAnswer extends true
+    ? TNodeMap[Id]["source"] extends "await"
+      ? true
+      : false
+    : true) extends true
+    ? SchemaCompatible<TNodeMap[Id]["schemaId"], TPortSchema> extends true
+      ? Id
+      : never
+    : never;
+}[NodeIdsOf<TNodeMap>];
 
 /**
- * Infers exact `toPort` keys for `.host()` when the catalog or registry carries
- * literal port names (for example from `createCatalog({...})` or `as const`),
- * rejecting misspelled port names at TypeScript compile time. Falls back to
- * `Record<string, TNodes>` when port names are widened to `string`.
+ * Infers exact `toPort` keys and compatible source node IDs for `.host()`:
+ * - Rejects misspelled `toPort` names when descriptor inputs carry literal names.
+ * - Rejects schema mismatches when both source node and target port carry literal `schemaId`s.
+ * - Rejects non-`await` sources on `ownerAnswer: true` ports at compile time.
+ * - Rejects any input keys on zero-input hosts (`Record<string, never>`).
+ * - Falls back cleanly to `Record<NodeIdsOf<TNodeMap>, ...>` for dynamic registries.
  */
-export type HostInputsFor<TCatalog, TRegistry, K extends string, TNodes extends string> =
+export type HostInputsFor<
+  TCatalog,
+  TRegistry,
+  K extends string,
+  TNodeMap extends Record<string, NodeMeta>,
+> =
   DescriptorFor<TCatalog, TRegistry, K> extends infer D
     ? [D] extends [undefined]
-      ? Record<string, TNodes>
+      ? Record<string, NodeIdsOf<TNodeMap>>
       : string extends PortNameOf<D>
-        ? Record<string, TNodes>
+        ? Record<string, NodeIdsOf<TNodeMap>>
         : [PortNameOf<D>] extends [never]
           ? Record<string, never>
-          : { [P in PortNameOf<D>]?: TNodes }
-    : Record<string, TNodes>;
+          : {
+              [P in PortNameOf<D>]?: MatchingNodeIds<
+                TNodeMap,
+                PortSchemaOf<PortByName<D, P>>,
+                PortOwnerAnswerOf<PortByName<D, P>>
+              >;
+            }
+    : Record<string, NodeIdsOf<TNodeMap>>;
+
+type SchemaArgToId<TArg> = TArg extends AnyProtocol
+  ? ProtocolSchemaId<TArg>
+  : TArg extends string
+    ? TArg
+    : string;
 
 export interface HostStepOptions<
   TNodes extends string,
-  TInputs extends Record<string, TNodes | undefined> = Record<string, TNodes>,
+  TInputs extends Record<string, string | undefined> = Record<string, TNodes>,
 > {
   inputs?: TInputs;
   config?: Record<string, JsonValue>;
@@ -113,23 +186,34 @@ export interface HostStepOptions<
   after?: readonly TNodes[];
 }
 
-export interface ExprStepOptions<TNodes extends string> {
+export interface ExprStepOptions<
+  TNodes extends string,
+  TProtocol extends AnyProtocol | undefined = undefined,
+  TSchemaId extends string = string,
+> {
   inputs?: Record<string, TNodes>;
-  schemaId?: string;
+  protocol?: TProtocol;
+  schemaId?: TSchemaId;
   cardinality?: Cardinality;
   ready?: JsonLogicExpr;
   after?: readonly TNodes[];
 }
 
-export interface AwaitStepOptions<TNodes extends string> {
-  schemaId: string;
+export type AwaitStepOptions<
+  TNodes extends string,
+  TProtocol extends AnyProtocol | undefined = undefined,
+  TSchemaId extends string = string,
+> = (
+  | { protocol: TProtocol; schemaId?: never }
+  | { schemaId: TSchemaId; protocol?: never }
+) & {
   awaiting?: string;
   context?: Record<string, TNodes>;
   /** Optional non-context incoming edges (for example a `ready` guard input). */
   inputs?: Record<string, TNodes>;
   ready?: JsonLogicExpr;
   after?: readonly TNodes[];
-}
+};
 
 export interface ForEachStepOptions<
   TNodes extends string,
@@ -151,7 +235,7 @@ export interface ForEachStepOptions<
   after?: readonly TNodes[];
   body:
     | BodyFlow
-    | ((b: BodyBuilder<never, TCatalog, TRegistry>) => BodyBuilder<string, TCatalog, TRegistry>);
+    | ((b: BodyBuilder<EmptyNodeMap, TCatalog, TRegistry>) => { build(): BodyFlow });
 }
 
 export interface RepeatStepOptions<
@@ -171,7 +255,7 @@ export interface RepeatStepOptions<
   after?: readonly TNodes[];
   body:
     | BodyFlow
-    | ((b: BodyBuilder<never, TCatalog, TRegistry>) => BodyBuilder<string, TCatalog, TRegistry>);
+    | ((b: BodyBuilder<EmptyNodeMap, TCatalog, TRegistry>) => { build(): BodyFlow });
 }
 
 export interface CallStepOptions<TNodes extends string> {
@@ -309,12 +393,12 @@ function buildBodyState<
 >(
   body:
     | BodyFlow
-    | ((b: BodyBuilder<never, TCatalog, TRegistry>) => BodyBuilder<string, TCatalog, TRegistry>),
+    | ((b: BodyBuilder<EmptyNodeMap, TCatalog, TRegistry>) => { build(): BodyFlow }),
   catalog?: Catalog,
   registry?: Record<string, ExecutorDescriptor>,
 ): BodyFlow {
   if (typeof body !== "function") return cloneJson(body);
-  const sub = new BodyBuilder<never, TCatalog, TRegistry>({
+  const sub = new BodyBuilder<EmptyNodeMap, TCatalog, TRegistry>({
     env: [],
     nodes: [],
     edges: [],
@@ -328,7 +412,7 @@ function buildBodyState<
 }
 
 export class BodyBuilder<
-  TNodes extends string = never,
+  TNodeMap extends Record<string, NodeMeta> = EmptyNodeMap,
   TCatalog extends Catalog | undefined = undefined,
   TRegistry extends Record<string, ExecutorDescriptor> | undefined = undefined,
 > {
@@ -338,24 +422,27 @@ export class BodyBuilder<
     this.state = state;
   }
 
-  param<Id extends string>(
+  param<const Id extends string, const TSchema extends string | AnyProtocol>(
     id: Id,
     name: string,
-    schemaId: string,
-    opts?: { cardinality?: Cardinality; after?: readonly TNodes[] },
-  ): BodyBuilder<TNodes | Id, TCatalog, TRegistry> {
+    schemaOrProtocol: TSchema,
+    opts?: { cardinality?: Cardinality; after?: readonly NodeIdsOf<TNodeMap>[] },
+  ): BodyBuilder<AddNode<TNodeMap, Id, SchemaArgToId<TSchema>>, TCatalog, TRegistry> {
+    const schemaId: string = isProtocol(schemaOrProtocol) ? schemaOrProtocol.schemaId : (schemaOrProtocol as string);
+    const cardinality =
+      opts?.cardinality ?? (isProtocol(schemaOrProtocol) && schemaOrProtocol.cardinality !== "One" ? schemaOrProtocol.cardinality : undefined);
     const node: ParamNodeDef = { type: "param", id, name, schemaId };
-    if (opts?.cardinality !== undefined) node.cardinality = opts.cardinality;
+    if (cardinality !== undefined) node.cardinality = cardinality;
     if (opts?.after && opts.after.length > 0) node.after = sortUniqueStrings(opts.after);
     this.state.nodes.push(node);
-    return this as unknown as BodyBuilder<TNodes | Id, TCatalog, TRegistry>;
+    return this as unknown as BodyBuilder<AddNode<TNodeMap, Id, SchemaArgToId<TSchema>>, TCatalog, TRegistry>;
   }
 
-  host<Id extends string, K extends KindOf<TCatalog, TRegistry>>(
+  host<const Id extends string, K extends KindOf<TCatalog, TRegistry>>(
     id: Id,
     kind: K,
-    opts?: HostStepOptions<TNodes, HostInputsFor<TCatalog, TRegistry, K, TNodes>>,
-  ): BodyBuilder<TNodes | Id, TCatalog, TRegistry> {
+    opts?: HostStepOptions<NodeIdsOf<TNodeMap>, HostInputsFor<TCatalog, TRegistry, K, TNodeMap>>,
+  ): BodyBuilder<AddNode<TNodeMap, Id, OutputSchemaOf<TCatalog, TRegistry, K>>, TCatalog, TRegistry> {
     const node: HostNodeDef = { type: "host", id, kind };
     if (opts?.config !== undefined) node.config = sortJsonKeysDeep(cloneJson(opts.config));
     if (opts?.configExpr !== undefined) node.configExpr = sortJsonKeysDeep(cloneJson(opts.configExpr));
@@ -371,32 +458,51 @@ export class BodyBuilder<
     if (opts?.after && opts.after.length > 0) node.after = sortUniqueStrings(opts.after);
     this.state.nodes.push(node);
     pushInputEdges(this.state.edges, id, opts?.inputs as Record<string, string | undefined> | undefined);
-    return this as unknown as BodyBuilder<TNodes | Id, TCatalog, TRegistry>;
+    return this as unknown as BodyBuilder<
+      AddNode<TNodeMap, Id, OutputSchemaOf<TCatalog, TRegistry, K>>,
+      TCatalog,
+      TRegistry
+    >;
   }
 
-  expr<Id extends string>(
+  expr<
+    const Id extends string,
+    TProtocol extends AnyProtocol | undefined = undefined,
+    const TSchemaId extends string = string,
+  >(
     id: Id,
     expr: JsonLogicExpr,
-    opts?: ExprStepOptions<TNodes>,
-  ): BodyBuilder<TNodes | Id, TCatalog, TRegistry> {
+    opts?: ExprStepOptions<NodeIdsOf<TNodeMap>, TProtocol, TSchemaId>,
+  ): BodyBuilder<
+    AddNode<TNodeMap, Id, TProtocol extends AnyProtocol ? ProtocolSchemaId<TProtocol> : TSchemaId>,
+    TCatalog,
+    TRegistry
+  > {
     const node: ExprNodeDef = { type: "expr", id, expr: cloneJson(expr) };
     if (opts?.inputs) {
       const keys = sortUniqueStrings(Object.keys(opts.inputs));
       if (keys.length > 0) node.inputs = keys;
     }
-    if (opts?.schemaId !== undefined) node.schemaId = opts.schemaId;
-    if (opts?.cardinality !== undefined) node.cardinality = opts.cardinality;
+    const schemaId = opts?.protocol ? opts.protocol.schemaId : opts?.schemaId;
+    const cardinality =
+      opts?.cardinality ?? (opts?.protocol && opts.protocol.cardinality !== "One" ? opts.protocol.cardinality : undefined);
+    if (schemaId !== undefined) node.schemaId = schemaId;
+    if (cardinality !== undefined) node.cardinality = cardinality;
     if (opts?.ready !== undefined) node.ready = cloneJson(opts.ready);
     if (opts?.after && opts.after.length > 0) node.after = sortUniqueStrings(opts.after);
     this.state.nodes.push(node);
     pushInputEdges(this.state.edges, id, opts?.inputs);
-    return this as unknown as BodyBuilder<TNodes | Id, TCatalog, TRegistry>;
+    return this as unknown as BodyBuilder<
+      AddNode<TNodeMap, Id, TProtocol extends AnyProtocol ? ProtocolSchemaId<TProtocol> : TSchemaId>,
+      TCatalog,
+      TRegistry
+    >;
   }
 
-  forEach<Id extends string>(
+  forEach<const Id extends string>(
     id: Id,
-    opts: ForEachStepOptions<TNodes, TCatalog, TRegistry>,
-  ): BodyBuilder<TNodes | Id, TCatalog, TRegistry> {
+    opts: ForEachStepOptions<NodeIdsOf<TNodeMap>, TCatalog, TRegistry>,
+  ): BodyBuilder<AddNode<TNodeMap, Id, string>, TCatalog, TRegistry> {
     const overPort = typeof opts.over === "string" ? "items" : opts.over.port;
     const overFrom = typeof opts.over === "string" ? opts.over : opts.over.from;
     const node: ForEachNodeDef = {
@@ -427,13 +533,13 @@ export class BodyBuilder<
     this.state.edges.push({ from: overFrom, to: id, toPort: overPort });
     pushInputEdges(this.state.edges, id, opts.scope);
     pushInputEdges(this.state.edges, id, opts.carry);
-    return this as unknown as BodyBuilder<TNodes | Id, TCatalog, TRegistry>;
+    return this as unknown as BodyBuilder<AddNode<TNodeMap, Id, string>, TCatalog, TRegistry>;
   }
 
-  repeat<Id extends string>(
+  repeat<const Id extends string>(
     id: Id,
-    opts: RepeatStepOptions<TNodes, TCatalog, TRegistry>,
-  ): BodyBuilder<TNodes | Id, TCatalog, TRegistry> {
+    opts: RepeatStepOptions<NodeIdsOf<TNodeMap>, TCatalog, TRegistry>,
+  ): BodyBuilder<AddNode<TNodeMap, Id, string>, TCatalog, TRegistry> {
     const seedPort = typeof opts.seed === "string" ? "seed" : opts.seed.port;
     const seedFrom = typeof opts.seed === "string" ? opts.seed : opts.seed.from;
     const node: RepeatNodeDef = {
@@ -457,14 +563,14 @@ export class BodyBuilder<
     this.state.nodes.push(node);
     this.state.edges.push({ from: seedFrom, to: id, toPort: seedPort });
     pushInputEdges(this.state.edges, id, opts.scope);
-    return this as unknown as BodyBuilder<TNodes | Id, TCatalog, TRegistry>;
+    return this as unknown as BodyBuilder<AddNode<TNodeMap, Id, string>, TCatalog, TRegistry>;
   }
 
-  call<Id extends string>(
+  call<const Id extends string>(
     id: Id,
     subflow: string,
-    opts?: CallStepOptions<TNodes>,
-  ): BodyBuilder<TNodes | Id, TCatalog, TRegistry> {
+    opts?: CallStepOptions<NodeIdsOf<TNodeMap>>,
+  ): BodyBuilder<AddNode<TNodeMap, Id, string>, TCatalog, TRegistry> {
     const node: CallNodeDef = { type: "call", id, flow: subflow };
     if (opts?.output !== undefined) node.output = opts.output;
     if (opts?.pin !== undefined) node.pin = opts.pin;
@@ -473,15 +579,15 @@ export class BodyBuilder<
     if (opts?.after && opts.after.length > 0) node.after = sortUniqueStrings(opts.after);
     this.state.nodes.push(node);
     pushInputEdges(this.state.edges, id, opts?.inputs);
-    return this as unknown as BodyBuilder<TNodes | Id, TCatalog, TRegistry>;
+    return this as unknown as BodyBuilder<AddNode<TNodeMap, Id, string>, TCatalog, TRegistry>;
   }
 
-  edge(from: TNodes, to: TNodes, toPort: string): this {
+  edge(from: NodeIdsOf<TNodeMap>, to: NodeIdsOf<TNodeMap>, toPort: string): this {
     this.state.edges.push({ from, to, toPort });
     return this;
   }
 
-  target(...ids: TNodes[]): this {
+  target(...ids: NodeIdsOf<TNodeMap>[]): this {
     for (const id of ids) {
       if (!this.state.targets.includes(id)) this.state.targets.push(id);
     }
@@ -505,16 +611,16 @@ export class BodyBuilder<
 }
 
 export class FlowBuilder<
-  TNodes extends string = never,
+  TNodeMap extends Record<string, NodeMeta> = EmptyNodeMap,
   TCatalog extends Catalog | undefined = undefined,
   TRegistry extends Record<string, ExecutorDescriptor> | undefined = undefined,
 > {
-  private readonly body: BodyBuilder<TNodes, TCatalog, TRegistry>;
+  private readonly body: BodyBuilder<TNodeMap, TCatalog, TRegistry>;
   private readonly state: GraphState;
 
   constructor(state: GraphState) {
     this.state = state;
-    this.body = new BodyBuilder<TNodes, TCatalog, TRegistry>(state);
+    this.body = new BodyBuilder<TNodeMap, TCatalog, TRegistry>(state);
   }
 
   version(version: number): this {
@@ -547,39 +653,64 @@ export class FlowBuilder<
     return this;
   }
 
-  param<Id extends string>(
+  param<const Id extends string, const TSchema extends string | AnyProtocol>(
     id: Id,
     name: string,
-    schemaId: string,
-    opts?: { cardinality?: Cardinality; after?: readonly TNodes[] },
-  ): FlowBuilder<TNodes | Id, TCatalog, TRegistry> {
-    this.body.param(id, name, schemaId, opts);
-    return this as unknown as FlowBuilder<TNodes | Id, TCatalog, TRegistry>;
+    schemaOrProtocol: TSchema,
+    opts?: { cardinality?: Cardinality; after?: readonly NodeIdsOf<TNodeMap>[] },
+  ): FlowBuilder<AddNode<TNodeMap, Id, SchemaArgToId<TSchema>>, TCatalog, TRegistry> {
+    this.body.param(id, name, schemaOrProtocol, opts);
+    return this as unknown as FlowBuilder<AddNode<TNodeMap, Id, SchemaArgToId<TSchema>>, TCatalog, TRegistry>;
   }
 
-  host<Id extends string, K extends KindOf<TCatalog, TRegistry>>(
+  host<const Id extends string, K extends KindOf<TCatalog, TRegistry>>(
     id: Id,
     kind: K,
-    opts?: HostStepOptions<TNodes, HostInputsFor<TCatalog, TRegistry, K, TNodes>>,
-  ): FlowBuilder<TNodes | Id, TCatalog, TRegistry> {
+    opts?: HostStepOptions<NodeIdsOf<TNodeMap>, HostInputsFor<TCatalog, TRegistry, K, TNodeMap>>,
+  ): FlowBuilder<AddNode<TNodeMap, Id, OutputSchemaOf<TCatalog, TRegistry, K>>, TCatalog, TRegistry> {
     this.body.host(id, kind, opts);
-    return this as unknown as FlowBuilder<TNodes | Id, TCatalog, TRegistry>;
+    return this as unknown as FlowBuilder<
+      AddNode<TNodeMap, Id, OutputSchemaOf<TCatalog, TRegistry, K>>,
+      TCatalog,
+      TRegistry
+    >;
   }
 
-  expr<Id extends string>(
+  expr<
+    const Id extends string,
+    TProtocol extends AnyProtocol | undefined = undefined,
+    const TSchemaId extends string = string,
+  >(
     id: Id,
     expr: JsonLogicExpr,
-    opts?: ExprStepOptions<TNodes>,
-  ): FlowBuilder<TNodes | Id, TCatalog, TRegistry> {
+    opts?: ExprStepOptions<NodeIdsOf<TNodeMap>, TProtocol, TSchemaId>,
+  ): FlowBuilder<
+    AddNode<TNodeMap, Id, TProtocol extends AnyProtocol ? ProtocolSchemaId<TProtocol> : TSchemaId>,
+    TCatalog,
+    TRegistry
+  > {
     this.body.expr(id, expr, opts);
-    return this as unknown as FlowBuilder<TNodes | Id, TCatalog, TRegistry>;
+    return this as unknown as FlowBuilder<
+      AddNode<TNodeMap, Id, TProtocol extends AnyProtocol ? ProtocolSchemaId<TProtocol> : TSchemaId>,
+      TCatalog,
+      TRegistry
+    >;
   }
 
-  await<Id extends string>(
+  await<
+    const Id extends string,
+    TProtocol extends AnyProtocol | undefined = undefined,
+    const TSchemaId extends string = string,
+  >(
     id: Id,
-    opts: AwaitStepOptions<TNodes>,
-  ): FlowBuilder<TNodes | Id, TCatalog, TRegistry> {
-    const node: AwaitNodeDef = { type: "await", id, schemaId: opts.schemaId };
+    opts: AwaitStepOptions<NodeIdsOf<TNodeMap>, TProtocol, TSchemaId>,
+  ): FlowBuilder<
+    AddNode<TNodeMap, Id, TProtocol extends AnyProtocol ? ProtocolSchemaId<TProtocol> : TSchemaId, "await">,
+    TCatalog,
+    TRegistry
+  > {
+    const schemaId: string = opts.protocol ? opts.protocol.schemaId : (opts.schemaId ?? "");
+    const node: AwaitNodeDef = { type: "await", id, schemaId };
     if (opts.awaiting !== undefined) node.awaiting = opts.awaiting;
     if (opts.context) {
       const keys = sortUniqueStrings(Object.keys(opts.context));
@@ -590,50 +721,54 @@ export class FlowBuilder<
     this.state.nodes.push(node);
     pushInputEdges(this.state.edges, id, opts.context);
     pushInputEdges(this.state.edges, id, opts.inputs);
-    return this as unknown as FlowBuilder<TNodes | Id, TCatalog, TRegistry>;
+    return this as unknown as FlowBuilder<
+      AddNode<TNodeMap, Id, TProtocol extends AnyProtocol ? ProtocolSchemaId<TProtocol> : TSchemaId, "await">,
+      TCatalog,
+      TRegistry
+    >;
   }
 
-  forEach<Id extends string>(
+  forEach<const Id extends string>(
     id: Id,
-    opts: ForEachStepOptions<TNodes, TCatalog, TRegistry>,
-  ): FlowBuilder<TNodes | Id, TCatalog, TRegistry> {
+    opts: ForEachStepOptions<NodeIdsOf<TNodeMap>, TCatalog, TRegistry>,
+  ): FlowBuilder<AddNode<TNodeMap, Id, string>, TCatalog, TRegistry> {
     this.body.forEach(id, opts);
-    return this as unknown as FlowBuilder<TNodes | Id, TCatalog, TRegistry>;
+    return this as unknown as FlowBuilder<AddNode<TNodeMap, Id, string>, TCatalog, TRegistry>;
   }
 
-  repeat<Id extends string>(
+  repeat<const Id extends string>(
     id: Id,
-    opts: RepeatStepOptions<TNodes, TCatalog, TRegistry>,
-  ): FlowBuilder<TNodes | Id, TCatalog, TRegistry> {
+    opts: RepeatStepOptions<NodeIdsOf<TNodeMap>, TCatalog, TRegistry>,
+  ): FlowBuilder<AddNode<TNodeMap, Id, string>, TCatalog, TRegistry> {
     this.body.repeat(id, opts);
-    return this as unknown as FlowBuilder<TNodes | Id, TCatalog, TRegistry>;
+    return this as unknown as FlowBuilder<AddNode<TNodeMap, Id, string>, TCatalog, TRegistry>;
   }
 
-  call<Id extends string>(
+  call<const Id extends string>(
     id: Id,
     subflow: string,
-    opts?: CallStepOptions<TNodes>,
-  ): FlowBuilder<TNodes | Id, TCatalog, TRegistry> {
+    opts?: CallStepOptions<NodeIdsOf<TNodeMap>>,
+  ): FlowBuilder<AddNode<TNodeMap, Id, string>, TCatalog, TRegistry> {
     this.body.call(id, subflow, opts);
-    return this as unknown as FlowBuilder<TNodes | Id, TCatalog, TRegistry>;
+    return this as unknown as FlowBuilder<AddNode<TNodeMap, Id, string>, TCatalog, TRegistry>;
   }
 
-  edge(from: TNodes, to: TNodes, toPort: string): this {
+  edge(from: NodeIdsOf<TNodeMap>, to: NodeIdsOf<TNodeMap>, toPort: string): this {
     this.body.edge(from, to, toPort);
     return this;
   }
 
-  target(...ids: TNodes[]): this {
+  target(...ids: NodeIdsOf<TNodeMap>[]): this {
     this.body.target(...ids);
     return this;
   }
 
-  output(name: string, nodeId: TNodes): this {
+  output(name: string, nodeId: NodeIdsOf<TNodeMap>): this {
     this.state.outputs[name] = nodeId;
     return this;
   }
 
-  deliver(nodeId: TNodes, opts?: { expect?: JsonLogicExpr; because?: string }): this {
+  deliver(nodeId: NodeIdsOf<TNodeMap>, opts?: { expect?: JsonLogicExpr; because?: string }): this {
     const entry: Delivery = { node: nodeId };
     if (opts?.expect !== undefined) entry.expect = cloneJson(opts.expect);
     if (opts?.because !== undefined) entry.because = opts.because;
@@ -696,8 +831,8 @@ export function defineFlow<
 >(
   id: string,
   opts?: DefineFlowOptions<TCatalog, TRegistry>,
-): FlowBuilder<never, TCatalog, TRegistry> {
-  return new FlowBuilder<never, TCatalog, TRegistry>({
+): FlowBuilder<EmptyNodeMap, TCatalog, TRegistry> {
+  return new FlowBuilder<EmptyNodeMap, TCatalog, TRegistry>({
     id,
     version: opts?.version ?? 1,
     ...(opts?.description !== undefined ? { description: opts.description } : {}),
@@ -721,8 +856,8 @@ export function defineBody<
   version?: number;
   catalog?: TCatalog;
   registry?: TRegistry;
-}): BodyBuilder<never, TCatalog, TRegistry> {
-  return new BodyBuilder<never, TCatalog, TRegistry>({
+}): BodyBuilder<EmptyNodeMap, TCatalog, TRegistry> {
+  return new BodyBuilder<EmptyNodeMap, TCatalog, TRegistry>({
     ...(opts?.id !== undefined ? { id: opts.id } : {}),
     ...(opts?.version !== undefined ? { version: opts.version } : {}),
     env: [],

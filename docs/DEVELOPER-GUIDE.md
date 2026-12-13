@@ -75,19 +75,50 @@ Keep every `HostExecutor` small, stateless, and focused strictly on its single c
 * **Secret Redaction Scope (Important):** `ParamType.Secret` automatically substring-redacts Runrail's own `TraceRecord`, `Suspension`, and `RunResult.Failed.message` (including derived strings such as `"Bearer " + token` per RFC E / `ADR-0003`). It does **NOT** intercept arbitrary `console.log` statements or external library stdout/stderr inside your `HostExecutor`: keep executor logging secret-free.
 * **`HostExecutionResult` Return-Value Envelope (Gotcha):** If a `HostExecutor` returns a plain JSON object containing `value` plus `extras` and/or `executor`: and **no other keys**: the engine treats that object as a `HostExecutionResult` metadata envelope (`{ value, extras?, executor? }`), not as the node's raw output value. **Practical consequence:** if an action's genuine domain output happens to be an object whose only keys are `{ value, extras }` or `{ value, executor }` (or all three), wrap it explicitly as `{ value: realOutput, extras: {} }` so Runrail preserves your object intact as `outcome.value`.
 
-### Writing Contracts From Code (`defineFlow` + `checkContractDrift`)
+### Writing Contracts From Code (`protocol` + `flowable` + `defineFlow` + `checkContractDrift`)
 
-For flows with more than a few steps or nested `forEach` / `repeat` loops, avoid hand-editing separate `nodes[]` and `edges[]` arrays. Author the contract in TypeScript using `defineFlow(id, { catalog })`, validate it in memory with `.validate()`, commit `.toJson()` as `<name>.runrail.json`, and enforce sync in CI with `checkContractDrift()`:
+Define reusable typed data contracts once with `protocol()`, wrap each step with `flowable()` (giving `run()` typed inputs and return checking, plus optional runtime `validate` guards), register them with `createCatalog([...])`, and wire the contract with `defineFlow()`. TypeScript catches misspelled kinds, wrong port names, schema mismatches, and forged `ownerAnswer` edges at compile time before `.validate()` runs. Commit `.toJson()` as `<name>.runrail.json` and enforce sync in CI with `checkContractDrift()`:
 
 ```ts
 import { readFileSync } from "node:fs";
-import { checkContractDrift, defineFlow } from "@viaalink/runrail";
+import {
+  checkContractDrift,
+  createCatalog,
+  defineFlow,
+  flowable,
+  protocol,
+} from "@viaalink/runrail";
+
+const Url = protocol("Text@1").type<string>();
+const Check = protocol("Check@1").type<{ ok: boolean; url: string }>();
+const Approval = protocol("Approval@1", { ownerAnswer: true }).type<{ approved: boolean }>();
+const Sent = protocol("Sent@1").type<{ sent: boolean; report: { ok: boolean; url: string } }>();
+
+const siteCheck = flowable("site.check", {
+  trust: "T0",
+  inputs: { url: Url },
+  output: Check,
+  async run({ url }) {
+    return { ok: false, url };
+  },
+});
+
+const mailSend = flowable("mail.send", {
+  trust: "T2",
+  inputs: { report: Check, approval: Approval },
+  output: Sent,
+  async run({ report, approval }) {
+    return { sent: Boolean(approval.approved), report };
+  },
+});
+
+const catalog = createCatalog([siteCheck, mailSend]);
 
 const built = defineFlow("site-alert", { catalog })
   .env("targetUrl", "Text", { required: true })
-  .param("url", "targetUrl", "Text@1")
+  .param("url", "targetUrl", Url)
   .host("check", "site.check", { trust: "T0", inputs: { url: "url" } })
-  .await("ask_human", { schemaId: "Approval@1", awaiting: "approval", context: { report: "check" } })
+  .await("ask_human", { protocol: Approval, awaiting: "approval", context: { report: "check" } })
   .host("notify", "mail.send", { trust: "T2", inputs: { report: "check", approval: "ask_human" } })
   .target("notify");
 
