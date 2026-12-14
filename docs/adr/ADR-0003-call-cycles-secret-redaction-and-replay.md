@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0003: Static `call_cycle` Rejection & Derived-Secret / Error-Message Substring Redaction + Replay Semantics (RFC C & RFC E)
 
-- **Status:** Accepted (pre-release `runrail-spec/v1 R1`, package `1.0.0-alpha.2`)
+- **Status:** Accepted - implemented on `main` in `runrail-ts` (`v1.0.0-alpha.2`) and `runrail-kt` (`cbb5ced`); `runrail-py` parity in review (`PR #6`)
 - **Date:** 2026-12-02
 - **Continues:** `ADR-0002`
 - **Affects:** `spec/v1/SEMANTICS.md`, `spec/v1/conformance/suite.json` (`45c`, `47a`), `src/types.ts`, `src/validate.ts`, `src/digest.ts`, `src/engine.ts`

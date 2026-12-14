@@ -6,10 +6,10 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0015: Personal Data in Traces - Classification, Minimisation, Retention & Erasure (RFC T)
 
-- **Status:** Proposed
+- **Status:** Proposed (R2)
 - **Date:** 2026-12-02
 - **Layer:** Core spec (data classes, value store) + host profile (retention, erasure)
-- **Affects:** `spec/v1/protocols.schema.json`, `spec/v1/flow.schema.json`, `spec/v1/trace.schema.json`, `spec/v1/suspension.schema.json`, `spec/v1/SEMANTICS.md` (§5, new §15), `spec/v1/HOST-PROFILE.md`, `docs/COMPLIANCE-EVIDENCE.md`, suite (new `61a`–`61h`)
+- **Affects:** `spec/v1/protocols.schema.json`, `spec/v1/flow.schema.json`, `spec/v1/trace.schema.json`, `spec/v1/suspension.schema.json`, `spec/v1/SEMANTICS.md` (§5, future R2 section), `spec/v1/HOST-PROFILE.md`, `docs/COMPLIANCE-EVIDENCE.md`, suite (planned R2 range `68a+`; original `61a`–`61h` placeholder was assigned to `ADR-0019` `R1c`)
 - **Digest impact:** None on `documentDigest`. Changes how value digests are computed for classified data.
 - **Not legal advice.** This ADR describes technical measures. Whether they meet GDPR or NEN 7510 obligations for a given deployment is for the controller and its privacy officer to decide.
 

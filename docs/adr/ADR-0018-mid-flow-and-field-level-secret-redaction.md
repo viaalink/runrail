@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0018: Mid-Flow & Field-Level Secret Redaction via Data Contracts
 
-- **Status:** Accepted (owner request, 2026-12-14) - implemented in `runrail-ts` prior to public `v1.0` freeze
+- **Status:** Accepted - implemented on `main` in `runrail-ts` and `runrail-kt` (`cbb5ced`); `runrail-py` parity (with automatic Pydantic `SecretStr` / `SecretBytes` discovery) in review (`PR #6`)
 - **Date:** 2026-12-14
 - **Affects:** `spec/v1/protocols.schema.json` (optional `PortSpec.redact`), `spec/v1/SEMANTICS.md` (§5), `spec/v1/conformance/suite.json` (new `secretRedactionVectors` `67a` to `67f`), `CONFORMANCE.md`, `spec/v1/KOTLIN-COMPATIBILITY.md`, `src/types.ts`, `src/engine.ts`, `src/protocol.ts`, `src/builder.ts`, `test/secret-redaction.test.ts`
 - **Digest impact:** None for any existing flow. `PortSpec.redact` lives on `ExecutorDescriptor` in the catalog/registry rather than `FlowDefinition`, so all 150 conformance cases and all 171 recorded document digests remain byte-identical.

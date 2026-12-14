@@ -340,7 +340,7 @@ The projection is recomputed from the trace and never stored in it. It carries d
 - [**Comparison & Roadmap (`docs/COMPARISON-AND-ROADMAP.md`)**](./docs/COMPARISON-AND-ROADMAP.md) - Runrail vs. Temporal, n8n, Windmill, raw `via.yaml`, and W3C ODRL, plus the roadmap to Runrail Studio.
 - [**Philosophy & Lineage (`docs/PHILOSOPHY.md`)**](./docs/PHILOSOPHY.md) - Pure replayable document logic, historical lineage, and the Overhead Boundary Rule.
 - [**Viaalink Ecosystem (`docs/VIAALINK-ECOSYSTEM-AND-SDK.md`)**](./docs/VIAALINK-ECOSYSTEM-AND-SDK.md) - How Runrail is used across Viaalink applications and regulated sectors.
-- [**Architecture Decision Records (`docs/adr/`)**](./docs/adr) - Design records for the v1 security and verification model.
+- [**Architecture Decision Records (`docs/adr/README.md`)**](./docs/adr/README.md) - Full index of accepted v1 design records (`ADR-0001`–`0007`, `ADR-0016`–`0020`) and proposed R2 drafts (`ADR-0008`–`0015`).
 
 ## License (REUSE 3.3 / SPDX Compliant)
 

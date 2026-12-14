@@ -6,10 +6,10 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0013: Run Budgets - Bounded Is Not the Same as Affordable (RFC R)
 
-- **Status:** Proposed
+- **Status:** Proposed (R2)
 - **Date:** 2026-12-02
 - **Layer:** Core spec (engine limits) + host profile (who sets them)
-- **Affects:** `spec/v1/SEMANTICS.md` (§4.3, new §13), `spec/v1/protocols.schema.json`, `spec/v1/trace.schema.json`, suite (new `59a`–`59g`), `src/engine.ts`, `src/plan.ts`
+- **Affects:** `spec/v1/SEMANTICS.md` (§4.3, future R2 section), `spec/v1/protocols.schema.json`, `spec/v1/trace.schema.json`, suite (planned R2 range `68a+`; original `59a`–`59g` placeholder was assigned to `ADR-0019` `R1b`), `src/engine.ts`, `src/plan.ts`
 - **Digest impact:** None. Budgets are host policy, not part of the flow's identity.
 
 ## Context

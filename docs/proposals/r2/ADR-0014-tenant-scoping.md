@@ -6,10 +6,10 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0014: Tenant Scoping of Grants, Channels, Secrets, Catalogues & Suspensions (RFC S)
 
-- **Status:** Proposed
+- **Status:** Proposed (R2)
 - **Date:** 2026-12-02
 - **Layer:** Core spec (scope field + checks) + host profile
-- **Affects:** `spec/v1/SEMANTICS.md` (§2.3, new §14), `spec/v1/suspension.schema.json`, `spec/v1/trace.schema.json`, `spec/v1/HOST-PROFILE.md`, suite (new `60a`–`60h`), `src/validate.ts`, `src/engine.ts`
+- **Affects:** `spec/v1/SEMANTICS.md` (§2.3, future R2 section), `spec/v1/suspension.schema.json`, `spec/v1/trace.schema.json`, `spec/v1/HOST-PROFILE.md`, suite (planned R2 range `68a+`; original `60a`–`60h` placeholder was assigned to `ADR-0019` `R1c`), `src/validate.ts`, `src/engine.ts`
 - **Digest impact:** None. `tenantId` is not part of `documentDigest`, so a template flow has the same identity for every customer.
 
 ## Context

@@ -6,10 +6,10 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0011: Rule-Generated Flow Summary & Change Summary (RFC P)
 
-- **Status:** Proposed
+- **Status:** Proposed (R2)
 - **Date:** 2026-12-02
 - **Layer:** Core spec (pure functions)
-- **Affects:** new `spec/v1/summary.schema.json`, `spec/v1/protocols.schema.json`, `spec/v1/SEMANTICS.md` (new §11), suite (new `describeVectors`, `diffVectors`), new `src/describe.ts`
+- **Affects:** new `spec/v1/summary.schema.json`, `spec/v1/protocols.schema.json`, `spec/v1/SEMANTICS.md` (future R2 section), suite (new `describeVectors`, `diffVectors`), new `src/describe.ts`
 - **Digest impact:** None.
 
 ## Context

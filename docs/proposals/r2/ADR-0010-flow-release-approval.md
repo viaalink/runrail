@@ -6,10 +6,10 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0010: Flow Release Approval - Only Approved Digests Run (RFC O)
 
-- **Status:** Proposed
+- **Status:** Proposed (R2)
 - **Date:** 2026-12-02
 - **Layer:** Core hook + host profile
-- **Affects:** `spec/v1/SEMANTICS.md` (new §10), new `spec/v1/release.schema.json`, `spec/v1/trace.schema.json`, new `spec/v1/HOST-PROFILE.md`, suite (new `57a`–`57f`), `src/engine.ts`
+- **Affects:** `spec/v1/SEMANTICS.md` (future R2 section), new `spec/v1/release.schema.json`, `spec/v1/trace.schema.json`, new `spec/v1/HOST-PROFILE.md`, suite (planned R2 range `68a+`; original `57a`–`57f` placeholder was assigned to `ADR-0019` `R1b`), `src/engine.ts`
 - **Digest impact:** None. This ADR *uses* `documentDigest`; it does not change it.
 
 ## Context

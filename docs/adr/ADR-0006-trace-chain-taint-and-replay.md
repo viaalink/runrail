@@ -6,9 +6,9 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0006: Hash-Chained Trace, Redaction Taint & Replay Verification Levels (RFC J)
 
-- **Status:** Accepted - implemented in `runrail-ts 1.0.0-alpha.2` (`runrail-spec/v1 R1`)
+- **Status:** Accepted - implemented on `main` in `runrail-ts` (`v1.0.0-alpha.2`) and `runrail-kt` (`cbb5ced`); `runrail-py` parity in review (`PR #6`)
 - **Date:** 2026-12-02
-- **Affects:** `spec/v1/trace.schema.json`, `spec/v1/SEMANTICS.md` §5 (+ new §7), `spec/v1/CANONICALIZATION.md` (new §3), `spec/v1/conformance/suite.json` (new `52a`–`52f`, to be written), `src/trace.ts`, `src/replay.ts`
+- **Affects:** `spec/v1/trace.schema.json`, `spec/v1/SEMANTICS.md` §5 (+ §7), `spec/v1/CANONICALIZATION.md` (§3), `spec/v1/conformance/suite.json` (`52a`–`52f`), `src/trace.ts`, `src/replay.ts`
 - **Digest impact:** None on `documentDigest`. Adds new trace-level digests.
 
 ## Context

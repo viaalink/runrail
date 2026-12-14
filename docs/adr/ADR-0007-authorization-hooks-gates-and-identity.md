@@ -6,9 +6,9 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0007: Authorization Hooks, Approval Binding (`gates`) & Approver / Executor Identity (RFC K, L, M)
 
-- **Status:** Accepted - implemented in `runrail-ts 1.0.0-alpha.2` (`runrail-spec/v1 R1`)
+- **Status:** Accepted - implemented on `main` in `runrail-ts` (`v1.0.0-alpha.2`) and `runrail-kt` (`cbb5ced`); `runrail-py` parity in review (`PR #6`)
 - **Date:** 2026-12-02
-- **Affects:** `spec/v1/SEMANTICS.md` §2.8 (+ new §8), `spec/v1/suspension.schema.json`, `spec/v1/trace.schema.json`, `spec/v1/protocols.schema.json`, `spec/v1/conformance/suite.json` (new `53a`–`55b`, to be written), `src/engine.ts`, new subpath `@viaalink/runrail/authz`
+- **Affects:** `spec/v1/SEMANTICS.md` §2.8 (+ §8), `spec/v1/suspension.schema.json`, `spec/v1/trace.schema.json`, `spec/v1/protocols.schema.json`, `spec/v1/conformance/suite.json` (`53a`–`55b`), `src/engine.ts`, subpath `@viaalink/runrail/authz`
 - **Digest impact:** None.
 
 ## Context

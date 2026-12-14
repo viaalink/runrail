@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0016: Semantic Projection of the Trace (W3C PROV-O)
 
-- **Status:** Accepted (owner request, 2026-12-13) - implemented in `runrail-ts` on `feat/semantic-trace-and-lint`, unreleased
+- **Status:** Accepted - implemented on `main` in `runrail-ts` and `runrail-kt` (`cbb5ced`); `runrail-py` parity in review (`PR #6`)
 - **Date:** 2026-12-13
 - **Affects:** new `spec/v1/SEMANTIC-PROJECTION.md`, new `spec/v1/trace.context.jsonld`, `spec/v1/conformance/suite.json` (new `semanticVectors.projection`, `64a` to `64f`), new `src/semantics.ts`, `src/cli.ts` (`runrail trace-prov`)
 - **Digest impact:** None. No `documentDigest`, `eventDigest`, `traceDigest` or `suspensionDigest` changes. No engine change, no trace schema change.

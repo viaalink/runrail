@@ -6,12 +6,12 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0009: Alignment With External Authorization Standards (AuthZEN, MCP Enterprise-Managed Authorization)
 
-- **Status:** Proposed
+- **Status:** Partially implemented (OpenID AuthZEN hooks & `@viaalink/runrail/authz` shipped in `ADR-0007`; MCP enterprise-managed authorization remains Proposed for R2)
 - **Date:** 2026-12-02
 - **Layer:** Host profile + adapters (no core dependency)
 - **Affects:** `spec/v1/SEMANTICS.md` §2.8, new subpath `@viaalink/runrail/authz`, `@viaalink/runrail/mcp`, `docs/DEVELOPER-GUIDE.md`, landing copy
 - **Digest impact:** None.
-- **Depends on:** the authorization hooks drafted as RFC K (`authorizeResume`, `authorizeCall`), not yet implemented.
+- **Depends on:** the authorization hooks (`authorizeResume`, `authorizeCall`), now implemented in `ADR-0007`.
 
 ## Context
 

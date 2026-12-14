@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0004: Affirmative Approval, Human-Channel Allowlist & Gated Hosts Inside Bodies (RFC F, G, H)
 
-- **Status:** Accepted - implemented in `runrail-ts 1.0.0-alpha.2` (`runrail-spec/v1 R1`)
+- **Status:** Accepted - implemented on `main` in `runrail-ts` (`v1.0.0-alpha.2`) and `runrail-kt` (`cbb5ced`); `runrail-py` parity in review (`PR #6`)
 - **Date:** 2026-12-02
 - **Affects:** `spec/v1/SEMANTICS.md` §2, `spec/v1/protocols.schema.json`, `spec/v1/trace.schema.json`, `spec/v1/conformance/suite.json` (`48a`–`48d`, `49a`–`49d`, `50a`–`50e`; migrates `09`, `09c`), `src/validate.ts`, `src/engine.ts`
 - **Digest impact:** None (`documentDigest` unchanged).

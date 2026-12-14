@@ -6,8 +6,8 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0001: Executor Trust Floor, Shape-Bound Standing Grants, Allowlisted Human Channels & Fail-Closed MCP Defaults (RFC A & RFC G)
 
-- **Status:** Accepted (pre-release `runrail-spec/v1 R1`, package `1.0.0-alpha.2`)
-- **Date:** 2026-12-02
+- **Status:** Accepted - implemented on `main` in `runrail-ts` (`v1.0.0-alpha.2`) and `runrail-kt` (`cbb5ced`); `runrail-py` parity in review (`PR #6`)
+- **Date:** 2026-12-02 (decision 2 refined by `ADR-0004`)
 - **Continues:** `ADR-0011`, `ADR-0018` (per `GOVERNANCE.md` §2.4)
 - **Affects:** `spec/v1/protocols.schema.json`, `spec/v1/flow.schema.json`, `spec/v1/SEMANTICS.md` §2, `spec/v1/conformance/suite.json` (`43a`–`43e`, `45a`, `45b`, `49a`–`49d`), `src/validate.ts`, `src/mcp/index.ts`
 - **Digest impact:** None (`documentDigest` unchanged).

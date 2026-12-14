@@ -6,7 +6,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0017: Semantic Annotations on Nodes & Lint Hints
 
-- **Status:** Accepted (owner request, 2026-12-13) - implemented in `runrail-ts` on `feat/semantic-trace-and-lint`, unreleased
+- **Status:** Accepted - implemented on `main` in `runrail-ts` and `runrail-kt` (`cbb5ced`); `runrail-py` parity in review (`PR #6`)
 - **Date:** 2026-12-13
 - **Affects:** `spec/v1/flow.schema.json` (new `$defs.Iri`, `$defs.Semantics`, `semantics` on all seven node types), `spec/v1/SEMANTICS.md` (§2.6, new §9), `spec/v1/CANONICALIZATION.md` §2, new `spec/v1/LINT.md`, `spec/v1/SEMANTIC-PROJECTION.md` §5, `spec/v1/conformance/suite.json` (new `semanticVectors.annotations` `65a` to `65j`, `semanticVectors.lint` `66a` to `66n`), `src/types.ts`, `src/validate.ts`, new `src/lint.ts`, `src/cli.ts`
 - **Digest impact:** None for any existing flow. A flow that declares `semantics` on a reachable node gets a different `documentDigest` than the same flow without it, by design.

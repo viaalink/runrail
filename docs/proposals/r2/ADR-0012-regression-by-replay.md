@@ -6,12 +6,12 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0012: Regression by Replay - What Would the New Version Have Done? (RFC Q)
 
-- **Status:** Proposed
+- **Status:** Proposed (R2)
 - **Date:** 2026-12-02
 - **Layer:** Core spec (pure function)
-- **Affects:** `spec/v1/SEMANTICS.md` (new §12), new `spec/v1/regression.schema.json`, suite (new `58a`–`58g`), `src/replay.ts`
+- **Affects:** `spec/v1/SEMANTICS.md` (future R2 section), new `spec/v1/regression.schema.json`, suite (planned R2 range `68a+`; original `58a`–`58g` placeholder was assigned to `ADR-0019` `R1b`), `src/replay.ts`
 - **Digest impact:** None.
-- **Depends on:** stored `FlowDefinition` per released digest (ADR-0010 §3.6). Benefits from redaction taint and the trace chain (drafted as RFC J), but does not require them.
+- **Depends on:** stored `FlowDefinition` per released digest (ADR-0010 §3.6). Benefits from redaction taint and the trace chain (shipped in `ADR-0006`), but does not require them.
 
 ## Context
 

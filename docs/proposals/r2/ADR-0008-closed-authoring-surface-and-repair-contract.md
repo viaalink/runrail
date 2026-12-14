@@ -6,10 +6,10 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # ADR-0008: Closed Authoring Surface & Machine-Repairable Validation Issues (RFC N)
 
-- **Status:** Proposed
+- **Status:** Proposed (R2; hint shape previewed in accepted `ADR-0017`)
 - **Date:** 2026-12-02
 - **Layer:** Core spec
-- **Affects:** `spec/v1/SEMANTICS.md` (§2.6, §2.9, new §9), new `spec/v1/issues.schema.json`, new `spec/v1/catalog.schema.json`, `spec/v1/conformance/suite.json` (new `56a`–`56g`), `src/validate.ts`, `src/jsonlogic.ts`
+- **Affects:** `spec/v1/SEMANTICS.md` (§2.6, §2.9, future R2 section), new `spec/v1/issues.schema.json`, new `spec/v1/catalog.schema.json`, `spec/v1/conformance/suite.json` (planned R2 range `68a+`; original `56a`–`56g` placeholder was assigned to `ADR-0019` `R1b`), `src/validate.ts`, `src/jsonlogic.ts`
 - **Digest impact:** None.
 
 ## Context
