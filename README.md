@@ -293,7 +293,7 @@ Because a Runrail workflow is a compact, statically checked JSON graph, the same
 | [`skills/runrail-validate/`](./skills/runrail-validate/SKILL.md) | **Shipped (Portable Skill)** | Conformance validation & adversarial input-testing runbook |
 | [`site/`](./site) | **Private Review (`127.0.0.1`)** | Interactive specification portal (`just spec-serve` on `http://127.0.0.1:7390`, `noindex`) |
 
-> **Honest Scope & Cross-Language Runtime Status:** `runrail-spec/v1` is a language-agnostic specification. Today, `runrail-ts` passes the full suite (**178 tests / 934 assertions passing**: 150 flow conformance cases + 6 JSON digest vectors + 1 programmatic `-0` test + 12 security unit tests + 6 MCP + 3 triggers; `v1.0.0-alpha.2`). Standalone `runrail-kt` (`com.viaalink.runrail`) passes 42/150 baseline cases + 6 JSON vectors and is porting the remaining `R1b`-`R1e` cases before public `v1.0` parity; `runrail-py` and `runrail-go` are next. See [`CONFORMANCE.md`](./CONFORMANCE.md) §3 for the authoritative per-runtime status table.
+> **Honest Scope & Cross-Language Runtime Status:** `runrail-spec/v1` is a language-agnostic specification. Today, both `runrail-ts` (`@viaalink/runrail`, `v1.0.0-alpha.2`) and standalone `runrail-kt` (`com.viaalink.runrail`, `viaalink/runrail-kt` `cbb5ced`) pass **150/150 canonical flow cases + 7/7 JCS/Merkle vectors + 30/30 ADR-0016/0017 semantic/lint vectors + 166/166 golden digests + 6/6 ADR-0018 secret redaction vectors** byte-identically. Per the v1.0 parity gate, `runrail-spec/v1` stays in pre-freeze development until Python (`viaalink-runrail` / `runrail-py`) also passes full parity; `runrail-go` follows next. See [`CONFORMANCE.md`](./CONFORMANCE.md) §3 for the authoritative per-runtime status table.
 
 ---
 

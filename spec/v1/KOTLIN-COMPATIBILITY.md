@@ -15,7 +15,7 @@ This document tracks exact wire compatibility and digest migration status betwee
 | Runtime | Digest Algorithm | Conformance Suite Status | Open Work Before Public `v1.0` |
 |---|---|---|---|
 | **`runrail-ts`** (`@viaalink/runrail` `v1.0.0-alpha.2`) | RFC 8785 JCS + `sha256:` (incl. RFC B, D, I, R1b/R1c) | **150/150 flow cases + 6/6 JSON vectors (5 `jcsVectors` + 1 `documentDigestExclusionVector`) + 1 programmatic `-0` test (= 7 JCS/Merkle tests) + 21 engine/adapter unit tests (12 security/ADR + 6 MCP + 3 triggers) = 178 total tests passing** | Public CI run at `v1.0` launch |
-| **`runrail-kt` (standalone `com.viaalink.runrail`)** | RFC 8785 JCS + `sha256:` (baseline) | **42/150 baseline flow cases + 6/6 JSON vectors passing** | Port **RFC A–M** (`ADR-0001`–`ADR-0007`, cases `43a`–`55b`), **R1b** (`56a`–`59d`), and **R1c–R1e** (`60a`–`63b`, `15c`, `59e`, incl. `Suspension.suspensionId`, `TraceEvent.suspensionId`, `suspension_consume_required`, `suspension_already_used`, `suspension_consume_failed`) to reach `150/150` |
+| **`runrail-kt` (standalone `com.viaalink.runrail`)** | RFC 8785 JCS + `sha256:` (full `v1` parity) | **150/150 flow cases + 7/7 JCS/Merkle + 30/30 ADR-0016/0017 + 166/166 golden digests + 6/6 ADR-0018 passing (`cbb5ced`, 224 tests, Kover 89.67%)** | Public CI run at `v1.0` launch |
 | **Android in-tree (`ext/viaalink` `host.asd.vialink.reflow`)** | **`fnv1a64:` (legacy)** | **Not yet SHA-256 conformant** (`check-kotlin-compat.ts` parses 2 live fixtures cleanly with 4 upgrade warnings) | Replace in-tree `host.asd.vialink.reflow` with standalone `com.viaalink.runrail` (`sha256:` + `R1c`) |
 
 ### 1a. Schema Compatibility Today
@@ -56,4 +56,4 @@ Between `v1.0.0-alpha.0` (initial TS draft) and `v1.0.0-alpha.1`/`alpha.2` (`spe
 | Lint hints | Implement `lintFlow` / `lintTrace` per `LINT.md`; add `Hint` to the issue severity. | Vectors `66a` to `66n`. No wire or digest change. |
 | Mid-flow & field-level secret redaction (`ADR-0018`) | Model optional `PortSpec.redact: List<String>?`, collect non-empty string leaves from `host` outputs with `schemaId == "Secret@1"` (and resumed `await` with `Secret@1`) plus dot-paths listed in `output.redact` or bound `inputs[].redact` into the run-wide `secretValues` set. | Vectors `67a` to `67f`. No `documentDigest` change for existing flows. |
 
-`runrail-kt` has none of the five today. `just check-kotlin` does not test them.
+Standalone `runrail-kt` (`com.viaalink.runrail`, commit `cbb5ced`) implements all five rows above and passes `64a`-`67f` in `SpecV1SemanticsAndLintTest` and `SpecV1SecretRedactionTest`. The legacy Android in-tree engine (`host.asd.vialink.reflow`) still needs cutover onto `com.viaalink.runrail`.
