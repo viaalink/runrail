@@ -1,0 +1,50 @@
+{
+  "name": "@viaalink/runrail",
+  "version": "1.0.0-alpha.2",
+  "description": "Runrail v1 - Deterministic, fail-closed workflow IR, static verifier, and offline-replayable audit engine with canonical spec, conformance suite, AuthZEN hooks, and typed tool bridges.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/viaalink/runrail.git"
+  },
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "files": [
+    "src/",
+    "spec/v1/",
+    "LICENSES/",
+    "REUSE.toml",
+    "README.md",
+    "LICENSE",
+    "LICENSE-SPEC",
+    "NOTICE",
+    "CHANGELOG.md"
+  ],
+  "bin": {
+    "runrail": "./src/cli.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/crypto-node.ts",
+    "./mcp": "./src/mcp/index.ts",
+    "./triggers": "./src/triggers/index.ts",
+    "./authz": "./src/authz/index.ts",
+    "./spec/flow.schema.json": "./spec/v1/flow.schema.json",
+    "./spec/protocols.schema.json": "./spec/v1/protocols.schema.json",
+    "./spec/trace.schema.json": "./spec/v1/trace.schema.json",
+    "./spec/suspension.schema.json": "./spec/v1/suspension.schema.json",
+    "./spec/trace.context.jsonld": "./spec/v1/trace.context.jsonld",
+    "./spec/conformance/suite.json": "./spec/v1/conformance/suite.json"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "bunx tsc --noEmit",
+    "validate:examples": "bun run src/cli.ts validate-dir examples",
+    "spec:serve": "bun run site/serve.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.7.0"
+  }
+}

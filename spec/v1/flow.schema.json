@@ -1,0 +1,363 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viaalink.com/schemas/runrail/v1/flow.schema.json",
+  "title": "Runrail FlowDefinition v1",
+  "description": "Canonical language-agnostic serializable workflow definition for runrail-spec/v1. See SEMANTICS.md and CANONICALIZATION.md.",
+  "type": "object",
+  "required": ["id", "version", "nodes", "edges", "targets"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,80}$" },
+    "version": { "type": "integer", "minimum": 1 },
+    "description": {
+      "type": "string",
+      "description": "Human description excluded from Shapes.document digest."
+    },
+    "trigger": {
+      "type": "object",
+      "required": ["on"],
+      "additionalProperties": false,
+      "properties": {
+        "on": { "type": "string", "minLength": 2 },
+        "match": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "cron": { "type": "string" }
+      }
+    },
+    "env": {
+      "type": "array",
+      "description": "Declared env parameters (ParamSpec). Runtime values are supplied by the host, never stored in the document. ParamType.Secret forbids `default` (`secret_default`).",
+      "items": { "$ref": "#/$defs/ParamSpec" }
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/NodeDef" }
+    },
+    "edges": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/EdgeDef" }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/NodeId" }
+    },
+    "outputs": {
+      "type": "object",
+      "description": "Named output record exposed to callers: outputName -> nodeId.",
+      "propertyNames": { "$ref": "#/$defs/Name" },
+      "additionalProperties": { "$ref": "#/$defs/NodeId" }
+    },
+    "deliver": {
+      "type": "array",
+      "description": "Outcome contracts verified by delivery settlement. `expect` binds directly to the target node's produced value.",
+      "items": {
+        "type": "object",
+        "required": ["node"],
+        "additionalProperties": false,
+        "properties": {
+          "node": { "$ref": "#/$defs/NodeId" },
+          "expect": {
+            "$comment": "Strict JSONLogic predicate (closed 37-operator set in SEMANTICS.md Appendix A and suite.json#operators) evaluated directly over the target node's produced value."
+          },
+          "because": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "description": "Purely visual canvas coordinates excluded from Shapes.document digest.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["x", "y"],
+        "additionalProperties": false,
+        "properties": {
+          "x": { "type": "number" },
+          "y": { "type": "number" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "NodeId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$"
+    },
+    "Name": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$"
+    },
+    "FlowName": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,80}$"
+    },
+    "Iri": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\"{}|\\\\^`]+$",
+      "description": "ADR-0017: Absolute IRI (scheme, colon, non-empty remainder; no whitespace and none of the characters RFC 3987 excludes). Never dereferenced by a runtime."
+    },
+    "Semantics": {
+      "type": "object",
+      "description": "ADR-0017: Optional statement of what a node means. Engine-inert: a runtime MUST NOT change behaviour on it. Part of the canonical node document, so it is covered by shape(id) and documentDigest when present; omitting it leaves every digest unchanged.",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "fulfils": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/Iri" },
+          "description": "Duties or obligations this step discharges, for example http://www.w3.org/ns/odrl/2/inform."
+        },
+        "issues": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/Iri" },
+          "description": "Classes of the document this step produces, for example http://www.w3.org/ns/odrl/2/Agreement."
+        },
+        "role": {
+          "$ref": "#/$defs/Iri",
+          "description": "Party function of the acting subject, for example http://www.w3.org/ns/odrl/2/consentingParty."
+        },
+        "context": {
+          "$ref": "#/$defs/Iri",
+          "description": "Policy, agreement or profile under which the claims above are made."
+        }
+      }
+    },
+    "EdgeDef": {
+      "type": "object",
+      "required": ["from", "to", "toPort"],
+      "additionalProperties": false,
+      "properties": {
+        "from": { "$ref": "#/$defs/NodeId" },
+        "to": { "$ref": "#/$defs/NodeId" },
+        "toPort": { "$ref": "#/$defs/Name" }
+      }
+    },
+    "ParamSpec": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Name",
+          "description": "RFC I: Preimage-safe env parameter name (forbids delimiter characters such as `|` and `,`)."
+        },
+        "type": { "enum": ["Text", "Int", "Bool", "Choice", "Logic", "Secret"], "default": "Text" },
+        "label": { "type": "string" },
+        "help": { "type": "string" },
+        "default": {},
+        "options": { "type": "array", "items": { "type": "string" } },
+        "required": { "type": "boolean", "default": false },
+        "min": { "type": "integer" },
+        "max": { "type": "integer" },
+        "showWhen": {},
+        "multiline": { "type": "boolean", "default": false }
+      }
+    },
+    "BodyFlow": {
+      "type": "object",
+      "description": "Inline FlowDefinition body for forEach / repeat.",
+      "required": ["nodes", "edges", "targets"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "$comment": "Intentionally unconstrained (unlike top-level FlowDefinition.id): BodyFlow.id is not hashed into documentDigest (body hashes use structural node content). Conformant runtimes MUST NOT reject valid non-FlowName body IDs."
+        },
+        "version": { "type": "integer", "minimum": 0 },
+        "nodes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/NodeDef" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/EdgeDef" } },
+        "targets": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/NodeId" } },
+        "layout": { "type": "object" }
+      }
+    },
+    "NodeDef": {
+      "oneOf": [
+        { "$ref": "#/$defs/HostNode" },
+        { "$ref": "#/$defs/ParamNode" },
+        { "$ref": "#/$defs/ExprNode" },
+        { "$ref": "#/$defs/AwaitNode" },
+        { "$ref": "#/$defs/ForEachNode" },
+        { "$ref": "#/$defs/RepeatNode" },
+        { "$ref": "#/$defs/CallNode" }
+      ]
+    },
+    "HostNode": {
+      "type": "object",
+      "required": ["type", "id", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "host" },
+        "id": { "$ref": "#/$defs/NodeId" },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Executor kind registered in the host ExecutorRegistry."
+        },
+        "config": {
+          "type": "object",
+          "description": "Static executor configuration map (v1 JSON allows scalar and structured config values)."
+        },
+        "configExpr": {
+          "type": "object",
+          "description": "Per-turn JSONLogic overlay evaluated over bound ports before execution."
+        },
+        "resource": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Legacy mutual-exclusion slot name; overridden by `lock` when both are set."
+        },
+        "lock": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Mutual-exclusion slot name (e.g. 'gpu', 'llm', 'asr'). Overrides `resource` for serialization."
+        },
+        "needs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "description": "ADR 0018: capabilities this node requires (e.g. 'llm.gpu', 'asr.turbo', 'mesh.edge-primary'). Declares WHAT is needed, never a hardcoded hostname; scheduler resolves placement and records it in TraceEvent.placement."
+        },
+        "trust": {
+          "enum": ["T0", "T1", "T2", "T3"],
+          "default": "T0",
+          "description": "Optional per-node trust override (omitted when T0 to preserve existing Shapes.document digests). Effective trust is ALWAYS max(descriptor.trust, node.trust) per RFC A: a flow may raise trust above the ExecutorDescriptor floor, never lower it. Effective T2/T3 enforces static ownerAnswer approval unless a standing grant applies."
+        },
+        "retries": { "type": "integer", "minimum": 0, "default": 0 },
+        "retryDelayMs": { "type": "integer", "minimum": 0, "default": 0 },
+        "timeoutMs": { "type": "integer", "minimum": 1 },
+        "onError": { "enum": ["Fail", "Skip"], "default": "Fail" },
+        "ready": {
+          "$comment": "JSONLogic gate evaluated BEFORE required-port checks over `{ <toPort>: value, ..., $: { bound, outcome } }`; true overrides upstream skips."
+        },
+        "after": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/NodeId" },
+          "description": "Order-only predecessors (E3b). Demanded and planned before this node, but binds no data and does NOT skip this node when a predecessor skips or fails under onError=Skip."
+        },
+        "semantics": { "$ref": "#/$defs/Semantics" }
+      }
+    },
+    "ParamNode": {
+      "type": "object",
+      "required": ["type", "id", "name", "schemaId"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "param" },
+        "id": { "$ref": "#/$defs/NodeId" },
+        "name": {
+          "$ref": "#/$defs/Name",
+          "description": "RFC I: Preimage-safe parameter name."
+        },
+        "schemaId": { "type": "string", "minLength": 1 },
+        "cardinality": { "enum": ["One", "Many"], "default": "One" },
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } },
+        "semantics": { "$ref": "#/$defs/Semantics" }
+      }
+    },
+    "ExprNode": {
+      "type": "object",
+      "required": ["type", "id", "expr"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "expr" },
+        "id": { "$ref": "#/$defs/NodeId" },
+        "inputs": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "schemaId": { "type": "string", "default": "Any@1" },
+        "cardinality": { "enum": ["One", "Many"], "default": "One" },
+        "expr": { "$comment": "Pure JSONLogic expression over bound ports by name (no I/O, no clock, no randomness)." },
+        "ready": {},
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } },
+        "semantics": { "$ref": "#/$defs/Semantics" }
+      }
+    },
+    "AwaitNode": {
+      "type": "object",
+      "required": ["type", "id", "schemaId"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "await" },
+        "id": { "$ref": "#/$defs/NodeId" },
+        "schemaId": { "type": "string", "minLength": 1 },
+        "context": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "awaiting": {
+          "type": "string",
+          "default": "approval",
+          "description": "Channel name. Only \"approval\" or a host-registered human channel may feed an ownerAnswer port (RFC G)."
+        },
+        "ready": {},
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } },
+        "semantics": { "$ref": "#/$defs/Semantics" }
+      }
+    },
+    "ForEachNode": {
+      "type": "object",
+      "required": ["type", "id", "body"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "forEach" },
+        "id": { "$ref": "#/$defs/NodeId" },
+        "over": { "type": "string", "default": "items" },
+        "scope": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "body": { "$ref": "#/$defs/BodyFlow" },
+        "itemName": { "type": "string", "default": "item" },
+        "indexName": { "type": "string", "default": "index" },
+        "collect": { "enum": ["List", "First", "Count", "None", "Keyed"], "default": "List" },
+        "onItemError": { "enum": ["Fail", "Skip"], "default": "Skip" },
+        "concurrency": { "type": "integer", "minimum": 1 },
+        "limit": { "type": "integer", "minimum": 1 },
+        "onError": { "enum": ["Fail", "Skip"], "default": "Fail" },
+        "ready": {},
+        "keyBy": {},
+        "carry": { "type": "array", "items": { "type": "string" } },
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } },
+        "semantics": { "$ref": "#/$defs/Semantics" }
+      }
+    },
+    "RepeatNode": {
+      "type": "object",
+      "required": ["type", "id", "whileTrue", "body"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "repeat" },
+        "id": { "$ref": "#/$defs/NodeId" },
+        "seed": { "type": "string", "default": "seed" },
+        "scope": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "body": { "$ref": "#/$defs/BodyFlow" },
+        "stateName": { "type": "string", "default": "state" },
+        "indexName": { "type": "string", "default": "turn" },
+        "whileTrue": { "$comment": "JSONLogic over `{ state, turn, ...scope }`. Evaluated after each turn (do-while semantics per SEMANTICS.md §1.3)." },
+        "maxTurns": { "type": "integer", "minimum": 1, "default": 10 },
+        "onExhausted": { "enum": ["Fail", "Stop"], "default": "Fail" },
+        "onError": { "enum": ["Fail", "Skip"], "default": "Fail" },
+        "ready": {},
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } },
+        "semantics": { "$ref": "#/$defs/Semantics" }
+      }
+    },
+    "CallNode": {
+      "type": "object",
+      "required": ["type", "id", "flow"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "call" },
+        "id": { "$ref": "#/$defs/NodeId" },
+        "flow": {
+          "$ref": "#/$defs/FlowName",
+          "description": "Called flow name resolved via the host FlowResolver."
+        },
+        "onError": { "enum": ["Fail", "Skip"], "default": "Fail" },
+        "ready": {},
+        "output": { "type": "string", "minLength": 1, "description": "Named output from callee FlowDefinition.outputs (E1)." },
+        "pin": { "type": "string", "minLength": 1, "description": "Pinned callee Shapes.document digest; mismatches fail statically with call_pin_mismatch." },
+        "after": { "type": "array", "items": { "$ref": "#/$defs/NodeId" } },
+        "semantics": { "$ref": "#/$defs/Semantics" }
+      }
+    }
+  }
+}

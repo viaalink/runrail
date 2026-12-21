@@ -1,0 +1,10 @@
+Viaalink Runrail (`viaalink/runrail`)
+Copyright (c) 2026 Kelvin R. Wuite / Viaalink
+
+This product includes software and specifications developed by Viaalink
+(https://viaalink.com/frameworks/runrail).
+
+Code and JSON Schemas are licensed under the MIT License (see LICENSE).
+Normative specification prose under spec/v1/*.md is licensed under CC-BY-4.0
+(see LICENSE-SPEC). Conformance claim rules and the public CI register are
+documented in CONFORMANCE.md.

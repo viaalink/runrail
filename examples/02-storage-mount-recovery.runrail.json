@@ -1,0 +1,71 @@
+{
+  "id": "ops.storage-mount-recovery",
+  "version": 1,
+  "description": "Generic remote storage mount recovery: checks mount status & service journal, requests ownerAnswer approval, restarts the storage mount unit via an allowlisted task, and verifies mountpoint health.",
+  "trigger": {
+    "on": "service.down",
+    "match": { "id": "storage-mount" }
+  },
+  "nodes": [
+    {
+      "type": "host",
+      "id": "check_mount",
+      "kind": "ops.readonly_cli",
+      "trust": "T0",
+      "config": { "cmd": "mountpoint -q /mnt/shared-storage" }
+    },
+    {
+      "type": "host",
+      "id": "check_journal",
+      "kind": "ops.readonly_cli",
+      "trust": "T0",
+      "config": { "cmd": "journalctl --user -u storage-mount.service -n 20" }
+    },
+    {
+      "type": "expr",
+      "id": "diagnose",
+      "inputs": ["mount", "logs"],
+      "expr": {
+        "needsRestart": { "==": [{ "var": "mount.ok" }, false] },
+        "nonEmptyDir": { "in": ["Directory not empty", { "var": "logs.stdout" }] }
+      }
+    },
+    {
+      "type": "await",
+      "id": "ask_owner",
+      "schemaId": "Approval@1",
+      "awaiting": "approval",
+      "context": ["diag"]
+    },
+    {
+      "type": "host",
+      "id": "restart_mount",
+      "kind": "via.task",
+      "trust": "T2",
+      "ready": { "==": [{ "var": "approval.ok" }, true] },
+      "config": { "task": "storage-mount-restart" }
+    },
+    {
+      "type": "host",
+      "id": "verify_mount",
+      "kind": "ops.readonly_cli",
+      "trust": "T0",
+      "after": ["restart_mount"],
+      "config": { "cmd": "mountpoint -q /mnt/shared-storage" }
+    }
+  ],
+  "edges": [
+    { "from": "check_mount", "to": "diagnose", "toPort": "mount" },
+    { "from": "check_journal", "to": "diagnose", "toPort": "logs" },
+    { "from": "diagnose", "to": "ask_owner", "toPort": "diag" },
+    { "from": "ask_owner", "to": "restart_mount", "toPort": "approval" }
+  ],
+  "targets": ["verify_mount"],
+  "deliver": [
+    {
+      "node": "verify_mount",
+      "expect": { "==": [{ "var": "ok" }, true] },
+      "because": "Shared storage mountpoint must be mounted and readable"
+    }
+  ]
+}

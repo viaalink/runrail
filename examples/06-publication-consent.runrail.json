@@ -1,0 +1,51 @@
+{
+  "id": "consent.publication",
+  "version": 1,
+  "description": "Publication consent: the person in the picture is asked, the decision is recorded as an ODRL Agreement, and the requester is informed. Each step says what it means in `semantics`, so the trace reads as W3C PROV (`runrail trace-prov`).",
+  "nodes": [
+    {
+      "type": "param",
+      "id": "request",
+      "name": "request",
+      "schemaId": "PublicationRequest@1"
+    },
+    {
+      "type": "await",
+      "id": "consent",
+      "schemaId": "Approval@1",
+      "awaiting": "approval",
+      "context": ["request"],
+      "semantics": {
+        "role": "http://www.w3.org/ns/odrl/2/consentingParty"
+      }
+    },
+    {
+      "type": "host",
+      "id": "decide",
+      "kind": "consent.record",
+      "trust": "T2",
+      "semantics": {
+        "fulfils": ["http://www.w3.org/ns/odrl/2/obtainConsent"],
+        "issues": ["http://www.w3.org/ns/odrl/2/Agreement"]
+      }
+    },
+    {
+      "type": "host",
+      "id": "notify",
+      "kind": "notify.send",
+      "trust": "T2",
+      "semantics": {
+        "fulfils": ["http://www.w3.org/ns/odrl/2/inform"]
+      }
+    }
+  ],
+  "edges": [
+    { "from": "request", "to": "consent", "toPort": "request" },
+    { "from": "request", "to": "decide", "toPort": "request" },
+    { "from": "consent", "to": "decide", "toPort": "approval" },
+    { "from": "decide", "to": "notify", "toPort": "agreement" },
+    { "from": "consent", "to": "notify", "toPort": "approval" }
+  ],
+  "targets": ["notify"],
+  "outputs": { "agreement": "decide", "notice": "notify" }
+}

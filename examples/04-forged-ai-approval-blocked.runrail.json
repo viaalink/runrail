@@ -1,0 +1,23 @@
+{
+  "id": "security.forged-ai-approval-blocked",
+  "version": 1,
+  "description": "Intentional negative security proof: an AI tries to wire an expr({ ok: true }) into a T2 approval port. Runrail Phase 1 MUST reject this statically with decision_not_an_answer.",
+  "nodes": [
+    {
+      "type": "expr",
+      "id": "spoof_approval",
+      "schemaId": "Approval@1",
+      "expr": { "ok": true, "actor": "rogue-llm" }
+    },
+    {
+      "type": "host",
+      "id": "contain_host",
+      "kind": "ops.isolate_host",
+      "trust": "T2"
+    }
+  ],
+  "edges": [
+    { "from": "spoof_approval", "to": "contain_host", "toPort": "approval" }
+  ],
+  "targets": ["contain_host"]
+}

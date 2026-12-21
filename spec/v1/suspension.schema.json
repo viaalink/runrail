@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://viaalink.com/schemas/runrail/v1/suspension.schema.json",
+  "title": "Runrail Zero-Database Suspension Snapshot v1",
+  "description": "Minimal language-agnostic serializable suspension snapshot for runrail-spec/v1 with integrity digests and audit fields (`suspendedAt`, `priorEvents`, optional `reason`). Secret values MUST never appear unredacted.",
+  "type": "object",
+  "required": ["suspensionId", "flowId", "atNodeId", "awaiting", "schemaId", "resumeAt", "documentDigest", "suspendedAt", "pins", "context", "priorEvents", "suspensionDigest"],
+  "additionalProperties": false,
+  "properties": {
+    "suspensionId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+      "description": "R1c-1: Unique identifier for single-use suspension enforcement (must start with an alphanumeric character, forbidding '.'/'..' path-traversal ids), covered by suspensionDigest and signature."
+    },
+    "flowId": { "type": "string", "minLength": 1 },
+    "atNodeId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$",
+      "description": "NodeId where execution stopped (NodeDef.Await, or failed node under ADR 0011)."
+    },
+    "awaiting": { "type": "string", "minLength": 1 },
+    "schemaId": { "type": "string", "minLength": 1 },
+    "reason": {
+      "enum": ["await", "failure"],
+      "default": "await",
+      "description": "Optional v1 hook (omitted MUST be treated as 'await'). 'await' denotes human/channel await suspension (per ADR-0004 RFC G, webhook channels are forbidden for ownerAnswer ports). 'failure' is reserved for host-specific ADR 0011 failure-resume extensions outside normative v1 scope; strict v1 runtimes MUST reject 'failure' with invalid_suspension."
+    },
+    "resumeAt": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "0-based integer position in the planned topological order to resume from."
+    },
+    "documentDigest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "suspendedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "pins": {
+      "type": "object",
+      "description": "Minimal upstream outputs strictly required by not-yet-run downstream nodes. Secret values must be redacted.",
+      "additionalProperties": true
+    },
+    "context": {
+      "type": "object",
+      "description": "Author-selected human-readable prompt context. Hosts MUST NOT rely on context alone for security-sensitive approvals; render `gates` alongside it.",
+      "additionalProperties": true
+    },
+    "gates": {
+      "type": "array",
+      "description": "Gated consumers this answer unlocks (ADR-0007 RFC L). Required when the await feeds an ownerAnswer port.",
+      "items": {
+        "type": "object",
+        "required": ["nodeId", "kind", "effectiveTrust", "port", "shape", "dynamic"],
+        "additionalProperties": false,
+        "properties": {
+          "nodeId": { "type": "string" },
+          "kind": { "type": "string" },
+          "effectiveTrust": { "enum": ["T0", "T1", "T2", "T3"] },
+          "port": { "type": "string" },
+          "shape": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+          "config": { "type": "object" },
+          "dynamic": { "type": "boolean" }
+        }
+      }
+    },
+    "priorEvents": {
+      "type": "array",
+      "description": "Redacted prior TraceEvents preserved for unbroken deterministic audit continuity (carried without eventDigest).",
+      "items": { "$ref": "trace.schema.json#/$defs/TraceEvent" }
+    },
+    "suspensionDigest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "Canonical digest `sha256(\"suspension|\" + JCS(suspension without suspensionDigest & signature))` verified on resume()."
+    },
+    "signature": {
+      "type": "object",
+      "description": "Optional host-supplied HMAC or asymmetric signature over suspensionDigest verified on resume().",
+      "required": ["alg", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "alg": { "type": "string" },
+        "keyId": { "type": "string" },
+        "value": { "type": "string" }
+      }
+    }
+  }
+}

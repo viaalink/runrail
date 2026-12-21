@@ -1,0 +1,106 @@
+{
+  "id": "ops.multi-node-service-recovery",
+  "version": 1,
+  "description": "Generic multi-node HTTP 502 recovery (ADR 0018 needs-based placement): probes app origin & edge routes in parallel, verifies on GPU (lock=gpu), suspends for ownerAnswer on mobile, releases conflicting route, re-applies primary route via allowlisted task, and verifies public HTTPS 200.",
+  "trigger": {
+    "on": "service.down",
+    "match": { "id": "web-app", "status": "502" }
+  },
+  "nodes": [
+    {
+      "type": "host",
+      "id": "probe_origin",
+      "kind": "http.probe",
+      "needs": ["mesh.edge-primary"],
+      "trust": "T0",
+      "timeoutMs": 5000,
+      "config": { "url": "http://127.0.0.1:8080/healthz" }
+    },
+    {
+      "type": "host",
+      "id": "probe_routes",
+      "kind": "mesh.routes",
+      "needs": ["mesh.edge-secondary"],
+      "trust": "T0",
+      "config": { "subdomain": "app-staging" }
+    },
+    {
+      "type": "expr",
+      "id": "diagnose",
+      "inputs": ["local", "routes"],
+      "schemaId": "Diagnosis@1",
+      "expr": {
+        "conflict": {
+          "and": [
+            { "==": [{ "var": "local.status" }, 200] },
+            { "!=": [{ "var": "routes.holder" }, "edge-primary"] }
+          ]
+        },
+        "holder": { "var": "routes.holder" }
+      }
+    },
+    {
+      "type": "host",
+      "id": "ai_verify",
+      "kind": "llm.reason",
+      "trust": "T0",
+      "lock": "gpu",
+      "needs": ["llm.gpu"],
+      "timeoutMs": 25000,
+      "ready": { "==": [{ "var": "diag.conflict" }, true] },
+      "config": { "role": "incident-triage", "model": "local-reasoning-8b" }
+    },
+    {
+      "type": "await",
+      "id": "ask_owner",
+      "schemaId": "Approval@1",
+      "awaiting": "approval",
+      "context": ["diag", "summary"]
+    },
+    {
+      "type": "host",
+      "id": "release_stale_route",
+      "kind": "mesh.release_route",
+      "needs": ["mesh.edge-secondary"],
+      "trust": "T2",
+      "ready": { "==": [{ "var": "approval.ok" }, true] }
+    },
+    {
+      "type": "host",
+      "id": "reapply_primary",
+      "kind": "via.task",
+      "needs": ["mesh.edge-primary"],
+      "trust": "T2",
+      "after": ["release_stale_route"],
+      "ready": { "==": [{ "var": "approval.ok" }, true] },
+      "config": { "task": "reapply-app-route" }
+    },
+    {
+      "type": "host",
+      "id": "verify_public",
+      "kind": "http.probe",
+      "trust": "T0",
+      "after": ["reapply_primary"],
+      "retries": 2,
+      "retryDelayMs": 1500,
+      "config": { "url": "https://app.example.com/healthz" }
+    }
+  ],
+  "edges": [
+    { "from": "probe_origin", "to": "diagnose", "toPort": "local" },
+    { "from": "probe_routes", "to": "diagnose", "toPort": "routes" },
+    { "from": "diagnose", "to": "ai_verify", "toPort": "diag" },
+    { "from": "diagnose", "to": "ask_owner", "toPort": "diag" },
+    { "from": "ai_verify", "to": "ask_owner", "toPort": "summary" },
+    { "from": "ask_owner", "to": "release_stale_route", "toPort": "approval" },
+    { "from": "ask_owner", "to": "reapply_primary", "toPort": "approval" }
+  ],
+  "targets": ["verify_public"],
+  "deliver": [
+    {
+      "node": "verify_public",
+      "expect": { "==": [{ "var": "status" }, 200] },
+      "because": "Public HTTPS endpoint must return HTTP 200 after recovery"
+    }
+  ]
+}

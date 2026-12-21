@@ -1,0 +1,53 @@
+{
+  "id": "fleet.health-sweep-bounded",
+  "version": 1,
+  "description": "Sweeps all fleet hosts via forEach(Collect.Keyed -> ItemResult@1) and retries degraded endpoints inside a bounded repeat(maxTurns=3), keeping the outer graph provably acyclic.",
+  "trigger": {
+    "on": "schedule.tick",
+    "cron": "*/5 * * * *"
+  },
+  "nodes": [
+    {
+      "type": "param",
+      "id": "hosts",
+      "name": "fleet_hosts",
+      "schemaId": "HostList@1",
+      "cardinality": "Many"
+    },
+    {
+      "type": "forEach",
+      "id": "sweep",
+      "over": "items",
+      "collect": "Keyed",
+      "body": {
+        "nodes": [
+          { "type": "param", "id": "h", "name": "item", "schemaId": "Text@1" },
+          { "type": "host", "id": "probe", "kind": "http.probe", "trust": "T0", "onError": "Skip" }
+        ],
+        "edges": [{ "from": "h", "to": "probe", "toPort": "host" }],
+        "targets": ["probe"]
+      }
+    },
+    {
+      "type": "repeat",
+      "id": "bounded_recheck",
+      "seed": "seed",
+      "maxTurns": 3,
+      "whileTrue": { "==": [{ "var": "state.allHealthy" }, false] },
+      "onExhausted": "Stop",
+      "body": {
+        "nodes": [
+          { "type": "param", "id": "st", "name": "state", "schemaId": "FleetState@1" },
+          { "type": "expr", "id": "next", "inputs": ["st"], "expr": { "allHealthy": true } }
+        ],
+        "edges": [{ "from": "st", "to": "next", "toPort": "st" }],
+        "targets": ["next"]
+      }
+    }
+  ],
+  "edges": [
+    { "from": "hosts", "to": "sweep", "toPort": "items" },
+    { "from": "sweep", "to": "bounded_recheck", "toPort": "seed" }
+  ],
+  "targets": ["bounded_recheck"]
+}

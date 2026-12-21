@@ -1,0 +1,2338 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+
+SPDX-License-Identifier: MIT
+-->
+<html lang="nl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Runrail - Rondleiding, Live Bewijs &amp; Open Workflow Specificatie</title>
+<meta name="description" content="Begrijp Runrail stap voor stap zonder voorkennis: waar je het gebruikt, hoe de 6-staps uitvoering werkt, en wat vandaag aantoonbaar is bewezen met de echte engine." />
+<style>
+@font-face { font-family: "Space Grotesk"; font-weight: 500 700; font-display: swap; src: url("/assets/fonts/space-grotesk.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400 600; font-display: swap; src: url("/assets/fonts/ibm-plex-sans.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("/assets/fonts/ibm-plex-mono-400.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 600; font-display: swap; src: url("/assets/fonts/ibm-plex-mono-600.woff2") format("woff2"); }
+
+:root {
+  color-scheme: light;
+  --paper: #f6f4ef;
+  --surface: #ffffff;
+  --wash: #efece4;
+  --ink: #132238;
+  --muted: #4b5668;
+  --faint: #6f798a;
+  --line: #ded9ce;
+  --line-strong: #c4bdb0;
+  --accent: #c82828;
+  --accent-soft: #fcedec;
+  --ok: #147d50;
+  --ok-soft: #e6f5ee;
+  --warn: #9a5b13;
+  --warn-soft: #fbf3e4;
+  --code-bg: #101929;
+  --code-fg: #edf2f8;
+  --shadow-pop: 0 12px 32px rgba(19, 34, 56, 0.16), 0 2px 6px rgba(19, 34, 56, 0.08);
+  --display: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0e1624;
+  --surface: #152136;
+  --wash: #111c2e;
+  --ink: #f3f0ea;
+  --muted: #a9b5c7;
+  --faint: #7f8fa6;
+  --line: #253652;
+  --line-strong: #394f75;
+  --accent: #ff6b6b;
+  --accent-soft: #351b26;
+  --ok: #31c484;
+  --ok-soft: #113025;
+  --warn: #e9a64a;
+  --warn-soft: #2e2414;
+  --code-bg: #09101c;
+  --code-fg: #e8eef7;
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font: 15.5px/1.64 var(--body);
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+a { color: inherit; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  padding: 0.08em 0.34em;
+  border-radius: 5px;
+}
+pre code { background: transparent; border: none; padding: 0; font-size: inherit; }
+
+.only-dark { display: none; }
+[data-theme="dark"] .only-light { display: none; }
+[data-theme="dark"] .only-dark { display: inline-block; }
+
+/* ─── Header ─── */
+header.site-head {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.head-inner {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand img { height: 22px; width: auto; }
+.brand-sep { color: var(--line-strong); }
+.brand-name { font: 700 17px/1 var(--display); letter-spacing: -0.015em; }
+.brand-tag {
+  font: 600 11px/1 var(--mono);
+  color: var(--muted);
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--wash);
+}
+nav.top-nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+nav.top-nav a {
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 6px 10px;
+  border-radius: 7px;
+}
+nav.top-nav a:hover { color: var(--ink); background: var(--wash); }
+
+.lang-switch {
+  display: inline-flex;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+.lang-switch button {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: 600 12px/1 var(--mono);
+  padding: 5px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.lang-switch button.active { background: var(--ink); color: var(--paper); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: 600 13.5px/1.2 var(--body);
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 0.14s ease, background-color 0.14s ease, opacity 0.14s ease;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.btn.primary:hover:not(:disabled) { opacity: 0.9; }
+.btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.btn.danger { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.quiet { background: transparent; border-color: var(--line); color: var(--muted); }
+.btn.quiet:hover:not(:disabled) { color: var(--ink); border-color: var(--line-strong); }
+
+/* ─── Editorial Layout ─── */
+main { max-width: 1140px; margin: 0 auto; padding: 0 24px 96px; }
+section.band {
+  padding: 52px 0;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 72px;
+}
+section.band:last-of-type { border-bottom: 0; }
+.eyebrow {
+  font: 600 11.5px/1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin: 0 0 10px;
+}
+h1 {
+  font: 700 clamp(30px, 4.4vw, 46px)/1.1 var(--display);
+  letter-spacing: -0.028em;
+  margin: 0 0 16px;
+  max-width: 22ch;
+  text-wrap: balance;
+}
+h2 {
+  font: 700 clamp(23px, 2.8vw, 31px)/1.18 var(--display);
+  letter-spacing: -0.02em;
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+h3 { font: 700 16px/1.3 var(--display); margin: 0 0 6px; }
+.lead {
+  font-size: 16.5px;
+  line-height: 1.65;
+  color: var(--muted);
+  max-width: 70ch;
+  margin: 0 0 22px;
+  text-wrap: pretty;
+}
+
+/* ─── Hero ─── */
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr);
+  gap: 36px;
+  align-items: start;
+}
+@media (max-width: 900px) { .hero-grid { grid-template-columns: 1fr; gap: 24px; } }
+.hero-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; }
+.hero-meta-list {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 640px) { .hero-meta-list { grid-template-columns: 1fr; gap: 10px; } }
+.hero-meta-item dt {
+  font: 600 11px/1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+  margin: 0 0 4px;
+}
+.hero-meta-item dd { margin: 0; font-size: 14px; color: var(--ink); font-weight: 500; }
+
+.analogy-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px 22px;
+}
+.analogy-label {
+  font: 600 11px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+  margin-bottom: 8px;
+}
+.analogy-box p { margin: 0 0 10px; font-size: 14.5px; color: var(--muted); }
+.analogy-box p:last-child { margin-bottom: 0; }
+.analogy-box strong { color: var(--ink); }
+
+.tip-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.tip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+/* ─── Where to Use (Editorial Numbered Hairline List) ─── */
+.usecase-list { border-top: 1px solid var(--line); margin-top: 20px; }
+.usecase-row {
+  display: grid;
+  grid-template-columns: 54px minmax(180px, 0.9fr) minmax(0, 1.35fr) minmax(0, 1.35fr);
+  gap: 20px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+  align-items: baseline;
+}
+@media (max-width: 920px) {
+  .usecase-row { grid-template-columns: 44px 1fr; gap: 10px 14px; }
+  .usecase-col { grid-column: 2; }
+}
+.usecase-num { font: 600 12px/1 var(--mono); color: var(--faint); }
+.usecase-title { font: 700 16px/1.3 var(--display); color: var(--ink); }
+.usecase-sub { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+.usecase-col-label {
+  display: block;
+  font: 600 10.5px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: 4px;
+}
+.usecase-col-label.bad { color: var(--accent); }
+.usecase-col-label.good { color: var(--ok); }
+.usecase-col p { margin: 0; font-size: 14px; color: var(--muted); }
+
+/* ─── Guided 6-Step Journey ─── */
+.story-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+@media (max-width: 860px) { .story-picker { grid-template-columns: 1fr; } }
+.story-btn {
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.story-btn:hover { border-color: var(--line-strong); }
+.story-btn.active {
+  border-color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.story-tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 11px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+  margin-bottom: 6px;
+}
+.story-btn.active .story-tag { color: var(--accent); }
+.story-btn strong { display: block; font: 700 15px/1.3 var(--display); margin-bottom: 4px; }
+.story-btn span { display: block; font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+.journey-shell {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+/* Interactive 6-Step Animated Progress Rail */
+.rail-wrap {
+  padding: 20px 22px 18px;
+  background: var(--wash);
+  border-bottom: 1px solid var(--line);
+}
+.rail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.rail-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.step-counter {
+  font: 600 12px/1 var(--mono);
+  color: var(--muted);
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 11.5px/1.2 var(--mono);
+  color: var(--ok);
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--ok-soft);
+}
+.live-badge.offline { color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
+.live-badge.err { color: var(--accent); background: var(--accent-soft); }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+.rail-track-outer { position: relative; padding-top: 8px; }
+.rail-line-bg {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 40px;
+  height: 3px;
+  background: var(--line-strong);
+  border-radius: 999px;
+  z-index: 0;
+}
+.rail-line-fill {
+  position: absolute;
+  left: 8%;
+  top: 40px;
+  height: 3px;
+  width: 0%;
+  background: var(--ok);
+  border-radius: 999px;
+  z-index: 1;
+  transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+}
+.rail-line-fill.tone-err { background: var(--accent); }
+.rail-line-fill.tone-await { background: var(--warn); }
+
+.rail-steps {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .rail-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .rail-line-bg, .rail-line-fill { display: none; }
+}
+@media (max-width: 520px) { .rail-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.rail-step {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 10px;
+  padding: 6px 6px 10px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--ink);
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+.rail-step:hover { background: color-mix(in srgb, var(--surface) 75%, transparent); }
+.rail-step.active {
+  background: var(--surface);
+  border-color: var(--ink);
+}
+.rail-step.active.st-err { border-color: var(--accent); }
+.rail-step.active.st-await { border-color: var(--warn); }
+.rail-step.st-skipped { opacity: 0.55; }
+
+.rail-icon-ring {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  display: grid;
+  place-items: center;
+  position: relative;
+  transition: border-color 0.2s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+.rail-icon-ring img { width: 38px; height: 38px; }
+.rail-icon-ring img.only-light { display: block; }
+.rail-icon-ring img.only-dark { display: none; }
+[data-theme="dark"] .rail-icon-ring img.only-light { display: none; }
+[data-theme="dark"] .rail-icon-ring img.only-dark { display: block; }
+.rail-step.active .rail-icon-ring {
+  border-color: var(--ink);
+  transform: scale(1.08);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.rail-step.st-done .rail-icon-ring { border-color: var(--ok); }
+.rail-step.st-err .rail-icon-ring {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.rail-step.st-await .rail-icon-ring {
+  border-color: var(--warn);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--warn) 18%, transparent);
+}
+.rail-state-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  font: 700 11px/19px var(--mono);
+  text-align: center;
+  background: var(--wash);
+  color: var(--muted);
+  border: 1.5px solid var(--surface);
+}
+.rail-step.st-done .rail-state-badge { background: var(--ok); color: #fff; }
+.rail-step.st-err .rail-state-badge { background: var(--accent); color: #fff; }
+.rail-step.st-await .rail-state-badge { background: var(--warn); color: #fff; }
+.rail-step.active:not(.st-done):not(.st-err):not(.st-await) .rail-state-badge { background: var(--ink); color: var(--paper); }
+
+.rail-num { font: 600 10px/1 var(--mono); color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; }
+.rail-step b { display: block; font: 700 13.5px/1.25 var(--display); margin: 3px 0 2px; }
+.rail-step small { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+
+/* Journey Main Content: Story + Animated SVG + Live Proof */
+.journey-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+}
+.journey-main > * { min-width: 0; }
+@media (max-width: 980px) { .journey-main { grid-template-columns: 1fr; } }
+
+.stage-pane {
+  padding: 20px 22px 22px;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+@media (max-width: 980px) { .stage-pane { border-right: 0; border-bottom: 1px solid var(--line); } }
+
+.story-card {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.story-step-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 11.5px/1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.story-step-kicker .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.story-step-kicker.tone-ok .dot { background: var(--ok); }
+.story-step-kicker.tone-err .dot { background: var(--accent); }
+.story-step-kicker.tone-await .dot { background: var(--warn); }
+.story-card h3 { font: 700 20px/1.25 var(--display); margin: 0 0 8px; }
+.story-plain { margin: 0 0 14px; font-size: 15px; color: var(--ink); line-height: 1.6; }
+
+.contrast-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+@media (max-width: 620px) { .contrast-row { grid-template-columns: 1fr; } }
+.contrast-cell span {
+  display: block;
+  font: 600 10.5px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: 4px;
+}
+.contrast-cell span.bad { color: var(--accent); }
+.contrast-cell span.good { color: var(--ok); }
+.contrast-cell p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+
+/* Operator Decision Bar (Step 5) */
+.operator-gate {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  border: 1.5px solid var(--warn);
+}
+.operator-gate.visible { display: flex; }
+.operator-gate strong { display: block; font: 700 14.5px/1.3 var(--display); color: var(--ink); }
+.operator-gate small { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.operator-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Properly Spaced Animated SVG Diagram */
+.dag-frame {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  padding: 12px 10px;
+  overflow-x: auto;
+}
+.dag-svg { width: 100%; height: auto; display: block; }
+@media (max-width: 640px) { .dag-svg { min-width: 580px; } }
+.svg-edge {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 2.2;
+  stroke-dasharray: 6 5;
+  transition: stroke 0.25s ease;
+}
+.svg-edge.active {
+  stroke: var(--ok);
+  stroke-width: 2.8;
+  stroke-dasharray: 8 6;
+  animation: dashFlow 0.9s linear infinite;
+}
+.svg-edge.done {
+  stroke: var(--ok);
+  stroke-width: 2.5;
+  stroke-dasharray: none;
+}
+.svg-edge.err {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-dasharray: 7 5;
+  animation: dashFlow 0.8s linear infinite;
+}
+.svg-edge.skip {
+  stroke: var(--line-strong);
+  stroke-width: 1.6;
+  stroke-dasharray: 3 6;
+  opacity: 0.55;
+}
+@keyframes dashFlow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svg-edge.active, .svg-edge.err { animation: none; }
+  .rail-line-fill { transition: none; }
+}
+.svg-edge-lbl { font: 600 9.6px/1 var(--mono); fill: var(--muted); text-anchor: middle; }
+.svg-edge-lbl.err { fill: var(--accent); font-weight: 700; }
+.svg-edge-lbl.ok { fill: var(--ok); }
+
+.svg-node-box {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+  stroke-width: 1.6;
+  transition: stroke 0.2s ease, fill 0.2s ease;
+}
+.svg-node.st-ok .svg-node-box { stroke: var(--ok); stroke-width: 2; }
+.svg-node.st-active .svg-node-box { stroke: var(--ink); stroke-width: 2.4; }
+.svg-node.st-await .svg-node-box { stroke: var(--warn); stroke-width: 2.4; fill: var(--warn-soft); }
+.svg-node.st-err .svg-node-box { stroke: var(--accent); stroke-width: 2.4; fill: var(--accent-soft); }
+.svg-node.st-skip { opacity: 0.52; }
+.svg-node.st-skip .svg-node-box { stroke-dasharray: 4 4; }
+.svg-node-kind { font: 600 10px/1 var(--mono); fill: var(--faint); text-transform: uppercase; letter-spacing: 0.05em; }
+.svg-node-human { font: 700 13.5px/1.2 var(--display); fill: var(--ink); }
+.svg-node-id { font: 500 11px/1.2 var(--mono); fill: var(--muted); }
+.svg-node-status { font: 600 10.5px/1 var(--mono); fill: var(--muted); }
+.svg-node.st-ok .svg-node-status { fill: var(--ok); }
+.svg-node.st-err .svg-node-status { fill: var(--accent); }
+.svg-node.st-await .svg-node-status { fill: var(--warn); }
+
+/* Right Inspector Pane (Real Engine Proof) */
+.proof-pane { display: flex; flex-direction: column; min-width: 0; background: var(--surface); }
+.proof-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  background: var(--wash);
+  padding: 0 14px;
+  gap: 4px;
+  overflow-x: auto;
+}
+.ptab {
+  font: 600 12px/1 var(--mono);
+  padding: 12px 10px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ptab.active { color: var(--ink); border-bottom-color: var(--accent); }
+.proof-body { padding: 18px 20px; overflow-y: auto; flex: 1; max-height: 540px; }
+
+.engine-summary {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.engine-kv {
+  display: grid;
+  grid-template-columns: 125px minmax(0, 1fr);
+  gap: 5px 10px;
+  font-size: 12.5px;
+  margin: 0;
+}
+.engine-kv dt { font-family: var(--mono); color: var(--faint); font-size: 11.5px; }
+.engine-kv dd { margin: 0; font-family: var(--mono); color: var(--ink); word-break: break-all; font-size: 11.8px; }
+.engine-kv dd.ok { color: var(--ok); font-weight: 600; }
+.engine-kv dd.err { color: var(--accent); font-weight: 600; }
+
+.trace-list { display: flex; flex-direction: column; gap: 8px; }
+.trace-item {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: var(--paper);
+}
+.trace-item.ok { border-left: 3px solid var(--ok); }
+.trace-item.err { border-left: 3px solid var(--accent); }
+.trace-item.await { border-left: 3px solid var(--warn); }
+.trace-head { display: flex; justify-content: space-between; gap: 8px; font: 600 11.5px/1.25 var(--mono); color: var(--ink); }
+.trace-desc { font-size: 12.8px; color: var(--muted); margin-top: 4px; }
+
+pre.code-block {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  font: 12px/1.55 var(--mono);
+  overflow-x: auto;
+}
+
+/* ─── Honest Proof Matrix ("Alles bewezen?") ─── */
+.proof-matrix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-top: 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+}
+@media (max-width: 860px) { .proof-matrix { grid-template-columns: 1fr; } }
+.matrix-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 17px/1.25 var(--display);
+  margin: 0 0 14px;
+}
+.matrix-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.matrix-dot.ok { background: var(--ok); }
+.matrix-dot.open { background: var(--warn); }
+.matrix-list { list-style: none; margin: 0; padding: 0; }
+.matrix-list li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.matrix-list li:last-child { border-bottom: 0; }
+.matrix-list strong { display: block; font-size: 14.5px; color: var(--ink); margin-bottom: 3px; }
+.matrix-list p { margin: 0; font-size: 13.8px; color: var(--muted); }
+
+/* ─── Tables & Grids ─── */
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 18px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 18px; }
+@media (max-width: 860px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+.editorial-item {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  min-width: 0;
+}
+.editorial-item .mono-tag {
+  font: 600 11px/1 var(--mono);
+  color: var(--faint);
+  margin-bottom: 6px;
+  display: block;
+}
+.editorial-item p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+
+.table-wrap { overflow-x: auto; margin-top: 18px; border-top: 1px solid var(--line); }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.cmp th, table.cmp td { padding: 13px 14px 13px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+table.cmp th { font: 600 12px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--faint); }
+.yes { color: var(--ok); font-weight: 700; }
+.no { color: var(--accent); font-weight: 700; }
+
+footer.site-foot {
+  border-top: 1px solid var(--line);
+  padding: 26px 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ─── Glossary Hover Popover ─── */
+button.term-tip {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0 1px;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: help;
+  border-bottom: 1.5px dotted color-mix(in srgb, var(--accent) 68%, var(--ink));
+  border-radius: 2px;
+}
+button.term-tip:hover,
+button.term-tip[data-term-active="true"] {
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  border-bottom-color: var(--accent);
+}
+.wiki-popover {
+  position: fixed;
+  z-index: 120;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  padding: 13px 15px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-pop);
+  font: 13.3px/1.52 var(--body);
+}
+.wiki-popover[hidden] { display: none; }
+.wiki-popover-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.wiki-popover-title { font: 700 14px/1.2 var(--display); color: var(--ink); }
+.wiki-popover-cat {
+  font: 600 10px/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.wiki-popover-formula {
+  font: 600 11.8px/1.4 var(--mono);
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: var(--wash);
+  border: 1px solid var(--line);
+  margin: 0 0 7px;
+}
+.wiki-popover-body { margin: 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="head-inner">
+    <a class="brand" href="#intro">
+      <img class="only-light" src="/assets/brand/logo-wordmark.svg" alt="Viaalink" />
+      <img class="only-dark" src="/assets/brand/logo-wordmark-dark.svg" alt="Viaalink" />
+      <span class="brand-sep">/</span>
+      <span class="brand-name">Runrail</span>
+      <span class="brand-tag">runrail-spec/v1 R1e</span>
+    </a>
+    <nav class="top-nav" aria-label="Navigation">
+      <a href="#where" data-i18n="nav_where">Waar gebruik je dit</a>
+      <a href="#journey" data-i18n="nav_journey">Rondleiding</a>
+      <a href="#evidence" data-i18n="nav_evidence">Wat is bewezen</a>
+      <a href="#quickstart" data-i18n="nav_quick">Zelf testen</a>
+      <a href="#spec" data-i18n="nav_spec">Specificatie</a>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" id="langNl">NL</button>
+        <button type="button" id="langEn">EN</button>
+      </div>
+      <button class="btn quiet" id="themeToggle" type="button">Donker</button>
+    </nav>
+  </div>
+</header>
+
+<main id="glossaryRoot">
+  <!-- ═══════════════════ 1. PLAIN-LANGUAGE HERO ═══════════════════ -->
+  <section id="intro" class="band">
+    <div class="hero-grid">
+      <div>
+        <p class="eyebrow" data-i18n="hero_eyebrow">Open workflow-specificatie · Zonder server of voorkennis te volgen</p>
+        <h1 data-i18n="hero_title">Laat automatisering voorbereiden. Alleen een mens drukt op de rode knop.</h1>
+        <p class="lead" data-i18n="hero_lead">
+          Wanneer software zelf acties uitvoert, gaat het meestal mis op drie plekken: een script drukt zonder toestemming op een gevaarlijke knop, stappen verdwijnen stil zonder melding, of niemand kan achteraf bewijzen wat er precies draaide. Runrail lost dit op met één leesbaar JSON-plan dat vóór stap 1 wordt gecontroleerd en achteraf offline herspeelbaar is.
+        </p>
+
+        <div class="hero-actions">
+          <a class="btn primary" href="#journey" id="heroStartTour" data-i18n="hero_cta_tour">Start de rondleiding in 6 stappen ↓</a>
+          <a class="btn" href="#where" data-i18n="hero_cta_where">Waar gebruik je dit?</a>
+          <a class="btn quiet" href="#evidence" data-i18n="hero_cta_evidence">Wat is vandaag bewezen?</a>
+        </div>
+
+        <dl class="hero-meta-list">
+          <div class="hero-meta-item">
+            <dt data-i18n="meta_1_k">Grootte &amp; inbedding</dt>
+            <dd data-i18n="meta_1_v">~55 KB bibliotheek, nul externe server of database</dd>
+          </div>
+          <div class="hero-meta-item">
+            <dt data-i18n="meta_2_k">Conformance (runrail-ts)</dt>
+            <dd data-i18n="meta_2_v">150/150 flow-cases + 6 JCS/Merkle-vectoren (178 testen)</dd>
+          </div>
+          <div class="hero-meta-item">
+            <dt data-i18n="meta_3_k">Open licenties</dt>
+            <dd data-i18n="meta_3_v">Code: MIT · Specificatie: CC-BY-4.0 (REUSE 146/146)</dd>
+          </div>
+        </dl>
+      </div>
+
+      <aside class="analogy-box">
+        <div class="analogy-label" data-i18n="analogy_kicker">In één alledaags beeld</div>
+        <p data-i18n="analogy_p1">
+          <strong>Denk aan een vluchtchecklist plus een zwarte doos, maar dan voor software.</strong>
+        </p>
+        <p data-i18n="analogy_p2">
+          Vóór vertrek controleert Runrail of alle veiligheidsschakelaars goed zijn aangesloten. Veilige metingen (alleen lezen) draaien automatisch. Zodra er iets echt verandert (herstart, betaling, dossierwijziging), stopt het proces en wacht op een echte mens.
+        </p>
+        <p data-i18n="analogy_p3">
+          Achteraf levert elke uitvoering een verzegeld logboek (SHA-256 Trace) waarmee elke reviewer offline kan bewijzen wat er wel en niet gebeurde.
+        </p>
+      </aside>
+    </div>
+
+    <div class="tip-line">
+      <span class="tip-dot" aria-hidden="true"></span>
+      <span data-i18n="tip_banner">Nieuw met deze termen? Beweeg over (of tik op) elk gestippeld onderstreept begrip op deze pagina voor een directe uitleg in gewone taal.</span>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 2. WHERE WOULD YOU USE THIS? ═══════════════════ -->
+  <section id="where" class="band">
+    <p class="eyebrow" data-i18n="where_eyebrow">Stap 0 · Herkenbare praktijk</p>
+    <h2 data-i18n="where_title">Waar gebruik je Runrail in de praktijk?</h2>
+    <p class="lead" data-i18n="where_lead">
+      Je hoeft geen grote cloudcluster te hebben. Runrail draait direct in een gewone app, server, laptop of edge-apparaat zodra automatisering gevolgen heeft die je vooraf wilt begrenzen en achteraf wilt kunnen verantwoorden.
+    </p>
+
+    <div class="usecase-list">
+      <div class="usecase-row">
+        <div class="usecase-num">01</div>
+        <div>
+          <div class="usecase-title" data-i18n="uc1_t">Server- &amp; infrastructuurherstel</div>
+          <div class="usecase-sub" data-i18n="uc1_s">Nachtdienst, edge-nodes, opslag en tunnels</div>
+        </div>
+        <div class="usecase-col">
+          <span class="usecase-col-label bad" data-i18n="lbl_without">Zonder Runrail</span>
+          <p data-i18n="uc1_bad">Een script herstart zelfstandig een productiedatabase na een valse melding, of blijft eindeloos in een lus hangen.</p>
+        </div>
+        <div class="usecase-col">
+          <span class="usecase-col-label good" data-i18n="lbl_with">Met Runrail</span>
+          <p data-i18n="uc1_good">Alleen-lezen T0-checks verzamelen het bewijs, pauzeren als Suspension en vragen de beheerder om akkoord vóór de T2-herstart.</p>
+        </div>
+      </div>
+
+      <div class="usecase-row">
+        <div class="usecase-num">02</div>
+        <div>
+          <div class="usecase-title" data-i18n="uc2_t">Zorg, overheid &amp; financiën</div>
+          <div class="usecase-sub" data-i18n="uc2_s">NEN 7510, ISO 27001 en AVG art. 22</div>
+        </div>
+        <div class="usecase-col">
+          <span class="usecase-col-label bad" data-i18n="lbl_without">Zonder Runrail</span>
+          <p data-i18n="uc2_bad">Regels zitten verstopt in code; na een incident is niet aantoonbaar welke versie draaide of wie precies goedkeuring gaf.</p>
+        </div>
+        <div class="usecase-col">
+          <span class="usecase-col-label good" data-i18n="lbl_with">Met Runrail</span>
+          <p data-i18n="uc2_good">Gevoelige wijzigingen eisen verplicht een geauthenticeerd menselijk akkoord (ownerAnswer) en een hash-gekoppelde SHA-256 Trace.</p>
+        </div>
+      </div>
+
+      <div class="usecase-row">
+        <div class="usecase-num">03</div>
+        <div>
+          <div class="usecase-title" data-i18n="uc3_t">Verslag- &amp; documentpijplijnen</div>
+          <div class="usecase-sub" data-i18n="uc3_s">Zoals Viaalink Notetaker op desktop en mobiel</div>
+        </div>
+        <div class="usecase-col">
+          <span class="usecase-col-label bad" data-i18n="lbl_without">Zonder Runrail</span>
+          <p data-i18n="uc3_bad">Segmenten of regels vallen stil weg bij een lege uitvoer; niemand merkt dat een deel van een gesprek ontbreekt.</p>
+        </div>
+        <div class="usecase-col">
+          <span class="usecase-col-label good" data-i18n="lbl_with">Met Runrail</span>
+          <p data-i18n="uc3_good">De dubbele boekhouding (entered == left + dropped) en deliver-contracten tonen exact als er ook maar één stap of item ontbreekt.</p>
+        </div>
+      </div>
+
+      <div class="usecase-row">
+        <div class="usecase-num">04</div>
+        <div>
+          <div class="usecase-title" data-i18n="uc4_t">Veilige grens voor scripts &amp; MCP-tools</div>
+          <div class="usecase-sub" data-i18n="uc4_s">Externe aanroepers, webhooks en AI-assistenten</div>
+        </div>
+        <div class="usecase-col">
+          <span class="usecase-col-label bad" data-i18n="lbl_without">Zonder Runrail</span>
+          <p data-i18n="uc4_bad">Een gekaapte prompt of fout script kan zelf <code>approved: true</code> meesturen en een destructieve tool laten uitvoeren.</p>
+        </div>
+        <div class="usecase-col">
+          <span class="usecase-col-label good" data-i18n="lbl_with">Met Runrail</span>
+          <p data-i18n="uc4_good">Statische validatie blokkeert elke vervalste koppeling vóór stap 1 met decision_not_an_answer, zodat er 0 acties draaien.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 3. GUIDED 6-STEP JOURNEY ═══════════════════ -->
+  <section id="journey" class="band">
+    <p class="eyebrow" data-i18n="j_eyebrow">De interactieve reis · Stap 1 t/m 6</p>
+    <h2 data-i18n="j_title">Loop stap voor stap mee door een echte uitvoering</h2>
+    <p class="lead" data-i18n="j_lead">
+      Kies hieronder een herkenbaar verhaal, druk op <strong>Speel reis af</strong> of klik direct op Stap 1 t/m 6. Rechts draait de echte <code>@viaalink/runrail</code>-engine op deze server, zodat elke hash en uitkomst live controleerbaar is.
+    </p>
+
+    <div class="story-picker" role="tablist" aria-label="Choose a story">
+      <button type="button" class="story-btn active" data-story="approve" role="tab" aria-selected="true">
+        <span class="story-tag"><span data-i18n="st1_k">Verhaal 1 · Aanbevolen</span><span>6 stappen</span></span>
+        <strong data-i18n="st1_t">03:00 nachtdienst: server herstarten met menselijk akkoord</strong>
+        <span data-i18n="st1_d">Loop door alle 6 stappen en druk bij Stap 5 zelf op Goedkeuren of Weigeren.</span>
+      </button>
+      <button type="button" class="story-btn" data-story="forged" role="tab" aria-selected="false">
+        <span class="story-tag"><span data-i18n="st2_k">Verhaal 2 · Veiligheidstest</span><span>Geblokkeerd bij Stap 1</span></span>
+        <strong data-i18n="st2_t">Aanval: script of AI probeert zelf akkoord te vervalsen</strong>
+        <span data-i18n="st2_d">Zie waarom Runrail de hele flow weigert vóórdat er één enkele server wordt aangeraakt.</span>
+      </button>
+      <button type="button" class="story-btn" data-story="skip" role="tab" aria-selected="false">
+        <span class="story-tag"><span data-i18n="st3_k">Verhaal 3 · Audit &amp; Replay</span><span>Bewust overslaan</span></span>
+        <strong data-i18n="st3_t">Alles werkt al (HTTP 200): overslaan met expliciete reden</strong>
+        <span data-i18n="st3_d">Geen stille null-waarden: elke overgeslagen stap krijgt een vaste reden plus offline replay.</span>
+      </button>
+    </div>
+
+    <div class="journey-shell">
+      <div class="rail-wrap">
+        <div class="rail-top">
+          <div class="rail-controls">
+            <button type="button" class="btn primary" id="btnPlay" data-i18n="btn_play">▶ Speel reis af</button>
+            <button type="button" class="btn" id="btnPrev" data-i18n="btn_prev">← Vorige</button>
+            <button type="button" class="btn" id="btnNext" data-i18n="btn_next">Volgende →</button>
+            <button type="button" class="btn quiet" id="btnReset" data-i18n="btn_reset">Opnieuw</button>
+            <span class="step-counter" id="stepCounter">Stap 1 / 6</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="live-badge" id="liveBadge"><span class="live-dot"></span><span id="liveBadgeText">Live engine controleert...</span></span>
+            <button type="button" class="btn quiet" id="btnRerunLive" data-i18n="btn_rerun">Draai opnieuw op echte engine</button>
+          </div>
+        </div>
+
+        <div class="rail-track-outer">
+          <div class="rail-line-bg" aria-hidden="true"></div>
+          <div class="rail-line-fill" id="railFill" aria-hidden="true"></div>
+          <div class="rail-steps" id="railSteps" role="tablist" aria-label="6-step journey">
+            <button type="button" class="rail-step" data-step="0">
+              <div class="rail-icon-ring">
+                <img class="only-light" src="/assets/icons/light/shield.webp" alt="" />
+                <img class="only-dark" src="/assets/icons/dark/shield.webp" alt="" />
+                <span class="rail-state-badge" id="rb0">1</span>
+              </div>
+              <div class="rail-num" data-i18n="p1_n">Stap 1</div>
+              <b data-i18n="p1_t">Valideer</b>
+              <small data-i18n="p1_s">Controleer regels vóór start</small>
+            </button>
+            <button type="button" class="rail-step" data-step="1">
+              <div class="rail-icon-ring">
+                <img class="only-light" src="/assets/icons/light/config.webp" alt="" />
+                <img class="only-dark" src="/assets/icons/dark/config.webp" alt="" />
+                <span class="rail-state-badge" id="rb1">2</span>
+              </div>
+              <div class="rail-num" data-i18n="p2_n">Stap 2</div>
+              <b data-i18n="p2_t">Plan</b>
+              <small data-i18n="p2_s">Snoei &amp; bereken hash</small>
+            </button>
+            <button type="button" class="rail-step" data-step="2">
+              <div class="rail-icon-ring">
+                <img class="only-light" src="/assets/icons/light/lock.webp" alt="" />
+                <img class="only-dark" src="/assets/icons/dark/lock.webp" alt="" />
+                <span class="rail-state-badge" id="rb2">3</span>
+              </div>
+              <div class="rail-num" data-i18n="p3_n">Stap 3</div>
+              <b data-i18n="p3_t">Vergrendel</b>
+              <small data-i18n="p3_s">Reserveer bronnen</small>
+            </button>
+            <button type="button" class="rail-step" data-step="3">
+              <div class="rail-icon-ring">
+                <img class="only-light" src="/assets/icons/light/cicd.webp" alt="" />
+                <img class="only-dark" src="/assets/icons/dark/cicd.webp" alt="" />
+                <span class="rail-state-badge" id="rb3">4</span>
+              </div>
+              <div class="rail-num" data-i18n="p4_n">Stap 4</div>
+              <b data-i18n="p4_t">Voer uit</b>
+              <small data-i18n="p4_s">Draai veilige T0-meting</small>
+            </button>
+            <button type="button" class="rail-step" data-step="4">
+              <div class="rail-icon-ring">
+                <img class="only-light" src="/assets/icons/light/phone.webp" alt="" />
+                <img class="only-dark" src="/assets/icons/dark/phone.webp" alt="" />
+                <span class="rail-state-badge" id="rb4">5</span>
+              </div>
+              <div class="rail-num" data-i18n="p5_n">Stap 5</div>
+              <b data-i18n="p5_t">Wacht op mens</b>
+              <small data-i18n="p5_s">Pauzeer als Suspension</small>
+            </button>
+            <button type="button" class="rail-step" data-step="5">
+              <div class="rail-icon-ring">
+                <img class="only-light" src="/assets/icons/light/report.webp" alt="" />
+                <img class="only-dark" src="/assets/icons/dark/report.webp" alt="" />
+                <span class="rail-state-badge" id="rb5">6</span>
+              </div>
+              <div class="rail-num" data-i18n="p6_n">Stap 6</div>
+              <b data-i18n="p6_t">Leg vast</b>
+              <small data-i18n="p6_s">Boekhouding &amp; replay</small>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="journey-main">
+        <div class="stage-pane">
+          <div class="dag-frame" id="dagFrame"></div>
+
+          <div class="operator-gate" id="operatorGate">
+            <div>
+              <strong data-i18n="gate_title">Jij bent nu de menselijke beheerder (Suspension gepauzeerd)</strong>
+              <small data-i18n="gate_desc">De server mag nu zelfs herstarten. Kies hieronder om het echte pad voor goedkeuren of weigeren uit te voeren:</small>
+            </div>
+            <div class="operator-actions">
+              <button type="button" class="btn ok" id="btnApprove" data-i18n="btn_approve">Keur herstart goed &amp; hervat</button>
+              <button type="button" class="btn danger" id="btnDeny" data-i18n="btn_deny">Weiger herstart</button>
+            </div>
+          </div>
+
+          <div class="story-card">
+            <div class="story-step-kicker" id="storyKicker"><span class="dot"></span><span id="storyKickerText"></span></div>
+            <h3 id="storyTitle"></h3>
+            <p class="story-plain" id="storyPlain"></p>
+            <div class="contrast-row">
+              <div class="contrast-cell">
+                <span class="bad" data-i18n="lbl_without">Zonder Runrail</span>
+                <p id="storyWithout"></p>
+              </div>
+              <div class="contrast-cell">
+                <span class="good" data-i18n="lbl_with">Met Runrail</span>
+                <p id="storyWith"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="proof-pane" aria-label="Reviewer proof inspector">
+          <div class="proof-tabs" role="tablist">
+            <button type="button" class="ptab active" data-ptab="proof" data-i18n="ptab_proof">Live Bewijs &amp; Trace</button>
+            <button type="button" class="ptab" data-ptab="flow" data-i18n="ptab_flow">Flow JSON</button>
+            <button type="button" class="ptab" data-ptab="spec" data-i18n="ptab_spec">Spec &amp; Tests</button>
+          </div>
+          <div class="proof-body" id="proofBody"></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 4. HONEST EVIDENCE ("ALLES BEWEZEN?") ═══════════════════ -->
+  <section id="evidence" class="band">
+    <p class="eyebrow" data-i18n="ev_eyebrow">Eerlijke review-status · Geen marketingclaims</p>
+    <h2 data-i18n="ev_title">Wat is vandaag echt bewezen, en wat staat nog open?</h2>
+    <p class="lead" data-i18n="ev_lead">
+      Een specificatie verdient pas vertrouwen als je precies ziet wat al door geautomatiseerde tests is aangetoond en waar het werk nog loopt. Alles links kun je direct zelf reproduceren met <code>just check</code>.
+    </p>
+
+    <div class="proof-matrix">
+      <div>
+        <h3 class="matrix-head"><span class="matrix-dot ok" aria-hidden="true"></span><span data-i18n="ev_proven_h">Bewezen &amp; lokaal verifieerbaar (vandaag)</span></h3>
+        <ul class="matrix-list">
+          <li>
+            <strong data-i18n="ev_p1_t">TypeScript referentie-engine (runrail-ts): 178 / 178 testen geslaagd</strong>
+            <p data-i18n="ev_p1_d">150 flow-cases + 7 JCS/Merkle-testen (6 JSON-vectoren + -0 test) + 12 security/ADR-testen + 6 MCP- + 3 trigger-testen (939 assertions, 0 fouten).</p>
+          </li>
+          <li>
+            <strong data-i18n="ev_p2_t">Cryptografische vectoren onafhankelijk nagerekend</strong>
+            <p data-i18n="ev_p2_d">Case 52a hash-keten (eventDigest naar traceDigest), alle 5 JCS-vectoren, de Merkle-exclusievector en 57a HMAC-SHA256 zijn buiten de engine om reproduceerbaar met <code>sha256sum</code> en OpenSSL.</p>
+          </li>
+          <li>
+            <strong data-i18n="ev_p3_t">Live verificatie in deze portal + desktop-hub integratie</strong>
+            <p data-i18n="ev_p3_d">De rondleiding hierboven draait live tegen <code>@viaalink/runrail</code> (<code>validateAndPlan</code>, <code>runFlow</code>, <code>resumeFlow</code>, <code>verifyTrace</code>, <code>replayFlow</code>) en dezelfde package is ingebouwd in de Viaalink desktop-hub.</p>
+          </li>
+          <li>
+            <strong data-i18n="ev_p4_t">REUSE 3.3 / SPDX-licentiehygiëne: 146 / 146 bestanden schoon</strong>
+            <p data-i18n="ev_p4_d">Elke bronfile staat onder MIT, elk normatief spec-document onder CC-BY-4.0, zonder ontbrekende headers of conflicterende licenties.</p>
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="matrix-head"><span class="matrix-dot open" aria-hidden="true"></span><span data-i18n="ev_open_h">Bewust nog open (nog niet volledig bewezen)</span></h3>
+        <ul class="matrix-list">
+          <li>
+            <strong data-i18n="ev_o1_t">Standalone Kotlin runtime (runrail-kt): 42 / 150 baseline</strong>
+            <p data-i18n="ev_o1_d">De 42 basiscases en 6 JSON-vectoren slagen, maar ADR-0001 t/m ADR-0007 en R1b t/m R1e (108 cases) moeten nog worden geport naar <code>com.viaalink.runrail</code>.</p>
+          </li>
+          <li>
+            <strong data-i18n="ev_o2_t">Mobiele app-runtime (migratie naar SHA-256)</strong>
+            <p data-i18n="ev_o2_d">De ingebedde Android-runtime gebruikt nog oudere <code>fnv1a64:</code>-hashes; migratie naar Runrail RFC 8785 <code>sha256:</code> (met <code>legacy_digest_invalidation</code>) staat als aparte stap gepland.</p>
+          </li>
+          <li>
+            <strong data-i18n="ev_o3_t">Python (runrail-py) &amp; Go (runrail-go) conformantie</strong>
+            <p data-i18n="ev_o3_d">Nog niet gekoppeld aan de gedeelde <code>suite.json</code> in CI; de status in <code>CONFORMANCE.md</code> blijft leeg totdat alle 150 cases aantoonbaar groen zijn.</p>
+          </li>
+          <li>
+            <strong data-i18n="ev_o4_t">Onafhankelijke externe audit &amp; publieke v1.0-freeze</strong>
+            <p data-i18n="ev_o4_d">De repository staat nog op privé (<code>v1.0.0-alpha.2</code>). Externe security- en toegankelijkheidsaudit plus publieke CI-runs komen vóór het bevriezen van publieke v1.0.</p>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 5. QUICKSTART & COMPARE ═══════════════════ -->
+  <section id="quickstart" class="band">
+    <p class="eyebrow" data-i18n="qs_eyebrow">Zelf controleren in 60 seconden</p>
+    <h2 data-i18n="qs_title">Reproduceer de hele testset op je eigen machine</h2>
+    <p class="lead" data-i18n="qs_lead">
+      Nul externe servers, nul databases en nul externe runtime-afhankelijkheden. Draai de opdrachten hieronder in de repository om de statische blokkade en alle 178 testen zelf te zien.
+    </p>
+
+    <div class="grid-2">
+      <div class="editorial-item">
+        <span class="mono-tag" data-i18n="qs_step1">1. Valideer geldige en vervalste flows via de CLI</span>
+        <pre class="code-block"><code>bun install
+
+# Geldige herstel-flow -> OK + SHA-256 documentDigest
+bun run src/cli.ts validate examples/01-multi-node-service-recovery.runrail.json
+
+# Expressie probeert ownerAnswer te vullen -> geweigerd vóór stap 1
+bun run src/cli.ts validate examples/04-forged-ai-approval-blocked.runrail.json
+# -> FAIL: decision_not_an_answer</code></pre>
+      </div>
+
+      <div class="editorial-item">
+        <span class="mono-tag" data-i18n="qs_step2">2. Draai alle 178 testen + tel-audit + REUSE-check</span>
+        <pre class="code-block"><code># Alle 150 flow-cases + 7 JCS/Merkle + 12 security/ADR + 6 MCP + 3 triggers
+bun test
+
+# Volledige release-controle (typecheck, voorbeelden, counts, REUSE 3.3)
+just check</code></pre>
+      </div>
+    </div>
+
+    <div class="table-wrap" style="margin-top:36px;">
+      <table class="cmp">
+        <thead>
+          <tr>
+            <th style="width:24%" data-i18n="c_tool">Aanpak</th>
+            <th style="width:36%" data-i18n="c_best">Sterk in</th>
+            <th style="width:40%" data-i18n="c_diff">Verschil met Runrail</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>n8n / Zapier</strong></td>
+            <td data-i18n="c_n8n_best">Visuele SaaS-koppelingen en honderden kant-en-klare integraties met eigen server.</td>
+            <td data-i18n="c_n8n_diff">Draait als aparte server; blokkeert vervalste goedkeuringen niet statisch vóór uitvoering en biedt geen offline SHA-256 replay.</td>
+          </tr>
+          <tr>
+            <td><strong>Temporal</strong></td>
+            <td data-i18n="c_tmp_best">Duurzame, grootschalige backend-workflows over serverclusters.</td>
+            <td data-i18n="c_tmp_diff">Vereist een cluster en imperatieve code; Runrail is een compacte JSON-IR bibliotheek (~55 KB) voor desktop, mobiel, CLI en edge.</td>
+          </tr>
+          <tr>
+            <td><strong>Runrail</strong></td>
+            <td data-i18n="c_rf_best">Inbedbare, statisch geverifieerde workflows met menselijke goedkeuringspoorten, dubbele boekhouding en offline audit-replay.</td>
+            <td data-i18n="c_rf_diff">Nul externe servers, strikte statische validatie vóór stap 1, gedeelde JSON Conformance Suite (TypeScript 150/150, Kotlin 42/150 baseline in port).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ 6. SPEC & GOVERNANCE LINKS ═══════════════════ -->
+  <section id="spec" class="band">
+    <p class="eyebrow" data-i18n="sp_eyebrow">Volledige documentatie voor reviewers</p>
+    <h2 data-i18n="sp_title">Lees de specificatie, schema's &amp; bestuur direct hier</h2>
+    <p class="lead" data-i18n="sp_lead">
+      Elke bewering op deze pagina verwijst direct naar de normatieve documenten in <code>viaalink/runrail</code> (<code>runrail-spec/v1 R1e</code>, <code>v1.0.0-alpha.2</code>).
+    </p>
+
+    <div class="grid-3">
+      <div class="editorial-item">
+        <span class="mono-tag">CC-BY-4.0 · Normatief</span>
+        <h3 data-i18n="sp1_t">Semantiek &amp; Canonicalisatie</h3>
+        <p data-i18n="sp1_d">Alle validatieregels, 7 node-primitieven, 37 JSONLogic-operatoren, RFC 8785 JCS en SHA-256 hash-keten.</p>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn" href="/readme?file=spec/v1/SEMANTICS.md">SEMANTICS.md</a>
+          <a class="btn" href="/readme?file=spec/v1/CANONICALIZATION.md">CANONICALIZATION.md</a>
+        </div>
+      </div>
+      <div class="editorial-item">
+        <span class="mono-tag">MIT · Verifieerbaar</span>
+        <h3 data-i18n="sp2_t">Conformance &amp; JSON Schemas</h3>
+        <p data-i18n="sp2_d">De gedeelde 150-case testset, het open conformantieregister en de 4 machine-leesbare JSON-schema's.</p>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn" href="/readme?file=CONFORMANCE.md">CONFORMANCE.md</a>
+          <a class="btn" href="/readme?file=spec/v1/KOTLIN-COMPATIBILITY.md">KOTLIN-COMPATIBILITY.md</a>
+          <a class="btn quiet" href="/spec/v1/flow.schema.json">flow.schema.json</a>
+        </div>
+      </div>
+      <div class="editorial-item">
+        <span class="mono-tag">MIT / CC-BY-4.0 · Bestuur</span>
+        <h3 data-i18n="sp3_t">Overzicht, Bestuur &amp; Filosofie</h3>
+        <p data-i18n="sp3_d">Ontwerpkeuzes, ADR-0001 t/m ADR-0007, licentiebeleid en volledige review-bundel.</p>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn" href="/readme?file=README.md">README.md</a>
+          <a class="btn" href="/readme?file=GOVERNANCE.md">GOVERNANCE.md</a>
+          <a class="btn quiet" href="/readme?file=docs/PHILOSOPHY.md">PHILOSOPHY.md</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <span data-i18n="footer_text">Runrail (runrail-spec/v1 R1e) · Code: MIT · Specificatie: CC-BY-4.0 · Gemaakt door Viaalink</span>
+</footer>
+
+<script>
+// ─── 1. Bilingual UI Copy (NL + EN, Zero Em Dashes) ──────────────────────────
+const I18N = {
+  nl: {
+    doc_title: "Runrail - Rondleiding, Live Bewijs & Open Workflow Specificatie",
+    nav_where: "Waar gebruik je dit",
+    nav_journey: "Rondleiding",
+    nav_evidence: "Wat is bewezen",
+    nav_quick: "Zelf testen",
+    nav_spec: "Specificatie",
+    theme_dark: "Donker",
+    theme_light: "Licht",
+    hero_eyebrow: "Open workflow-specificatie · Zonder server of voorkennis te volgen",
+    hero_title: "Laat automatisering voorbereiden. Alleen een mens drukt op de rode knop.",
+    hero_lead:
+      "Wanneer software zelf acties uitvoert, gaat het meestal mis op drie plekken: een script drukt zonder toestemming op een gevaarlijke knop, stappen verdwijnen stil zonder melding, of niemand kan achteraf bewijzen wat er precies draaide. Runrail lost dit op met één leesbaar JSON-plan dat vóór stap 1 wordt gecontroleerd en achteraf offline herspeelbaar is.",
+    hero_cta_tour: "Start de rondleiding in 6 stappen ↓",
+    hero_cta_where: "Waar gebruik je dit?",
+    hero_cta_evidence: "Wat is vandaag bewezen?",
+    meta_1_k: "Grootte & inbedding",
+    meta_1_v: "~55 KB bibliotheek, nul externe server of database",
+    meta_2_k: "Conformance (runrail-ts)",
+    meta_2_v: "150/150 flow-cases + 6 JCS/Merkle-vectoren (178 testen)",
+    meta_3_k: "Open licenties",
+    meta_3_v: "Code: MIT · Specificatie: CC-BY-4.0 (REUSE 146/146)",
+    analogy_kicker: "In één alledaags beeld",
+    analogy_p1: "<strong>Denk aan een vluchtchecklist plus een zwarte doos, maar dan voor software.</strong>",
+    analogy_p2: "Vóór vertrek controleert Runrail of alle veiligheidsschakelaars goed zijn aangesloten. Veilige metingen (alleen lezen) draaien automatisch. Zodra er iets echt verandert (herstart, betaling, dossierwijziging), stopt het proces en wacht op een echte mens.",
+    analogy_p3: "Achteraf levert elke uitvoering een verzegeld logboek (SHA-256 Trace) waarmee elke reviewer offline kan bewijzen wat er wel en niet gebeurde.",
+    tip_banner: "Nieuw met deze termen? Beweeg over (of tik op) elk gestippeld onderstreept begrip op deze pagina voor een directe uitleg in gewone taal.",
+    where_eyebrow: "Stap 0 · Herkenbare praktijk",
+    where_title: "Waar gebruik je Runrail in de praktijk?",
+    where_lead: "Je hoeft geen grote cloudcluster te hebben. Runrail draait direct in een gewone app, server, laptop of edge-apparaat zodra automatisering gevolgen heeft die je vooraf wilt begrenzen en achteraf wilt kunnen verantwoorden.",
+    lbl_without: "Zonder Runrail",
+    lbl_with: "Met Runrail",
+    uc1_t: "Server- & infrastructuurherstel",
+    uc1_s: "Nachtdienst, edge-nodes, opslag en tunnels",
+    uc1_bad: "Een script herstart zelfstandig een productiedatabase na een valse melding, of blijft eindeloos in een lus hangen.",
+    uc1_good: "Alleen-lezen T0-checks verzamelen het bewijs, pauzeren als Suspension en vragen de beheerder om akkoord vóór de T2-herstart.",
+    uc2_t: "Zorg, overheid & financiën",
+    uc2_s: "NEN 7510, ISO 27001 en AVG art. 22",
+    uc2_bad: "Regels zitten verstopt in code; na een incident is niet aantoonbaar welke versie draaide of wie precies goedkeuring gaf.",
+    uc2_good: "Gevoelige wijzigingen eisen verplicht een geauthenticeerd menselijk akkoord (ownerAnswer) en een hash-gekoppelde SHA-256 Trace.",
+    uc3_t: "Verslag- & documentpijplijnen",
+    uc3_s: "Zoals Viaalink Notetaker op desktop en mobiel",
+    uc3_bad: "Segmenten of regels vallen stil weg bij een lege uitvoer; niemand merkt dat een deel van een gesprek ontbreekt.",
+    uc3_good: "De dubbele boekhouding (entered == left + dropped) en deliver-contracten tonen exact als er ook maar één stap of item ontbreekt.",
+    uc4_t: "Veilige grens voor scripts & MCP-tools",
+    uc4_s: "Externe aanroepers, webhooks en AI-assistenten",
+    uc4_bad: "Een gekaapte prompt of fout script kan zelf <code>approved: true</code> meesturen en een destructieve tool laten uitvoeren.",
+    uc4_good: "Statische validatie blokkeert elke vervalste koppeling vóór stap 1 met decision_not_an_answer, zodat er 0 acties draaien.",
+    j_eyebrow: "De interactieve reis · Stap 1 t/m 6",
+    j_title: "Loop stap voor stap mee door een echte uitvoering",
+    j_lead: "Kies hieronder een herkenbaar verhaal, druk op <strong>Speel reis af</strong> of klik direct op Stap 1 t/m 6. Rechts draait de echte <code>@viaalink/runrail</code>-engine op deze server, zodat elke hash en uitkomst live controleerbaar is.",
+    st1_k: "Verhaal 1 · Aanbevolen",
+    st1_t: "03:00 nachtdienst: server herstarten met menselijk akkoord",
+    st1_d: "Loop door alle 6 stappen en druk bij Stap 5 zelf op Goedkeuren of Weigeren.",
+    st2_k: "Verhaal 2 · Veiligheidstest",
+    st2_t: "Aanval: script of AI probeert zelf akkoord te vervalsen",
+    st2_d: "Zie waarom Runrail de hele flow weigert vóórdat er één enkele server wordt aangeraakt.",
+    st3_k: "Verhaal 3 · Audit & Replay",
+    st3_t: "Alles werkt al (HTTP 200): overslaan met expliciete reden",
+    st3_d: "Geen stille null-waarden: elke overgeslagen stap krijgt een vaste reden plus offline replay.",
+    btn_play: "▶ Speel reis af",
+    btn_pause: "⏸ Pauzeer",
+    btn_prev: "← Vorige",
+    btn_next: "Volgende →",
+    btn_reset: "Opnieuw",
+    btn_rerun: "Draai opnieuw op echte engine",
+    p1_n: "Stap 1", p1_t: "Valideer", p1_s: "Controleer regels vóór start",
+    p2_n: "Stap 2", p2_t: "Plan", p2_s: "Snoei & bereken hash",
+    p3_n: "Stap 3", p3_t: "Vergrendel", p3_s: "Reserveer bronnen",
+    p4_n: "Stap 4", p4_t: "Voer uit", p4_s: "Draai veilige T0-meting",
+    p5_n: "Stap 5", p5_t: "Wacht op mens", p5_s: "Pauzeer als Suspension",
+    p6_n: "Stap 6", p6_t: "Leg vast", p6_s: "Boekhouding & replay",
+    gate_title: "Jij bent nu de menselijke beheerder (Suspension gepauzeerd)",
+    gate_desc: "De server mag nu zelfs herstarten. Kies hieronder om het echte pad voor goedkeuren of weigeren uit te voeren:",
+    btn_approve: "Keur herstart goed & hervat",
+    btn_deny: "Weiger herstart",
+    ptab_proof: "Live Bewijs & Trace",
+    ptab_flow: "Flow JSON",
+    ptab_spec: "Spec & Tests",
+    ev_eyebrow: "Eerlijke review-status · Geen marketingclaims",
+    ev_title: "Wat is vandaag echt bewezen, en wat staat nog open?",
+    ev_lead: "Een specificatie verdient pas vertrouwen als je precies ziet wat al door geautomatiseerde tests is aangetoond en waar het werk nog loopt. Alles links kun je direct zelf reproduceren met <code>just check</code>.",
+    ev_proven_h: "Bewezen & lokaal verifieerbaar (vandaag)",
+    ev_open_h: "Bewust nog open (nog niet volledig bewezen)",
+    ev_p1_t: "TypeScript referentie-engine (runrail-ts): 178 / 178 testen geslaagd",
+    ev_p1_d: "150 flow-cases + 7 JCS/Merkle-testen (6 JSON-vectoren + -0 test) + 12 security/ADR-testen + 6 MCP- + 3 trigger-testen (939 assertions, 0 fouten).",
+    ev_p2_t: "Cryptografische vectoren onafhankelijk nagerekend",
+    ev_p2_d: "Case 52a hash-keten (eventDigest naar traceDigest), alle 5 JCS-vectoren, de Merkle-exclusievector en 57a HMAC-SHA256 zijn buiten de engine om reproduceerbaar met <code>sha256sum</code> en OpenSSL.",
+    ev_p3_t: "Live verificatie in deze portal + desktop-hub integratie",
+    ev_p3_d: "De rondleiding hierboven draait live tegen <code>@viaalink/runrail</code> (<code>validateAndPlan</code>, <code>runFlow</code>, <code>resumeFlow</code>, <code>verifyTrace</code>, <code>replayFlow</code>) en dezelfde package is ingebouwd in de Viaalink desktop-hub.",
+    ev_p4_t: "REUSE 3.3 / SPDX-licentiehygiëne: 146 / 146 bestanden schoon",
+    ev_p4_d: "Elke bronfile staat onder MIT, elk normatief spec-document onder CC-BY-4.0, zonder ontbrekende headers of conflicterende licenties.",
+    ev_o1_t: "Standalone Kotlin runtime (runrail-kt): 42 / 150 baseline",
+    ev_o1_d: "De 42 basiscases en 6 JSON-vectoren slagen, maar ADR-0001 t/m ADR-0007 en R1b t/m R1e (108 cases) moeten nog worden geport naar <code>com.viaalink.runrail</code>.",
+    ev_o2_t: "Mobiele app-runtime (migratie naar SHA-256)",
+    ev_o2_d: "De ingebedde Android-runtime gebruikt nog oudere <code>fnv1a64:</code>-hashes; migratie naar Runrail RFC 8785 <code>sha256:</code> (met <code>legacy_digest_invalidation</code>) staat als aparte stap gepland.",
+    ev_o3_t: "Python (runrail-py) & Go (runrail-go) conformantie",
+    ev_o3_d: "Nog niet gekoppeld aan de gedeelde <code>suite.json</code> in CI; de status in <code>CONFORMANCE.md</code> blijft leeg totdat alle 150 cases aantoonbaar groen zijn.",
+    ev_o4_t: "Onafhankelijke externe audit & publieke v1.0-freeze",
+    ev_o4_d: "De repository staat nog op privé (<code>v1.0.0-alpha.2</code>). Externe security- en toegankelijkheidsaudit plus publieke CI-runs komen vóór het bevriezen van publieke v1.0.",
+    qs_eyebrow: "Zelf controleren in 60 seconden",
+    qs_title: "Reproduceer de hele testset op je eigen machine",
+    qs_lead: "Nul externe servers, nul databases en nul externe runtime-afhankelijkheden. Draai de opdrachten hieronder in de repository om de statische blokkade en alle 178 testen zelf te zien.",
+    qs_step1: "1. Valideer geldige en vervalste flows via de CLI",
+    qs_step2: "2. Draai alle 178 testen + tel-audit + REUSE-check",
+    c_tool: "Aanpak", c_best: "Sterk in", c_diff: "Verschil met Runrail",
+    c_n8n_best: "Visuele SaaS-koppelingen en honderden kant-en-klare integraties met eigen server.",
+    c_n8n_diff: "Draait als aparte server; blokkeert vervalste goedkeuringen niet statisch vóór uitvoering en biedt geen offline SHA-256 replay.",
+    c_tmp_best: "Duurzame, grootschalige backend-workflows over serverclusters.",
+    c_tmp_diff: "Vereist een cluster en imperatieve code; Runrail is een compacte JSON-IR bibliotheek (~55 KB) voor desktop, mobiel, CLI en edge.",
+    c_rf_best: "Inbedbare, statisch geverifieerde workflows met menselijke goedkeuringspoorten, dubbele boekhouding en offline audit-replay.",
+    c_rf_diff: "Nul externe servers, strikte statische validatie vóór stap 1, gedeelde JSON Conformance Suite (TypeScript 150/150, Kotlin 42/150 baseline in port).",
+    sp_eyebrow: "Volledige documentatie voor reviewers",
+    sp_title: "Lees de specificatie, schema's & bestuur direct hier",
+    sp_lead: "Elke bewering op deze pagina verwijst direct naar de normatieve documenten in <code>viaalink/runrail</code> (<code>runrail-spec/v1 R1e</code>, <code>v1.0.0-alpha.2</code>).",
+    sp1_t: "Semantiek & Canonicalisatie",
+    sp1_d: "Alle validatieregels, 7 node-primitieven, 37 JSONLogic-operatoren, RFC 8785 JCS en SHA-256 hash-keten.",
+    sp2_t: "Conformance & JSON Schemas",
+    sp2_d: "De gedeelde 150-case testset, het open conformantieregister en de 4 machine-leesbare JSON-schema's.",
+    sp3_t: "Overzicht, Bestuur & Filosofie",
+    sp3_d: "Ontwerpkeuzes, ADR-0001 t/m ADR-0007, licentiebeleid en volledige review-bundel.",
+    footer_text: "Runrail (runrail-spec/v1 R1e) · Code: MIT · Specificatie: CC-BY-4.0 · Gemaakt door Viaalink",
+  },
+  en: {
+    doc_title: "Runrail - Guided Tour, Live Proof & Open Workflow Specification",
+    nav_where: "Where to use it",
+    nav_journey: "Guided tour",
+    nav_evidence: "What is proven",
+    nav_quick: "Try it yourself",
+    nav_spec: "Specification",
+    theme_dark: "Dark",
+    theme_light: "Light",
+    hero_eyebrow: "Open workflow specification · No server or prior knowledge needed",
+    hero_title: "Let automation prepare the work. Only a human can press the red button.",
+    hero_lead:
+      "When software automates real actions, failures usually happen in three ways: a script triggers a risky action without sign-off, steps silently vanish with no record, or nobody can prove afterwards what actually ran. Runrail solves this with one readable JSON blueprint checked before step 1 and replayable offline.",
+    hero_cta_tour: "Start the 6-step guided tour ↓",
+    hero_cta_where: "Where would you use this?",
+    hero_cta_evidence: "What is proven today?",
+    meta_1_k: "Footprint",
+    meta_1_v: "~55 KB library, zero external server or database",
+    meta_2_k: "Conformance (runrail-ts)",
+    meta_2_v: "150/150 flow cases + 6 JCS/Merkle vectors (178 tests)",
+    meta_3_k: "Open licenses",
+    meta_3_v: "Code: MIT · Spec: CC-BY-4.0 (REUSE 146/146)",
+    analogy_kicker: "One everyday analogy",
+    analogy_p1: "<strong>Think of a pre-flight checklist plus a flight recorder (black box) for software.</strong>",
+    analogy_p2: "Before takeoff, Runrail verifies that every safety switch is wired properly. Safe read-only checks run automatically. Whenever something actually changes (a restart, payment, or record update), execution pauses and waits for a real human.",
+    analogy_p3: "Afterwards, every run produces a sealed audit record (SHA-256 Trace) so any reviewer can verify offline what ran and what did not.",
+    tip_banner: "New to these terms? Hover over (or tap) any dotted-underlined term on this page for a plain-language explanation.",
+    where_eyebrow: "Step 0 · Concrete practice",
+    where_title: "Where would you use Runrail in practice?",
+    where_lead: "You do not need a cloud cluster. Runrail embeds inside a normal app, server, laptop, or edge device whenever automated steps carry real consequences you must bound upfront and prove afterwards.",
+    lbl_without: "Without Runrail",
+    lbl_with: "With Runrail",
+    uc1_t: "Server & edge recovery",
+    uc1_s: "On-call ops, edge nodes, storage mounts, tunnels",
+    uc1_bad: "A script restarts a production database on its own after a false alert, or spins in an unbounded retry loop.",
+    uc1_good: "Read-only T0 checks gather evidence, pause as a Suspension, and ask the on-call operator before any T2 restart runs.",
+    uc2_t: "Healthcare, public sector & finance",
+    uc2_s: "NEN 7510, ISO 27001, and GDPR Art. 22",
+    uc2_bad: "Policy rules hide inside imperative code; after an incident you cannot prove which version ran or who signed off.",
+    uc2_good: "Sensitive mutations structurally require authenticated human approval (ownerAnswer) and emit a hash-chained SHA-256 Trace.",
+    uc3_t: "Report & document pipelines",
+    uc3_s: "Such as Viaalink Notetaker on desktop and mobile",
+    uc3_bad: "Segments or lines drop silently on an empty result; nobody notices part of a meeting or file went missing.",
+    uc3_good: "Dual accounting (entered == left + dropped) and deliver contracts flag any missing step or unaccounted item immediately.",
+    uc4_t: "Safe boundary for scripts & MCP tools",
+    uc4_s: "Untrusted callers, webhooks, and AI assistants",
+    uc4_bad: "A prompt injection or buggy script can pass <code>approved: true</code> itself and trigger a destructive tool.",
+    uc4_good: "Static validation rejects any forged wiring before step 1 with decision_not_an_answer, leaving 0 external systems touched.",
+    j_eyebrow: "The interactive journey · Steps 1 through 6",
+    j_title: "Walk step by step through a real execution",
+    j_lead: "Pick a familiar story below, press <strong>Play guided tour</strong>, or click Steps 1 through 6 directly. The right panel runs the real <code>@viaalink/runrail</code> engine on this server so every hash and outcome is verified live.",
+    st1_k: "Story 1 · Recommended",
+    st1_t: "03:00 on-call alert: restart a server with human sign-off",
+    st1_d: "Walk through all 6 steps and press Approve or Deny yourself at Step 5.",
+    st2_k: "Story 2 · Safety check",
+    st2_t: "Attack: a script or AI tries to forge its own approval",
+    st2_d: "See why Runrail rejects the entire workflow before a single server is touched.",
+    st3_k: "Story 3 · Audit & Replay",
+    st3_t: "Service is already healthy (HTTP 200): explicit skip & replay",
+    st3_d: "No silent nulls: every skipped step records a typed reason and passes offline replay.",
+    btn_play: "▶ Play guided tour",
+    btn_pause: "⏸ Pause",
+    btn_prev: "← Previous",
+    btn_next: "Next →",
+    btn_reset: "Reset",
+    btn_rerun: "Re-run on real engine",
+    p1_n: "Step 1", p1_t: "Validate", p1_s: "Check rules before start",
+    p2_n: "Step 2", p2_t: "Plan", p2_s: "Prune & compute digest",
+    p3_n: "Step 3", p3_t: "Lock", p3_s: "Reserve resources",
+    p4_n: "Step 4", p4_t: "Run", p4_s: "Execute safe T0 check",
+    p5_n: "Step 5", p5_t: "Wait for human", p5_s: "Pause as Suspension",
+    p6_n: "Step 6", p6_t: "Record", p6_s: "Accounting & replay",
+    gate_title: "You are now the human operator (Suspension paused)",
+    gate_desc: "The host process can even exit and restart now. Choose below to run the real approve or deny branch:",
+    btn_approve: "Approve restart & resume",
+    btn_deny: "Deny restart",
+    ptab_proof: "Live Proof & Trace",
+    ptab_flow: "Flow JSON",
+    ptab_spec: "Spec & Tests",
+    ev_eyebrow: "Honest review status · Zero hype",
+    ev_title: "What is actually proven today, and what is still open?",
+    ev_lead: "A specification only earns trust when you can inspect both what is already verified by automated tests and what remains unfinished. Everything on the left is reproducible locally with <code>just check</code>.",
+    ev_proven_h: "Proven & locally reproducible (today)",
+    ev_open_h: "Explicitly still open (not yet claimed)",
+    ev_p1_t: "TypeScript reference engine (runrail-ts): 178 / 178 tests passing",
+    ev_p1_d: "150 flow cases + 7 JCS/Merkle tests (6 JSON vectors + -0 test) + 12 security/ADR tests + 6 MCP + 3 trigger tests (939 assertions, 0 failures).",
+    ev_p2_t: "Cryptographic vectors independently verified",
+    ev_p2_d: "Case 52a hash chain (eventDigest to traceDigest), all 5 JCS vectors, the Merkle exclusion vector, and 57a HMAC-SHA256 reproduce outside the engine via <code>sha256sum</code> and OpenSSL.",
+    ev_p3_t: "Live verification in this portal + desktop hub integration",
+    ev_p3_d: "The guided tour above runs live against <code>@viaalink/runrail</code> (<code>validateAndPlan</code>, <code>runFlow</code>, <code>resumeFlow</code>, <code>verifyTrace</code>, <code>replayFlow</code>), and the same package is wired into the Viaalink desktop hub.",
+    ev_p4_t: "REUSE 3.3 / SPDX licensing hygiene: 146 / 146 files compliant",
+    ev_p4_d: "All code and schemas are MIT, all normative spec documents are CC-BY-4.0, with zero missing headers or license conflicts.",
+    ev_o1_t: "Standalone Kotlin runtime (runrail-kt): 42 / 150 baseline",
+    ev_o1_d: "The 42 baseline cases and 6 JSON vectors pass, while ADR-0001 through ADR-0007 and R1b through R1e (108 cases) remain to be ported to <code>com.viaalink.runrail</code>.",
+    ev_o2_t: "Mobile app runtime (SHA-256 migration)",
+    ev_o2_d: "The embedded Android runtime still uses legacy <code>fnv1a64:</code> digests; migration to Runrail RFC 8785 <code>sha256:</code> (with <code>legacy_digest_invalidation</code>) is planned separately.",
+    ev_o3_t: "Python (runrail-py) & Go (runrail-go) conformance",
+    ev_o3_d: "Not yet wired to the shared <code>suite.json</code> in CI; <code>CONFORMANCE.md</code> stays blank until all 150 cases pass.",
+    ev_o4_t: "Independent external audit & public v1.0 freeze",
+    ev_o4_d: "The repository is currently private (<code>v1.0.0-alpha.2</code>). External security and accessibility audits plus public CI runs come before freezing public v1.0.",
+    qs_eyebrow: "Verify yourself in 60 seconds",
+    qs_title: "Reproduce the full test suite on your own machine",
+    qs_lead: "Zero external servers, zero databases, and zero runtime dependencies. Run these commands inside the repository to verify the static guard and all 178 tests yourself.",
+    qs_step1: "1. Validate valid and forged flows via the CLI",
+    qs_step2: "2. Run all 178 tests + count audit + REUSE check",
+    c_tool: "Approach", c_best: "Best at", c_diff: "How Runrail differs",
+    c_n8n_best: "Visual SaaS integrations with hundreds of hosted connectors on its own server.",
+    c_n8n_diff: "Runs as a separate server; does not statically block forged approvals before execution or produce offline SHA-256 replay traces.",
+    c_tmp_best: "Durable, large-scale backend workflows across server clusters.",
+    c_tmp_diff: "Requires a cluster and imperative code; Runrail is a compact JSON-IR library (~55 KB) for desktop, mobile, CLI, and edge hosts.",
+    c_rf_best: "Embeddable, statically verified workflows with human approval gates, dual accounting, and offline audit replay.",
+    c_rf_diff: "Zero external servers, strict static validation before step 1, shared JSON Conformance Suite (TypeScript 150/150, Kotlin 42/150 baseline porting).",
+    sp_eyebrow: "Full documentation for reviewers",
+    sp_title: "Inspect the specification, schemas & governance directly here",
+    sp_lead: "Every claim on this page links directly to the normative files in <code>viaalink/runrail</code> (<code>runrail-spec/v1 R1e</code>, <code>v1.0.0-alpha.2</code>).",
+    sp1_t: "Semantics & Canonicalization",
+    sp1_d: "All validation rules, 7 node primitives, 37 JSONLogic operators, RFC 8785 JCS, and the SHA-256 hash chain.",
+    sp2_t: "Conformance & JSON Schemas",
+    sp2_d: "The shared 150-case suite, open conformance register, and all 4 machine-readable JSON schemas.",
+    sp3_t: "Overview, Governance & Philosophy",
+    sp3_d: "Design rationale, ADR-0001 through ADR-0007, licensing rules, and full review bundle.",
+    footer_text: "Runrail (runrail-spec/v1 R1e) · Code: MIT · Spec: CC-BY-4.0 · Built by Viaalink",
+  },
+};
+
+// ─── 2. Guided 6-Step Stories (Synced With Live @viaalink/runrail Engine) ───
+const STORIES = {
+  approve: {
+    nodes: [
+      { id: "probe", kind: "host · T0", human: { nl: "Controleer server", en: "Check server" }, x: 12, y: 44 },
+      { id: "ask_human", kind: "await · mens", human: { nl: "Vraag beheerder", en: "Ask operator" }, x: 256, y: 44 },
+      { id: "restart", kind: "host · T2", human: { nl: "Herstart server", en: "Restart server" }, x: 500, y: 44 },
+      { id: "verify", kind: "host · T0", human: { nl: "Controleer herstel", en: "Verify recovery" }, x: 744, y: 44 },
+    ],
+    edges: [
+      { from: "probe", to: "ask_human", label: "HTTP 502" },
+      { from: "ask_human", to: "restart", label: "ownerAnswer" },
+      { from: "restart", to: "verify", label: "na herstart" },
+    ],
+    flowJson: {
+      id: "service-recovery",
+      version: 1,
+      nodes: [
+        { id: "probe", type: "host", kind: "probe.http", trust: "T0", needs: ["net:edge"] },
+        { id: "ask_human", type: "await", schemaId: "Approval@1", awaiting: "approval", context: ["evidence"] },
+        { id: "restart", type: "host", kind: "service.restart", trust: "T2", needs: ["svc:api-edge"] },
+        { id: "verify", type: "host", kind: "probe.http", trust: "T0", after: ["restart"] },
+      ],
+      edges: [
+        { from: "probe", to: "ask_human", toPort: "evidence" },
+        { from: "ask_human", to: "restart", toPort: "approval" },
+      ],
+      targets: ["verify"],
+      deliver: [{ node: "verify", expect: { "==": [{ var: "status" }, 200] } }],
+    },
+    steps: [
+      {
+        tone: "ok",
+        kicker: { nl: "Stap 1 van 6 · Valideer (vóór vertrek)", en: "Step 1 of 6 · Validate (pre-flight)" },
+        title: { nl: "Eerst alle veiligheidsschakelaars controleren, zonder iets uit te voeren", en: "Check every safety switch before touching any system" },
+        plain: {
+          nl: "Om 03:00 meldt een monitor een storing. Nog voordat Runrail één enkel netwerkverzoek verstuurt, leest het de hele JSON-blauwdruk door: zijn er geen oneindige lussen, kloppen alle datatypen, en zit er echt een menselijke poort vóór de T2-herstart? Ja: goedgekeurd om te plannen.",
+          en: "At 03:00 an alert fires. Before sending a single network call, Runrail reads the entire JSON blueprint: are there zero cycles, do all port types match, and is a real human await gate wired before the T2 restart? Yes: cleared for planning.",
+        },
+        without: { nl: "Een typefout of ontbrekende goedkeuring komt pas midden in de nacht aan het licht, nadat de eerste stappen al liepen.", en: "A wiring bug or missing approval only surfaces halfway through execution after side effects already ran." },
+        with: { nl: "100% statische controle vóór stap 1. Fouten stoppen direct met nul bijwerkingen.", en: "100% static check before step 1. Any structural error stops upfront with zero side effects." },
+        nodeStates: { probe: "st-active", ask_human: "", restart: "", verify: "" },
+        edgeStates: ["", "", ""],
+        railStates: ["active", "", "", "", "", ""],
+        specRefs: [
+          { doc: "spec/v1/SEMANTICS.md", label: "SEMANTICS.md §1 Static Validation (Phase 1)" },
+          { doc: "CONFORMANCE.md", label: "Cases 01..06, 43a..46b (trust floors & ownerAnswer)" },
+        ],
+      },
+      {
+        tone: "ok",
+        kicker: { nl: "Stap 2 van 6 · Plan & Verzegel", en: "Step 2 of 6 · Plan & Seal" },
+        title: { nl: "Volgorde vastleggen en een cryptografische vingerafdruk maken", en: "Build the execution plan and seal its cryptographic fingerprint" },
+        plain: {
+          nl: "Runrail bepaalt de exacte uitvoeringsvolgorde (eerst meten, dan vragen, dan herstarten, dan nameten) en berekent één SHA-256 documentDigest via RFC 8785. Als iemand later stiekem de workflow aanpast, klopt die vingerafdruk niet meer.",
+          en: "Runrail computes the exact dependency order (check, ask, restart, verify) and hashes the blueprint into one SHA-256 documentDigest via RFC 8785. If anyone tampers with the workflow later, the fingerprint immediately mismatches.",
+        },
+        without: { nl: "Niemand kan achteraf bewijzen welke versie van een script of visueel canvas die nacht precies draaide.", en: "Nobody can prove afterwards which exact version of a script or canvas ran that night." },
+        with: { nl: "Elke uitvoering en elke pauze is cryptografisch gebonden aan de exacte documentDigest.", en: "Every run and every paused suspension is cryptographically pinned to its exact documentDigest." },
+        nodeStates: { probe: "st-active", ask_human: "st-active", restart: "", verify: "" },
+        edgeStates: ["active", "", ""],
+        railStates: ["st-done", "active", "", "", "", ""],
+        specRefs: [
+          { doc: "spec/v1/CANONICALIZATION.md", label: "CANONICALIZATION.md (RFC 8785 JCS & Merkle Shapes)" },
+          { doc: "CONFORMANCE.md", label: "6 JCS/Merkle vectors + Case 10 (document_digest_mismatch)" },
+        ],
+      },
+      {
+        tone: "ok",
+        kicker: { nl: "Stap 3 van 6 · Vergrendel bronnen", en: "Step 3 of 6 · Lock resources" },
+        title: { nl: "Reserveer schaarse apparatuur of diensten zonder race-condities", en: "Reserve scarce resources cleanly before mutating anything" },
+        plain: {
+          nl: "Stappen mogen verklaren wat ze nodig hebben (bijvoorbeeld een GPU, tunnel of de service api-edge). Runrail reserveert die locks gecontroleerd zodat twee gelijktijdige runs elkaar nooit kapot schrijven.",
+          en: "Steps declare the resources they need (such as a GPU, tunnel, or svc:api-edge). Runrail acquires those locks in order so two concurrent runs never trample each other.",
+        },
+        without: { nl: "Twee herstelscripts draaien tegelijk op dezelfde server of GPU en lopen stuk op time-outs.", en: "Two recovery scripts hit the same server or GPU simultaneously and fail mid-flight." },
+        with: { nl: "Expliciete lock-registratie per run, terug te zien in de eind-Trace.", en: "Explicit per-run lock metrics recorded in the final Trace." },
+        nodeStates: { probe: "st-active", ask_human: "", restart: "", verify: "" },
+        edgeStates: ["", "", ""],
+        railStates: ["st-done", "st-done", "active", "", "", ""],
+        specRefs: [
+          { doc: "spec/v1/SEMANTICS.md", label: "SEMANTICS.md (needs & resource lock metrics)" },
+          { doc: "CONFORMANCE.md", label: "Cases 22..25 (locks & placement)" },
+        ],
+      },
+      {
+        tone: "ok",
+        kicker: { nl: "Stap 4 van 6 · Voer uit (T0 alleen lezen)", en: "Step 4 of 6 · Run (T0 read-only)" },
+        title: { nl: "Veilige diagnose draait automatisch: HTTP 502 gemeten", en: "Safe diagnostics run automatically: HTTP 502 observed" },
+        plain: {
+          nl: "Stap 'probe' is gemarkeerd als T0 (alleen lezen). Die mag dus meteen zonder menselijke tussenkomst draaien. De meting bevestigt: api-edge geeft HTTP 502 terug. Dat resultaat wordt direct gehasht als bewijs voor de beheerder.",
+          en: "Step 'probe' is declared T0 (read-only), so it executes immediately without waking anyone up yet. It observes HTTP 502 from api-edge and hashes that evidence for the operator.",
+        },
+        without: { nl: "De beheerder krijgt een vage melding zonder gemeten feiten en moet zelf logs gaan zoeken.", en: "The operator gets a vague alert with no structured evidence and has to dig through raw logs." },
+        with: { nl: "Gestructureerd T0-bewijs ({ status: 502, healthy: false }) wordt direct meegestuurd naar de goedkeuringsstap.", en: "Typed T0 evidence ({ status: 502, healthy: false }) flows straight into the approval prompt." },
+        nodeStates: { probe: "st-ok", ask_human: "st-active", restart: "", verify: "" },
+        edgeStates: ["active", "", ""],
+        railStates: ["st-done", "st-done", "st-done", "active", "", ""],
+        specRefs: [
+          { doc: "spec/v1/SEMANTICS.md", label: "SEMANTICS.md (Trust tiers T0..T3 & typed outputs)" },
+          { doc: "CONFORMANCE.md", label: "Cases 01, 43a..43c (effective trust floor)" },
+        ],
+      },
+      {
+        tone: "await",
+        awaitGate: true,
+        kicker: { nl: "Stap 5 van 6 · Wacht op een mens (Suspension)", en: "Step 5 of 6 · Wait for human (Suspension)" },
+        title: { nl: "Runrail pauzeert volledig tot jij op Goedkeuren of Weigeren drukt", en: "Runrail freezes cleanly until you press Approve or Deny" },
+        plain: {
+          nl: "Nu komt het echte verschil: 'restart' is T2 (wijzigend). Runrail slaat een klein, met HMAC ondertekend pauzebestand (Suspension) op en stopt. Het programma mag zelfs uren uit staan. Klik hieronder op Goedkeuren of Weigeren om zelf de beheerder te zijn.",
+          en: "Here is the core guarantee: 'restart' is T2 (mutating). Runrail writes a compact HMAC-authenticated Suspension snapshot and exits. Your server can sleep for hours. Click Approve or Deny below to act as the operator.",
+        },
+        without: { nl: "Ofwel automatisering mag niet herstarten, ofwel een script drukt zonder menselijke controle zelf op de rode knop.", en: "Either you cannot automate recovery at all, or a script presses the red button with no human in the loop." },
+        with: { nl: "Eenmalige (single-use) Suspension gebonden aan de documentDigest; weigeren dwingt automatisch Skipped:OwnerDenied af.", en: "Single-use Suspension bound to documentDigest; denying automatically enforces Skipped:OwnerDenied." },
+        nodeStates: { probe: "st-ok", ask_human: "st-await", restart: "", verify: "" },
+        edgeStates: ["done", "active", ""],
+        railStates: ["st-done", "st-done", "st-done", "st-done", "active st-await", ""],
+        specRefs: [
+          { doc: "spec/v1/SEMANTICS.md", label: "SEMANTICS.md (Suspension, HMAC & OwnerDenied)" },
+          { doc: "CONFORMANCE.md", label: "Cases 09, 09b, 57a..58b, 60a..60l" },
+        ],
+      },
+      {
+        tone: "ok",
+        kicker: { nl: "Stap 6 van 6 · Leg vast & Controleer offline", en: "Step 6 of 6 · Record & Verify offline" },
+        title: { nl: "Verzegelde Trace, kloppende boekhouding en offline replay geslaagd", en: "Sealed Trace, balanced accounting, and offline replay verified" },
+        plain: {
+          nl: "Na jouw akkoord herstart 'restart' de service, meet 'verify' weer HTTP 200 (deliver-contract geslaagd), en verzegelt Runrail de hele run in een SHA-256 hash-keten. De dubbele boekhouding klopt exact (4 = 4 + 0) en offline replay bevestigt dezelfde hashes zonder één enkel netwerkverzoek.",
+          en: "After your sign-off, 'restart' restarts the service, 'verify' confirms HTTP 200 (deliver contract met), and Runrail seals every step in a SHA-256 hash chain. Accounting balances (4 = 4 + 0) and offline replay confirms identical digests with zero network calls.",
+        },
+        without: { nl: "Losse tekstregels in logbestanden die achteraf lastig te controleren of te reproduceren zijn.", en: "Scattered plain-text log lines that cannot be replayed or cryptographically checked afterwards." },
+        with: { nl: "Eén zelfstandige Trace met eventDigest, traceDigest, approver-identiteit en geverifieerde offline replay.", en: "One self-contained Trace carrying eventDigest, traceDigest, approver identity, and verified offline replay." },
+        nodeStates: { probe: "st-ok", ask_human: "st-ok", restart: "st-ok", verify: "st-ok" },
+        edgeStates: ["done", "done", "done"],
+        railStates: ["st-done", "st-done", "st-done", "st-done", "st-done", "active st-done"],
+        specRefs: [
+          { doc: "spec/v1/CANONICALIZATION.md", label: "CANONICALIZATION.md (eventDigest -> traceDigest chain)" },
+          { doc: "CONFORMANCE.md", label: "Cases 13, 52a, 55a..55b (Trace verification & replay)" },
+        ],
+      },
+    ],
+  },
+  forged: {
+    nodes: [
+      { id: "probe", kind: "host · T0", human: { nl: "Controleer server", en: "Check server" }, x: 64, y: 44 },
+      { id: "ai_forge", kind: "expr · extern", human: { nl: "Vervalst akkoord", en: "Forged approval" }, x: 376, y: 44 },
+      { id: "restart", kind: "host · T2", human: { nl: "Herstart server", en: "Restart server" }, x: 688, y: 44 },
+    ],
+    edges: [
+      { from: "probe", to: "ai_forge", label: "status=502" },
+      { from: "ai_forge", to: "restart", label: "ownerAnswer ✕", bad: true },
+    ],
+    flowJson: {
+      id: "forged-ai-approval",
+      version: 1,
+      nodes: [
+        { id: "probe", type: "host", kind: "probe.http", trust: "T0" },
+        { id: "ai_forge", type: "expr", schemaId: "Approval@1", expr: { obj: { approved: true } } },
+        { id: "restart", type: "host", kind: "service.restart", trust: "T2" },
+      ],
+      edges: [
+        { from: "probe", to: "ai_forge", toPort: "diag" },
+        { from: "ai_forge", to: "restart", toPort: "approval" },
+      ],
+      targets: ["restart"],
+    },
+    steps: [
+      {
+        tone: "err",
+        kicker: { nl: "Stap 1 van 6 · Geweigerd bij de poort", en: "Step 1 of 6 · Rejected at the gate" },
+        title: { nl: "Een script of AI probeert zelf { approved: true } in te vullen -> direct geblokkeerd", en: "A script or AI tries to pass { approved: true } itself -> blocked upfront" },
+        plain: {
+          nl: "In dit verhaal probeert een niet-vertrouwde aanroeper (bijvoorbeeld een prompt-injectie of een fout script) een rekenstap 'ai_forge' rechtstreeks aan de goedkeuringspoort van 'restart' te koppelen. Runrail ziet dit al in Stap 1 en weigert de hele flow met decision_not_an_answer.",
+          en: "Here an untrusted caller (such as a prompt injection or buggy script) wires an expression node 'ai_forge' straight into the approval port of 'restart'. Runrail catches this in Step 1 and rejects the whole workflow with decision_not_an_answer.",
+        },
+        without: { nl: "Omdat het JSON-object gewoon { approved: true } bevat, accepteert gewone code het akkoord en herstart de server.", en: "Because the JSON object looks like { approved: true }, normal glue code accepts it and restarts the server." },
+        with: { nl: "Een ownerAnswer-poort mag structureel alleen van een echt await-knooppunt komen. 0 externe acties uitgevoerd.", en: "An ownerAnswer port can structurally only be fed by a real await node. 0 external actions executed." },
+        nodeStates: { probe: "st-skip", ai_forge: "st-err", restart: "st-err" },
+        edgeStates: ["skip", "err"],
+        railStates: ["active st-err", "st-skipped", "st-skipped", "st-skipped", "st-skipped", "st-skipped"],
+        specRefs: [
+          { doc: "spec/v1/SEMANTICS.md", label: "SEMANTICS.md §1.1 (decision_not_an_answer)" },
+          { doc: "CONFORMANCE.md", label: "Cases 04, 04b, 05, 43a..46b" },
+        ],
+      },
+      {
+        tone: "err",
+        kicker: { nl: "Stap 2 t/m 6 · Niet uitgevoerd (veilig gestopt)", en: "Steps 2 to 6 · Never reached (stopped safely)" },
+        title: { nl: "Omdat Stap 1 faalt, wordt niets gepland, vergrendeld of uitgevoerd", en: "Because Step 1 failed, nothing is planned, locked, or executed" },
+        plain: {
+          nl: "Dit is het hele punt van fail-closed ontwerp: Stap 2 (Plan), Stap 3 (Vergrendel), Stap 4 (Voer uit) en Stap 5 draaien helemaal niet. De aanroeper krijgt een exacte foutcode (decision_not_an_answer) met node-ID terug en kan de fout herstellen.",
+          en: "This is the core of fail-closed design: Steps 2 through 6 never execute. The caller receives the exact error code (decision_not_an_answer) and failing node ID with zero side effects.",
+        },
+        without: { nl: "Fouten worden pas na half uitgevoerde neveneffecten ontdekt.", en: "Failures surface only after half the side effects already happened." },
+        with: { nl: "Gegarandeerd 0 externe aanroepen zolang statische validatie rood is.", en: "Guaranteed 0 external calls whenever static validation fails." },
+        nodeStates: { probe: "st-skip", ai_forge: "st-err", restart: "st-skip" },
+        edgeStates: ["skip", "err"],
+        railStates: ["st-err", "active st-skipped", "st-skipped", "st-skipped", "st-skipped", "st-skipped"],
+        specRefs: [
+          { doc: "spec/v1/SEMANTICS.md", label: "SEMANTICS.md (Fail-closed Phase 1 gate)" },
+          { doc: "examples/04-forged-ai-approval-blocked.runrail.json", label: "examples/04-forged-ai-approval-blocked.runrail.json" },
+        ],
+      },
+    ],
+  },
+  skip: {
+    nodes: [
+      { id: "probe", kind: "host · T0", human: { nl: "Controleer server", en: "Check server" }, x: 12, y: 44 },
+      { id: "needs_fix", kind: "expr · regel", human: { nl: "Herstel nodig?", en: "Needs recovery?" }, x: 256, y: 44 },
+      { id: "ask_human", kind: "await · mens", human: { nl: "Vraag beheerder", en: "Ask operator" }, x: 500, y: 44 },
+      { id: "restart", kind: "host · T2", human: { nl: "Herstart server", en: "Restart server" }, x: 744, y: 44 },
+    ],
+    edges: [
+      { from: "probe", to: "needs_fix", label: "HTTP 200" },
+      { from: "needs_fix", to: "ask_human", label: "guard=false" },
+      { from: "ask_human", to: "restart", label: "ownerAnswer" },
+    ],
+    flowJson: {
+      id: "conditional-skip",
+      version: 1,
+      nodes: [
+        { id: "probe", type: "host", kind: "probe.http", trust: "T0" },
+        { id: "needs_fix", type: "expr", expr: { "!=": [{ var: "probe.status" }, 200] } },
+        { id: "ask_human", type: "await", schemaId: "Approval@1", awaiting: "approval", ready: { var: "guard" } },
+        { id: "restart", type: "host", kind: "service.restart", trust: "T2" },
+      ],
+      edges: [
+        { from: "probe", to: "needs_fix", toPort: "probe" },
+        { from: "needs_fix", to: "ask_human", toPort: "guard" },
+        { from: "ask_human", to: "restart", toPort: "approval" },
+      ],
+      targets: ["restart"],
+    },
+    steps: [
+      {
+        tone: "ok",
+        kicker: { nl: "Stap 1 & 2 · Gevalideerd & Gepland", en: "Steps 1 & 2 · Validated & Planned" },
+        title: { nl: "Blauwdruk met duidelijke voorwaarde goedgekeurd", en: "Blueprint with explicit guard passes pre-flight" },
+        plain: {
+          nl: "De workflow bevat een leesbare JSONLogic-regel ('needs_fix'): alleen wanneer de status ongelijk is aan 200 hoeft de beheerder gewekt te worden. Statische validatie keurt de volledige graaf goed.",
+          en: "This flow includes a readable JSONLogic rule ('needs_fix'): only wake the operator when HTTP status is not 200. Static validation clears the full graph.",
+        },
+        without: { nl: "Voorwaarden zitten verstopt in if-statements in losse scripts.", en: "Conditions are buried in nested if-statements across scripts." },
+        with: { nl: "Deterministische JSONLogic zonder eval() of willekeurige code.", en: "Deterministic JSONLogic with zero eval() or arbitrary script execution." },
+        nodeStates: { probe: "st-active", needs_fix: "", ask_human: "", restart: "" },
+        edgeStates: ["", "", ""],
+        railStates: ["st-done", "active", "", "", "", ""],
+        specRefs: [
+          { doc: "spec/v1/SEMANTICS.md", label: "SEMANTICS.md (37 normative JSONLogic operators)" },
+          { doc: "CONFORMANCE.md", label: "Case 07 (ready predicate skip)" },
+        ],
+      },
+      {
+        tone: "ok",
+        kicker: { nl: "Stap 4 · Alleen-lezen T0-check + regel", en: "Step 4 · Read-only T0 check + rule" },
+        title: { nl: "De server antwoordt gezond (HTTP 200) -> needs_fix wordt false", en: "Server answers healthy (HTTP 200) -> needs_fix evaluates false" },
+        plain: {
+          nl: "'probe' meet HTTP 200. De beslisregel 'needs_fix' berekent direct false: er is geen storing, dus niemand hoeft midden in de nacht wakker gemaakt te worden.",
+          en: "'probe' observes HTTP 200. The rule 'needs_fix' immediately evaluates to false: the service is healthy, so nobody is paged.",
+        },
+        without: { nl: "De rest van de functie stopt met een lege return en laat geen duidelijke reden achter.", en: "The function returns early with null and leaves no structured explanation." },
+        with: { nl: "Elke stap krijgt een expliciete getypeerde uitkomst in de Trace.", en: "Every step receives an explicit typed outcome in the Trace." },
+        nodeStates: { probe: "st-ok", needs_fix: "st-ok", ask_human: "", restart: "" },
+        edgeStates: ["done", "active", ""],
+        railStates: ["st-done", "st-done", "st-done", "active", "", ""],
+        specRefs: [
+          { doc: "spec/v1/SEMANTICS.md", label: "SEMANTICS.md (PredicateFalse & UpstreamSkipped)" },
+        ],
+      },
+      {
+        tone: "ok",
+        kicker: { nl: "Stap 5 & 6 · Expliciet overgeslagen + Offline Replay", en: "Steps 5 & 6 · Explicit skip + Offline Replay" },
+        title: { nl: "Niemand gewekt, boekhouding klopt (4 = 2 + 2) en offline replay slaagt", en: "Nobody paged, accounting balances (4 = 2 + 2), and offline replay matches" },
+        plain: {
+          nl: "'ask_human' wordt vastgelegd als Skipped:PredicateFalse en 'restart' als Skipped:UpstreamSkipped. De boekhouding (entered=4, left=2, dropped=2) klopt exact en offline replay bewijst zonder netwerk dat de beslissing 100% klopt.",
+          en: "'ask_human' records Skipped:PredicateFalse and 'restart' records Skipped:UpstreamSkipped. Accounting balances (entered=4, left=2, dropped=2) and offline replay proves the decision with zero network calls.",
+        },
+        without: { nl: "Achteraf is gissen waarom de herstart niet draaide: fout, crash of bewuste keuze?", en: "Afterwards you have to guess why restart did not run: crash, bug, or intentional skip?" },
+        with: { nl: "Elke overgeslagen tak heeft een vaste reden in de verzegelde SHA-256 Trace.", en: "Every skipped branch carries a typed reason in the sealed SHA-256 Trace." },
+        nodeStates: { probe: "st-ok", needs_fix: "st-ok", ask_human: "st-skip", restart: "st-skip" },
+        edgeStates: ["done", "skip", "skip"],
+        railStates: ["st-done", "st-done", "st-done", "st-done", "st-skipped", "active st-done"],
+        specRefs: [
+          { doc: "spec/v1/CANONICALIZATION.md", label: "CANONICALIZATION.md (Offline Deterministic Replay)" },
+          { doc: "CONFORMANCE.md", label: "Case 07, 52a, 55a" },
+        ],
+      },
+    ],
+  },
+};
+
+// ─── 3. Plain-Language Hover Glossary ────────────────────────────────────────
+const GLOSSARY = [
+  { id: "conservation", pattern: /entered == left \+ dropped/, title: "entered == left + dropped", formula: "entered == left + dropped", category: { nl: "Boekhouding", en: "Accounting" }, summary: { nl: "Elke geplande stap die begint (entered) moet óf slagen (left) óf met een expliciete reden uitvallen of worden overgeslagen (dropped). Er mag niets stil verdwijnen.", en: "Every planned step that enters must either succeed (left) or record an explicit skip/failure reason (dropped). Nothing can vanish silently." } },
+  { id: "decision-not-an-answer", pattern: /\bdecision_not_an_answer\b/, title: "decision_not_an_answer", category: { nl: "Veiligheid", en: "Security" }, summary: { nl: "De vaste foutcode waarmee Runrail vóór stap 1 blokkeert zodra een script, regel of AI probeert een menselijke akkoordpoort (ownerAnswer) in te vullen.", en: "The static validation error emitted before step 1 whenever a script, expression, or AI tries to feed a human approval port (ownerAnswer)." } },
+  { id: "owner-answer", pattern: /\bownerAnswer\b/, title: "ownerAnswer", category: { nl: "Veiligheid", en: "Security" }, summary: { nl: "Een invoerpoort die alleen door een echt menselijk wachtpunt (await) gevuld mag worden, nooit door code of een AI-model.", en: "An input port that may only be wired from a real human await step, never from code or an AI model." } },
+  { id: "document-digest", pattern: /\bdocumentDigest\b/, title: "documentDigest", category: { nl: "Crypto", en: "Crypto" }, summary: { nl: "De SHA-256 vingerafdruk van de exacte workflow. Als het bestand wijzigt terwijl een run gepauzeerd is, weigert Runrail te hervatten.", en: "The SHA-256 fingerprint of the exact workflow. If the file changes while paused, Runrail refuses to resume." } },
+  { id: "rfc-8785", pattern: /\bRFC 8785(?:\s*\/?\s*JCS|\s+JCS)?\b|\bJCS\b/, title: "RFC 8785 (JCS)", category: { nl: "Standaard", en: "Standard" }, summary: { nl: "Internationale standaard die JSON altijd in exact dezelfde bytevolgorde zet, zodat TypeScript, Kotlin, Go en Python dezelfde SHA-256 hash uitrekenen.", en: "IETF standard that serializes JSON into one exact byte order so TypeScript, Kotlin, Go, and Python compute identical SHA-256 hashes." } },
+  { id: "sha-256", pattern: /\bSHA-256\b/, title: "SHA-256", category: { nl: "Crypto", en: "Crypto" }, summary: { nl: "Een cryptografische vingerafdruk van 64 tekens. Verandert er één letter, dan verandert de hele hash.", en: "A 256-bit cryptographic fingerprint (64 hex chars). Changing one character changes the entire hash." } },
+  { id: "suspension", pattern: /\bSuspension\b/, title: "Suspension", category: { nl: "Architectuur", en: "Architecture" }, summary: { nl: "Een klein, met HMAC ondertekend pauzebestand dat bewaart wat nodig is om uren later veilig te hervatten nadat een mens antwoordt.", en: "A small HMAC-authenticated pause snapshot storing only what is needed to resume safely hours later after a human answers." } },
+  { id: "trust-tiers", pattern: /\bT0\b|\bT2\b/, title: { nl: "T0 / T2 (Vertrouwensniveaus)", en: "T0 / T2 (Trust Tiers)" }, category: { nl: "Veiligheid", en: "Security" }, summary: { nl: "T0 = alleen lezen (mag automatisch draaien). T2 = wijzigend of risicovol (vereist verplicht een menselijke goedkeuringspoort).", en: "T0 = read-only (safe to run automatically). T2 = mutating or high-impact (statically requires human approval)." } },
+  { id: "jsonlogic", pattern: /\bJSONLogic\b/, title: "JSONLogic", category: { nl: "Regeltaal", en: "Rule language" }, summary: { nl: "Een kleine, veilige regelnotatie in JSON (37 vaste operatoren). Geen willekeurige code-uitvoering, dus veilig tegen code-injectie.", en: "A small, safe JSON rule format (37 fixed operators). No arbitrary code execution, immune to code injection." } },
+  { id: "skip-reasons", pattern: /\b(?:PredicateFalse|UpstreamSkipped|OwnerDenied)\b/, title: "PredicateFalse / UpstreamSkipped / OwnerDenied", category: { nl: "Audit", en: "Audit" }, summary: { nl: "Vaste redenen in de Trace waarom een stap niet draaide: voorwaarde onwaar, voorgaande stap overgeslagen, of geweigerd door de eigenaar.", en: "Typed Trace reasons explaining why a step did not run: guard false, upstream skipped, or denied by the operator." } },
+  { id: "deliver", pattern: /\bdeliver(?:-contracten|-contract)?\b/, title: "deliver", category: { nl: "Contract", en: "Contract" }, summary: { nl: "Een vooraf vastgelegde eindvoorwaarde: een run is pas 'Ok' als alle beloofde uitkomsten echt aanwezig zijn.", en: "An upfront end-of-run requirement: a run is only 'Ok' when every declared output condition holds." } },
+  { id: "trace", pattern: /\bTrace\b/, title: { nl: "Trace (Zwarte doos)", en: "Trace (Flight recorder)" }, category: { nl: "Audit", en: "Audit" }, summary: { nl: "Het verzegelde logboek van één uitvoering met elke stap, reden, goedkeuring, boekhouding en SHA-256 hash-keten.", en: "The sealed execution record of one run containing every step outcome, skip reason, approver, accounting, and SHA-256 hash chain." } },
+  { id: "mcp", pattern: /\bMCP\b/, title: "MCP (Model Context Protocol)", category: { nl: "Protocol", en: "Protocol" }, summary: { nl: "Open standaard waarmee software en AI-assistenten externe tools aanroepen. Runrail zet er statische goedkeuringspoorten omheen.", en: "Open protocol for calling external tools. Runrail wraps MCP calls with fail-closed static approval gates." } },
+];
+
+// ─── 4. State, Live Engine Fetch & Guided Autoplay ───────────────────────────
+function detectInitialLang() {
+  const path = location.pathname.replace(/\/+$/, "");
+  const q = new URLSearchParams(location.search).get("lang");
+  if (q === "nl" || path === "/nl") return "nl";
+  if (q === "en" || path === "/en") return "en";
+  try {
+    const saved = localStorage.getItem("runrail-lang");
+    if (saved === "nl" || saved === "en") return saved;
+  } catch {}
+  return (navigator.language || "").toLowerCase().startsWith("nl") ? "nl" : "en";
+}
+
+let lang = detectInitialLang();
+let storyId = "approve";
+let stepIdx = 0;
+let operatorDenied = false;
+let proofTab = "proof";
+let playing = false;
+let playTimer = null;
+const liveCache = {};
+
+const themeBtn = document.getElementById("themeToggle");
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("runrail-theme", t); } catch {}
+  const dict = I18N[lang];
+  themeBtn.textContent = t === "dark" ? dict.theme_light : dict.theme_dark;
+}
+applyTheme((() => { try { return localStorage.getItem("runrail-theme") || "light"; } catch { return "light"; } })());
+themeBtn.onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+function currentLiveKey() {
+  if (storyId === "approve" && operatorDenied) return "deny";
+  return storyId;
+}
+
+async function fetchLiveProof(force = false) {
+  const key = currentLiveKey();
+  const badge = document.getElementById("liveBadge");
+  const badgeTxt = document.getElementById("liveBadgeText");
+  if (!force && liveCache[key]) {
+    updateLiveBadge(liveCache[key]);
+    renderProofPane();
+    return;
+  }
+  badge.className = "live-badge offline";
+  badgeTxt.textContent = lang === "nl" ? "Draait op echte @viaalink/runrail engine..." : "Running on real @viaalink/runrail engine...";
+  try {
+    const res = await fetch(`/api/demo/run?scenario=${encodeURIComponent(key)}`, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    liveCache[key] = data;
+    updateLiveBadge(data);
+  } catch {
+    liveCache[key] = { live: false };
+    badge.className = "live-badge offline";
+    badgeTxt.textContent = lang === "nl" ? "Statische preview (start bun site/serve.ts voor live engine)" : "Static preview (run bun site/serve.ts for live engine)";
+  }
+  renderProofPane();
+}
+
+function updateLiveBadge(data) {
+  const badge = document.getElementById("liveBadge");
+  const badgeTxt = document.getElementById("liveBadgeText");
+  if (!data || !data.live) {
+    badge.className = "live-badge offline";
+    badgeTxt.textContent = lang === "nl" ? "Statische preview" : "Static preview";
+    return;
+  }
+  if (data.status === "RejectedStatic") {
+    badge.className = "live-badge err";
+    badgeTxt.textContent = lang === "nl"
+      ? `Live @viaalink/runrail: geblokkeerd (${data.issues[0]?.code || "invalid"}) in ${data.durationMs} ms`
+      : `Live @viaalink/runrail: blocked (${data.issues[0]?.code || "invalid"}) in ${data.durationMs} ms`;
+  } else {
+    badge.className = "live-badge";
+    const replayOk = data.replay?.digestMatch ? (lang === "nl" ? "Replay OK" : "Replay OK") : "";
+    badgeTxt.textContent = lang === "nl"
+      ? `Live @viaalink/runrail: ${data.status} · ${data.durationMs} ms · ${replayOk}`
+      : `Live @viaalink/runrail: ${data.status} · ${data.durationMs} ms · ${replayOk}`;
+  }
+}
+
+function stopPlay() {
+  playing = false;
+  clearInterval(playTimer);
+  playTimer = null;
+  document.getElementById("btnPlay").textContent = I18N[lang].btn_play;
+}
+
+function togglePlay() {
+  if (playing) { stopPlay(); return; }
+  const st = STORIES[storyId];
+  if (stepIdx >= st.steps.length - 1) { stepIdx = 0; operatorDenied = false; }
+  playing = true;
+  document.getElementById("btnPlay").textContent = I18N[lang].btn_pause;
+  renderJourney();
+  playTimer = setInterval(() => {
+    const sc = STORIES[storyId];
+    const cur = sc.steps[stepIdx];
+    if (cur && cur.awaitGate) { stopPlay(); return; }
+    if (stepIdx < sc.steps.length - 1) {
+      stepIdx += 1;
+      renderJourney();
+      if (sc.steps[stepIdx]?.awaitGate) stopPlay();
+    } else {
+      stopPlay();
+    }
+  }, 4200);
+}
+
+// ─── 5. Render Guided Journey + Animated SVG + Live Proof ────────────────────
+function renderSvgDiagram(sc, nodeStates, edgeStates) {
+  const byId = Object.fromEntries(sc.nodes.map((n) => [n.id, n]));
+  const W = 922, H = 192, NW = 166, NH = 104;
+  const edgeLabels = sc.edges.map((e, idx) => {
+    const a = byId[e.from], b = byId[e.to];
+    const x1 = a.x + NW, y1 = a.y + NH / 2;
+    const x2 = b.x - 5;
+    const mx = (x1 + x2) / 2;
+    const st = edgeStates[idx] || "";
+    const lblCls = e.bad ? "err" : (st === "done" || st === "active") ? "ok" : "";
+    return `<text class="svg-edge-lbl ${lblCls}" x="${mx}" y="${y1 - 14}">${e.label}</text>`;
+  }).join("");
+  const edgePaths = sc.edges.map((e, idx) => {
+    const a = byId[e.from], b = byId[e.to];
+    const x1 = a.x + NW, y1 = a.y + NH / 2;
+    const x2 = b.x - 5, y2 = b.y + NH / 2;
+    const st = edgeStates[idx] || "";
+    const pathD = `M ${x1} ${y1} L ${x2} ${y2}`;
+    const pulse = (st === "active" || st === "err")
+      ? `<circle r="4.5" fill="${st === "err" ? "var(--accent)" : "var(--ok)"}"><animateMotion dur="1.15s" repeatCount="indefinite" path="${pathD}" /></circle>`
+      : "";
+    return `<path class="svg-edge ${st}" d="${pathD}" marker-end="url(#rr-arrow-${st === "err" ? "err" : (st === "done" || st === "active") ? "ok" : "idle"})" />${pulse}`;
+  }).join("");
+
+  const nodesSvg = sc.nodes.map((n) => {
+    const st = nodeStates[n.id] || "";
+    const statusLabel =
+      st === "st-ok" ? (lang === "nl" ? "✓ Klaar" : "✓ Done") :
+      st === "st-err" ? (lang === "nl" ? "✕ Geblokkeerd" : "✕ Blocked") :
+      st === "st-await" ? (lang === "nl" ? "⏸ Wacht op mens" : "⏸ Waiting") :
+      st === "st-skip" ? (lang === "nl" ? "– Overgeslagen" : "– Skipped") :
+      st === "st-active" ? (lang === "nl" ? "● Actief" : "● Active") :
+      (lang === "nl" ? "Klaar om te starten" : "Pending");
+    return `
+      <g class="svg-node ${st}" transform="translate(${n.x}, ${n.y})">
+        <rect class="svg-node-box" width="${NW}" height="${NH}" rx="10" />
+        <text class="svg-node-kind" x="12" y="22">${n.kind}</text>
+        <text class="svg-node-human" x="12" y="47">${n.human[lang]}</text>
+        <text class="svg-node-id" x="12" y="68">id: ${n.id}</text>
+        <text class="svg-node-status" x="12" y="90">${statusLabel}</text>
+      </g>`;
+  }).join("");
+
+  return `<svg class="dag-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Runrail workflow diagram">
+    <defs>
+      <marker id="rr-arrow-idle" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="var(--line-strong)" /></marker>
+      <marker id="rr-arrow-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="var(--ok)" /></marker>
+      <marker id="rr-arrow-err" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="var(--accent)" /></marker>
+    </defs>
+    ${edgePaths}
+    ${nodesSvg}
+    ${edgeLabels}
+  </svg>`;
+}
+
+function renderJourney() {
+  const sc = STORIES[storyId];
+  const step = sc.steps[Math.min(stepIdx, sc.steps.length - 1)];
+  const isDeniedEnd = storyId === "approve" && operatorDenied && stepIdx === sc.steps.length - 1;
+
+  document.getElementById("stepCounter").textContent =
+    (lang === "nl" ? "Stap " : "Step ") + (stepIdx + 1) + " / " + sc.steps.length;
+  document.getElementById("btnPrev").disabled = stepIdx === 0;
+  document.getElementById("btnNext").disabled = stepIdx >= sc.steps.length - 1;
+
+  // Progress rail states + smooth width
+  const railBtns = document.querySelectorAll(".rail-step");
+  const activeRailIdx = step.railStates.findIndex((c) => c.includes("active"));
+  const pct = activeRailIdx <= 0 ? 0 : Math.min(84, (activeRailIdx / 5) * 84);
+  const fill = document.getElementById("railFill");
+  fill.style.width = pct + "%";
+  fill.className = "rail-line-fill " + (isDeniedEnd || step.tone === "err" ? "tone-err" : step.tone === "await" ? "tone-await" : "");
+
+  railBtns.forEach((btn, i) => {
+    const cls = step.railStates[i] || "";
+    btn.className = "rail-step " + cls;
+    const badge = document.getElementById("rb" + i);
+    if (cls.includes("st-err")) badge.textContent = "✕";
+    else if (cls.includes("st-await")) badge.textContent = "⏸";
+    else if (cls.includes("st-done")) badge.textContent = "✓";
+    else if (cls.includes("st-skipped")) badge.textContent = "–";
+    else badge.textContent = String(i + 1);
+  });
+
+  // Story narration
+  const kicker = document.getElementById("storyKicker");
+  kicker.className = "story-step-kicker tone-" + (isDeniedEnd ? "err" : step.tone);
+  document.getElementById("storyKickerText").textContent = isDeniedEnd
+    ? (lang === "nl" ? "Stap 6 van 6 · Geweigerd door beheerder (veilig vastgelegd)" : "Step 6 of 6 · Denied by operator (safely recorded)")
+    : step.kicker[lang];
+  document.getElementById("storyTitle").textContent = isDeniedEnd
+    ? (lang === "nl" ? "Herstart geweigerd -> T2-actie overgeslagen met Skipped:OwnerDenied" : "Restart denied -> T2 action skipped with Skipped:OwnerDenied")
+    : step.title[lang];
+  document.getElementById("storyPlain").textContent = isDeniedEnd
+    ? (lang === "nl"
+        ? "Jij klikte op Weigeren ({ approved: false }). Runrail dwingt op motorniveau af dat 'restart' wordt overgeslagen met Skipped:OwnerDenied. De dubbele boekhouding klopt (4 = 3 + 1) en de weigering staat verzegeld in de SHA-256 Trace."
+        : "You clicked Deny ({ approved: false }). Runrail enforces at the engine level that 'restart' is skipped with Skipped:OwnerDenied. Accounting balances (4 = 3 + 1) and the refusal is sealed in the SHA-256 Trace.")
+    : step.plain[lang];
+  document.getElementById("storyWithout").textContent = step.without[lang];
+  document.getElementById("storyWith").textContent = step.with[lang];
+
+  document.getElementById("operatorGate").classList.toggle("visible", Boolean(step.awaitGate));
+
+  // Animated SVG diagram
+  const nodeStates = isDeniedEnd
+    ? { probe: "st-ok", ask_human: "st-ok", restart: "st-skip", verify: "st-ok" }
+    : step.nodeStates;
+  const edgeStates = isDeniedEnd ? ["done", "skip", "skip"] : step.edgeStates;
+  document.getElementById("dagFrame").innerHTML = renderSvgDiagram(sc, nodeStates, edgeStates);
+
+  renderProofPane();
+  attachGlossary(document.getElementById("storyPlain"));
+  attachGlossary(document.getElementById("storyWith"));
+}
+
+function renderProofPane() {
+  const sc = STORIES[storyId];
+  const step = sc.steps[Math.min(stepIdx, sc.steps.length - 1)];
+  const body = document.getElementById("proofBody");
+  const live = liveCache[currentLiveKey()];
+
+  if (proofTab === "flow") {
+    body.innerHTML = `<pre class="code-block"><code>${JSON.stringify(sc.flowJson, null, 2)}</code></pre>`;
+    return;
+  }
+
+  if (proofTab === "spec") {
+    const links = (step.specRefs || []).map((r) =>
+      `<div class="trace-item ok"><div class="trace-head"><span>${r.label}</span></div><div class="trace-desc"><a href="/readme?file=${encodeURIComponent(r.doc)}">${lang === "nl" ? "Open document →" : "Open document →"}</a></div></div>`
+    ).join("");
+    body.innerHTML = `<div class="trace-list">${links}</div>`;
+    return;
+  }
+
+  // Live Proof & Trace tab
+  if (!live || !live.live) {
+    body.innerHTML = `<p style="color:var(--muted);font-size:13.5px;margin:0;">${
+      lang === "nl"
+        ? "Start de lokale portal via <code>bun site/serve.ts</code> om live SHA-256 digests en offline replay direct van <code>@viaalink/runrail</code> te zien."
+        : "Run <code>bun site/serve.ts</code> locally to execute live SHA-256 digests and offline replay directly from <code>@viaalink/runrail</code>."
+    }</p>`;
+    return;
+  }
+
+  const acc = live.trace?.accounting;
+  const accStr = acc ? `entered=${acc.entered}, left=${acc.left}, dropped=${acc.dropped} (balanced=${acc.balanced})` : (lang === "nl" ? "0 stappen uitgevoerd" : "0 steps executed");
+  const replayStr = live.replay
+    ? `digestMatch=${live.replay.digestMatch}, verified=${live.replay.verified}, mismatched=${live.replay.mismatched}`
+    : (lang === "nl" ? "n.v.t. (statisch geweigerd)" : "n/a (rejected statically)");
+
+  let html = `<div class="engine-summary"><dl class="engine-kv">
+    <dt>engine</dt><dd>${live.engine}</dd>
+    <dt>status</dt><dd class="${live.valid ? "ok" : "err"}">${live.status} (${live.durationMs} ms)</dd>
+    <dt>documentDigest</dt><dd>${live.documentDigest}</dd>
+    ${live.trace ? `<dt>traceDigest</dt><dd>${live.trace.traceDigest}</dd>` : ""}
+    ${live.traceVerified ? `<dt>verifyTrace</dt><dd class="${live.traceVerified.ok ? "ok" : "err"}">${live.traceVerified.ok ? "PASS (chain valid)" : "FAIL"}</dd>` : ""}
+    <dt>accounting</dt><dd>${accStr}</dd>
+    <dt>offlineReplay</dt><dd class="${live.replay?.digestMatch ? "ok" : ""}">${replayStr}</dd>
+  </dl></div>`;
+
+  if (!live.valid) {
+    html += `<div class="trace-list">${live.issues.map((iss) =>
+      `<div class="trace-item err"><div class="trace-head"><span>${iss.code}</span><span>${iss.nodeId || "flow"}</span></div><div class="trace-desc">${iss.message}</div></div>`
+    ).join("")}</div>`;
+  } else if (live.trace?.events) {
+    html += `<div class="trace-list">${live.trace.events.map((ev, i) => {
+      const ok = ev.outcome.kind === "Produced";
+      const cls = ok ? "ok" : ev.outcome.reason === "Awaiting" ? "await" : "";
+      const detail = ok
+        ? JSON.stringify(ev.outcome.value)
+        : (ev.outcome.reason || ev.outcome.code || ev.outcome.kind);
+      const who = ev.approver ? ` · approver=${ev.approver.subject.id}` : "";
+      return `<div class="trace-item ${cls}"><div class="trace-head"><span>[${i}] ${ev.nodeId} (${ev.kind})</span><span>${ev.outcome.kind}</span></div><div class="trace-desc"><code>${detail}</code>${who}</div></div>`;
+    }).join("")}</div>`;
+  }
+  body.innerHTML = html;
+}
+
+// ─── 6. Glossary Popover Engine ──────────────────────────────────────────────
+let popover = null, activeBtn = null, pinned = false, hideTimer = null;
+function ensurePopover() {
+  if (popover) return popover;
+  popover = document.createElement("div");
+  popover.className = "wiki-popover";
+  popover.setAttribute("role", "tooltip");
+  popover.hidden = true;
+  document.body.appendChild(popover);
+  popover.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") clearTimeout(hideTimer); });
+  popover.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") scheduleClose(); });
+  document.addEventListener("click", (e) => {
+    if (!activeBtn || !popover || popover.hidden) return;
+    if (popover.contains(e.target) || activeBtn.contains(e.target)) return;
+    closePopover();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePopover(); });
+  window.addEventListener("scroll", () => { if (popover && !popover.hidden) closePopover(); }, { passive: true });
+  return popover;
+}
+function closePopover() {
+  clearTimeout(hideTimer);
+  pinned = false;
+  if (activeBtn) { activeBtn.removeAttribute("data-term-active"); activeBtn = null; }
+  if (popover) popover.hidden = true;
+}
+function scheduleClose() {
+  if (pinned) return;
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(closePopover, 160);
+}
+function openPopover(trigger, entry) {
+  clearTimeout(hideTimer);
+  const box = ensurePopover();
+  if (activeBtn && activeBtn !== trigger) activeBtn.removeAttribute("data-term-active");
+  activeBtn = trigger;
+  trigger.setAttribute("data-term-active", "true");
+  box.replaceChildren();
+  const head = document.createElement("div");
+  head.className = "wiki-popover-head";
+  const title = document.createElement("strong");
+  title.className = "wiki-popover-title";
+  title.textContent = typeof entry.title === "string" ? entry.title : entry.title[lang];
+  const cat = document.createElement("span");
+  cat.className = "wiki-popover-cat";
+  cat.textContent = entry.category[lang];
+  head.append(title, cat);
+  box.append(head);
+  if (entry.formula) {
+    const fm = document.createElement("div");
+    fm.className = "wiki-popover-formula";
+    fm.textContent = entry.formula;
+    box.append(fm);
+  }
+  const p = document.createElement("p");
+  p.className = "wiki-popover-body";
+  p.textContent = entry.summary[lang];
+  box.append(p);
+  const rect = trigger.getBoundingClientRect();
+  const pad = 12;
+  const bw = Math.min(320, window.innerWidth - pad * 2);
+  box.style.width = bw + "px";
+  box.hidden = false;
+  const bh = box.offsetHeight || 110;
+  let left = Math.max(pad, Math.min(rect.left + rect.width / 2 - bw / 2, window.innerWidth - bw - pad));
+  const above = rect.top - pad >= bh + 10 || rect.top > window.innerHeight - rect.bottom;
+  const top = above ? Math.max(pad, rect.top - bh - 10) : Math.min(window.innerHeight - bh - pad, rect.bottom + 10);
+  box.style.left = Math.round(left) + "px";
+  box.style.top = Math.round(top) + "px";
+}
+function isSkipped(node, root) {
+  let el = node.parentElement;
+  while (el && el !== root) {
+    if (["CODE", "PRE", "SCRIPT", "STYLE", "BUTTON", "A", "SVG", "H1", "H2"].includes(el.tagName)) return true;
+    if (el.classList.contains("dag-frame") || el.classList.contains("wiki-popover") || el.classList.contains("proof-pane")) return true;
+    el = el.parentElement;
+  }
+  return false;
+}
+function attachGlossary(root) {
+  if (!root) return;
+  closePopover();
+  for (const b of Array.from(root.querySelectorAll("button.term-tip"))) b.replaceWith(document.createTextNode(b.textContent || ""));
+  root.normalize();
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let n = walker.nextNode();
+  while (n) { if (n.nodeValue && n.nodeValue.trim().length > 1 && !isSkipped(n, root)) nodes.push(n); n = walker.nextNode(); }
+  for (const node of nodes) {
+    let cur = node, guard = 0;
+    while (cur.nodeValue && guard++ < 10) {
+      let best = null;
+      for (const entry of GLOSSARY) {
+        const m = entry.pattern.exec(cur.nodeValue);
+        if (m && (best === null || m.index < best.index)) best = { entry, index: m.index, text: m[0] };
+      }
+      if (!best) break;
+      const before = cur.nodeValue.slice(0, best.index);
+      const after = cur.nodeValue.slice(best.index + best.text.length);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "term-tip";
+      btn.textContent = best.text;
+      const ref = best.entry;
+      btn.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse" && !pinned) openPopover(btn, ref); });
+      btn.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse") scheduleClose(); });
+      btn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        if (activeBtn === btn && pinned && popover && !popover.hidden) closePopover();
+        else { pinned = true; openPopover(btn, ref); }
+      });
+      const parent = cur.parentNode;
+      if (!parent) break;
+      if (before) parent.insertBefore(document.createTextNode(before), cur);
+      parent.insertBefore(btn, cur);
+      cur.nodeValue = after;
+    }
+  }
+}
+
+// ─── 7. Wiring & Language Switch ─────────────────────────────────────────────
+function applyLanguage(nextLang) {
+  lang = nextLang;
+  document.documentElement.lang = lang;
+  try { localStorage.setItem("runrail-lang", lang); } catch {}
+  const dict = I18N[lang];
+  document.title = dict.doc_title;
+  document.getElementById("langNl").classList.toggle("active", lang === "nl");
+  document.getElementById("langEn").classList.toggle("active", lang === "en");
+  themeBtn.textContent = document.documentElement.dataset.theme === "dark" ? dict.theme_light : dict.theme_dark;
+  for (const el of document.querySelectorAll("[data-i18n]")) {
+    const k = el.getAttribute("data-i18n");
+    if (k && k in dict) el.innerHTML = dict[k];
+  }
+  document.getElementById("btnPlay").textContent = playing ? dict.btn_pause : dict.btn_play;
+  if (liveCache[currentLiveKey()]) updateLiveBadge(liveCache[currentLiveKey()]);
+  renderJourney();
+  attachGlossary(document.getElementById("glossaryRoot"));
+}
+
+document.getElementById("langNl").onclick = () => applyLanguage("nl");
+document.getElementById("langEn").onclick = () => applyLanguage("en");
+document.getElementById("btnPlay").onclick = togglePlay;
+document.getElementById("btnPrev").onclick = () => { stopPlay(); if (stepIdx > 0) { stepIdx -= 1; renderJourney(); } };
+document.getElementById("btnNext").onclick = () => { stopPlay(); const sc = STORIES[storyId]; if (stepIdx < sc.steps.length - 1) { stepIdx += 1; renderJourney(); } };
+document.getElementById("btnReset").onclick = () => { stopPlay(); stepIdx = 0; operatorDenied = false; renderJourney(); fetchLiveProof(); };
+document.getElementById("btnRerunLive").onclick = () => fetchLiveProof(true);
+document.getElementById("btnApprove").onclick = () => { stopPlay(); operatorDenied = false; stepIdx = STORIES.approve.steps.length - 1; renderJourney(); fetchLiveProof(true); };
+document.getElementById("btnDeny").onclick = () => { stopPlay(); operatorDenied = true; stepIdx = STORIES.approve.steps.length - 1; renderJourney(); fetchLiveProof(true); };
+
+document.querySelectorAll(".story-btn").forEach((b) => {
+  b.onclick = () => {
+    stopPlay();
+    document.querySelectorAll(".story-btn").forEach((x) => { x.classList.remove("active"); x.setAttribute("aria-selected", "false"); });
+    b.classList.add("active");
+    b.setAttribute("aria-selected", "true");
+    storyId = b.dataset.story;
+    stepIdx = 0;
+    operatorDenied = false;
+    renderJourney();
+    fetchLiveProof();
+  };
+});
+
+document.querySelectorAll(".rail-step").forEach((b) => {
+  b.onclick = () => {
+    stopPlay();
+    const target = Number(b.dataset.step);
+    const sc = STORIES[storyId];
+    if (storyId === "approve") {
+      stepIdx = Math.min(target, sc.steps.length - 1);
+    } else if (storyId === "forged") {
+      stepIdx = target === 0 ? 0 : 1;
+    } else {
+      stepIdx = target <= 1 ? 0 : target <= 3 ? 1 : 2;
+    }
+    renderJourney();
+  };
+});
+
+document.querySelectorAll(".ptab").forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll(".ptab").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    proofTab = b.dataset.ptab;
+    renderProofPane();
+  };
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+  if (e.key === "ArrowRight") {
+    const sc = STORIES[storyId];
+    if (stepIdx < sc.steps.length - 1) { stopPlay(); stepIdx += 1; renderJourney(); }
+  } else if (e.key === "ArrowLeft") {
+    if (stepIdx > 0) { stopPlay(); stepIdx -= 1; renderJourney(); }
+  }
+});
+
+applyLanguage(lang);
+fetchLiveProof();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+#
+# SPDX-License-Identifier: MIT
+
+name: Runrail CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: TypeScript strict typecheck
+        run: bun run typecheck
+      - name: Conformance suite, MCP bridge & Triggers tests
+        run: bun test
+      - name: Validate golden example flows
+        run: bun run validate:examples
+      - name: Verify count consistency across specification & docs
+        run: bun run scripts/counts.ts --check
+      - name: REUSE 3.3 / SPDX license compliance check
+        uses: fsfe/reuse-action@v5

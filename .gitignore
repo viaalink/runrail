@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: Copyright 2026 Kelvin R. Wuite / Viaalink
+#
+# SPDX-License-Identifier: MIT
+
+node_modules/
+dist/
+.DS_Store
+*.log
+.env
+.env.*
+local/

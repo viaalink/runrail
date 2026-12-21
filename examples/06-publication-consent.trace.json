@@ -1,0 +1,102 @@
+{
+  "flowId": "consent.publication",
+  "version": 1,
+  "documentDigest": "sha256:ea37430d07127c7f3b1c8e076545af30d6d0ee0fa88a68c2a91e5207c4131cfb",
+  "outputsDigest": "sha256:528ce634a2b9053aab6cf8f42e8787047603d9386d7ca7d149bf52201fa642c6",
+  "findings": [],
+  "shortfalls": [],
+  "accounting": {
+    "entered": 4,
+    "left": 4,
+    "dropped": 0,
+    "balanced": true,
+    "reasons": {}
+  },
+  "locks": {},
+  "events": [
+    {
+      "path": [
+        0
+      ],
+      "nodeId": "request",
+      "kind": "param",
+      "outcome": {
+        "kind": "Produced",
+        "value": {
+          "asset": "https://example.org/photos/2026/team-day-014.jpg",
+          "requester": "https://example.org/people/editor",
+          "purpose": "Publication on the public website"
+        },
+        "digest": "sha256:ae15eda5fb423ffd52eea5590158137fbd7983dd8b62dc427e3e3a20aa050dd2"
+      },
+      "eventDigest": "sha256:eba0686550fcc5d30f09fc018f181f64af17c642083e7de85f018e663c89bee3"
+    },
+    {
+      "path": [
+        1
+      ],
+      "nodeId": "consent",
+      "kind": "await",
+      "suspensionId": "consent-example-0001",
+      "approver": {
+        "subject": {
+          "type": "user",
+          "id": "https://example.org/people/pictured-person"
+        },
+        "channel": "approval",
+        "policyVersion": "consent-policy-2026-12",
+        "decisionId": "decision-0001"
+      },
+      "outcome": {
+        "kind": "Produced",
+        "value": {
+          "approved": true
+        },
+        "digest": "sha256:20ec2f38fc96bc7d416a9af537493ae0bae26c5ad4c5a0f2d94f56f9c3e04958"
+      },
+      "eventDigest": "sha256:be68d4000de4f74895c14deb061d121a52a64819a599723097521e68da46f631"
+    },
+    {
+      "path": [
+        2
+      ],
+      "nodeId": "decide",
+      "kind": "consent.record",
+      "outcome": {
+        "kind": "Produced",
+        "value": {
+          "@context": "http://www.w3.org/ns/odrl.jsonld",
+          "@type": "Agreement",
+          "uid": "https://example.org/policies/consent/team-day-014",
+          "permission": [
+            {
+              "target": "https://example.org/photos/2026/team-day-014.jpg",
+              "assigner": "https://example.org/people/pictured-person",
+              "assignee": "https://example.org/people/editor",
+              "action": "http://www.w3.org/ns/odrl/2/display"
+            }
+          ]
+        },
+        "digest": "sha256:5fe8efbe488b4d541e362d0f1ff53e5a7080c3de5ad9052285364b284aa16a01"
+      },
+      "eventDigest": "sha256:6362beecdda587954d90d0241303b62ee35d837bb89de647a30e7beac62583d3"
+    },
+    {
+      "path": [
+        3
+      ],
+      "nodeId": "notify",
+      "kind": "notify.send",
+      "outcome": {
+        "kind": "Produced",
+        "value": {
+          "informed": "https://example.org/people/editor",
+          "about": "https://example.org/policies/consent/team-day-014"
+        },
+        "digest": "sha256:414908d1e215911b2c46313baaf29bb8ac58da6ef2bf98b139d6065be92a9559"
+      },
+      "eventDigest": "sha256:3283e98f25c11d6b0e911a9efb02e9bfbcceccdc76124588a6f77c467647f6dc"
+    }
+  ],
+  "traceDigest": "sha256:2c9e4c5fd4bd0f885469bf2a42cc611efa9d07dcbc56ae409bf9da4d4c382d11"
+}
